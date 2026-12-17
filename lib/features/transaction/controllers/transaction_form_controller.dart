@@ -1,6 +1,7 @@
 import 'package:get/get.dart';
 
 import '../../../core/constant/domain_enums.dart';
+import '../../../core/utils/new_item_signal.dart';
 import '../../../core/services/data_refresh_service.dart';
 import '../../../core/utils/amount_input.dart';
 import '../../category/models/category_model.dart';
@@ -246,7 +247,8 @@ class TransactionFormController extends GetxController {
         updatedAt: now,
       );
       if (_editing == null) {
-        await _transactions.insert(model);
+        final newId = await _transactions.insert(model);
+        NewItemSignal.markTransaction(newId);
       } else {
         await _transactions.update(model);
       }

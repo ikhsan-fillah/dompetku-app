@@ -96,4 +96,5 @@ const Map<String, String> enTransaction = {
   'Foto Struk': 'Receipt Photo',
   'Input Manual': 'Manual Entry',
   'Tahan lalu geser ke atas': 'Hold, then slide up',
+  'Tercatat': 'Recorded',
 };

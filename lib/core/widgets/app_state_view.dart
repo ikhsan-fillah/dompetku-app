@@ -15,7 +15,7 @@ class AppLoadingView extends StatelessWidget {
   );
 }
 
-class AppEmptyView extends StatelessWidget {
+class AppEmptyView extends StatefulWidget {
   const AppEmptyView({
     super.key,
     required this.message,
@@ -30,42 +30,121 @@ class AppEmptyView extends StatelessWidget {
   final Widget? action;
 
   @override
+  State<AppEmptyView> createState() => _AppEmptyViewState();
+}
+
+class _AppEmptyViewState extends State<AppEmptyView>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _draw = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 800),
+  );
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    if (reduce) {
+      _draw.value = 1;
+    } else {
+      _draw.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _draw.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final title = widget.title;
+    final action = widget.action;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(
-                color: AppColors.paper2,
-                borderRadius: BorderRadius.circular(12),
+            // Ukuran dan isi kotak tetap; garis tepinya digambar sekali dan
+            // ikon muncul sesudahnya.
+            AnimatedBuilder(
+              animation: _draw,
+              builder: (context, child) => CustomPaint(
+                foregroundPainter: _DrawnOutlinePainter(
+                  progress: Curves.easeInOut.transform(
+                    (_draw.value / 0.75).clamp(0.0, 1.0),
+                  ),
+                ),
+                child: child,
               ),
-              child: Icon(icon, color: AppColors.ink, size: 28),
+              child: Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  color: AppColors.paper2,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: AnimatedBuilder(
+                  animation: _draw,
+                  builder: (context, _) => Opacity(
+                    opacity: ((_draw.value - 0.5) / 0.5).clamp(0.0, 1.0),
+                    child: Icon(widget.icon, color: AppColors.ink, size: 28),
+                  ),
+                ),
+              ),
             ),
             const SizedBox(height: 14),
             if (title != null) ...[
               Text(
-                title!,
+                title,
                 textAlign: TextAlign.center,
                 style: AppText.body(size: 14, weight: FontWeight.w700),
               ),
               const SizedBox(height: 4),
             ],
             Text(
-              message,
+              widget.message,
               textAlign: TextAlign.center,
               style: AppText.body(size: 12.5, color: AppColors.ink2),
             ),
-            if (action != null) ...[const SizedBox(height: 14), action!],
+            if (action != null) ...[const SizedBox(height: 14), action],
           ],
         ),
       ),
     );
   }
+}
+
+/// Menggambar garis tepi kotak ikon sebesar [progress] (0..1) panjangnya.
+class _DrawnOutlinePainter extends CustomPainter {
+  const _DrawnOutlinePainter({required this.progress});
+
+  final double progress;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (progress <= 0) return;
+    final path = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(12)),
+      );
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5
+      ..strokeCap = StrokeCap.round
+      ..color = AppColors.ink;
+    for (final metric in path.computeMetrics()) {
+      canvas.drawPath(metric.extractPath(0, metric.length * progress), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DrawnOutlinePainter old) => old.progress != progress;
 }
 
 class AppErrorView extends StatelessWidget {

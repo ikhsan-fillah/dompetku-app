@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_text.dart';
+import '../utils/haptics.dart';
 
 /// Geser kartu ke kiri untuk **Edit** dan **Hapus**. Satu pola untuk semua
 /// daftar (transaksi, anggaran, tabungan, berulang, kategori) supaya tombol
@@ -74,7 +75,7 @@ class SwipeActions extends StatelessWidget {
                 ),
             ],
           ),
-          child: child,
+          child: _ThresholdHaptic(extentRatio: ratio, child: child),
         );
       },
     );
@@ -128,4 +129,47 @@ class _SwipeButton extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Getaran ringan sekali saat kartu digeser melewati ambang buka (setengah
+/// lebar panel aksi, sama dengan ambang bawaan flutter_slidable).
+class _ThresholdHaptic extends StatefulWidget {
+  const _ThresholdHaptic({required this.extentRatio, required this.child});
+
+  final double extentRatio;
+  final Widget child;
+
+  @override
+  State<_ThresholdHaptic> createState() => _ThresholdHapticState();
+}
+
+class _ThresholdHapticState extends State<_ThresholdHaptic> {
+  SlidableController? _controller;
+  bool _past = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final next = Slidable.of(context);
+    if (identical(next, _controller)) return;
+    _controller?.animation.removeListener(_onSlide);
+    _controller = next;
+    _controller?.animation.addListener(_onSlide);
+  }
+
+  void _onSlide() {
+    final value = _controller?.animation.value.abs() ?? 0;
+    final past = value >= widget.extentRatio / 2;
+    if (past && !_past) AppHaptics.lift();
+    _past = past;
+  }
+
+  @override
+  void dispose() {
+    _controller?.animation.removeListener(_onSlide);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
