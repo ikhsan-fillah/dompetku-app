@@ -7,6 +7,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/theme/category_style.dart';
 import '../../../core/utils/formatter.dart';
+import '../../../core/utils/haptics.dart';
 import '../../../core/utils/percent_rounding.dart';
 import '../models/expense_slice.dart';
 
@@ -20,15 +21,52 @@ class ExpenseDonut extends StatefulWidget {
   State<ExpenseDonut> createState() => _ExpenseDonutState();
 }
 
-class _ExpenseDonutState extends State<ExpenseDonut> {
+class _ExpenseDonutState extends State<ExpenseDonut>
+    with SingleTickerProviderStateMixin {
   static const double _size = 136;
   static const int _legendLimit = 5;
   int? _selected;
 
+  /// Gambar masuk sekali saat pertama tampil (0 = kosong, 1 = penuh).
+  late final AnimationController _reveal = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 700),
+  );
+  bool _revealStarted = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_revealStarted) return;
+    _revealStarted = true;
+    final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    if (reduce) {
+      _reveal.value = 1;
+    } else {
+      _reveal.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _reveal.dispose();
+    super.dispose();
+  }
+
   int get _total => widget.slices.fold<int>(0, (sum, s) => sum + s.amount);
 
   void _toggle(int index) {
+    AppHaptics.sel();
     setState(() => _selected = _selected == index ? null : index);
+  }
+
+  /// Tahan lalu seret melintasi cincin untuk menyorot segmen satu per satu.
+  /// Sengaja memakai tekan-tahan agar tidak merebut gulir halaman.
+  void _scrub(Offset position) {
+    final index = _sliceAt(position);
+    if (index == null || index == _selected) return;
+    AppHaptics.sel();
+    setState(() => _selected = index);
   }
 
   int? _sliceAt(Offset position) {
@@ -75,15 +113,28 @@ class _ExpenseDonutState extends State<ExpenseDonut> {
               final index = _sliceAt(details.localPosition);
               if (index != null) _toggle(index);
             },
+      onLongPressStart: isZeroState
+          ? null
+          : (details) => _scrub(details.localPosition),
+      onLongPressMoveUpdate: isZeroState
+          ? null
+          : (details) => _scrub(details.localPosition),
       child: SizedBox(
         width: _size,
         height: _size,
         child: Stack(
           alignment: Alignment.center,
           children: [
-            CustomPaint(
-              size: const Size.square(_size),
-              painter: _DonutPainter(slices, selected),
+            AnimatedBuilder(
+              animation: _reveal,
+              builder: (context, _) => CustomPaint(
+                size: const Size.square(_size),
+                painter: _DonutPainter(
+                  slices,
+                  selected,
+                  Curves.easeOutCubic.transform(_reveal.value),
+                ),
+              ),
             ),
             IgnorePointer(
               child: Padding(
@@ -289,10 +340,13 @@ class _LegendRow extends StatelessWidget {
 }
 
 class _DonutPainter extends CustomPainter {
-  _DonutPainter(this.slices, this.selected);
+  _DonutPainter(this.slices, this.selected, [this.reveal = 1]);
 
   final List<ExpenseSlice> slices;
   final int? selected;
+
+  /// Bagian lingkaran yang sudah digambar searah jarum jam (0..1).
+  final double reveal;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -312,6 +366,7 @@ class _DonutPainter extends CustomPainter {
         ..color = AppColors.paper2,
     );
     const gap = 0.045;
+    final limit = -math.pi / 2 + 2 * math.pi * reveal;
     var start = -math.pi / 2;
     for (var i = 0; i < slices.length; i++) {
       final sweep = total <= 0
@@ -328,18 +383,17 @@ class _DonutPainter extends CustomPainter {
               ? 1
               : 0.35,
         );
-      canvas.drawArc(
-        rect,
-        start + (spaced ? gap / 2 : 0),
-        spaced ? sweep - gap : sweep,
-        false,
-        paint,
-      );
+      final from = start + (spaced ? gap / 2 : 0);
+      final arc = spaced ? sweep - gap : sweep;
+      final drawn = math.min(arc, limit - from);
+      if (drawn > 0) canvas.drawArc(rect, from, drawn, false, paint);
       start += sweep;
     }
   }
 
   @override
   bool shouldRepaint(covariant _DonutPainter oldDelegate) =>
-      oldDelegate.selected != selected || oldDelegate.slices != slices;
+      oldDelegate.selected != selected ||
+      oldDelegate.slices != slices ||
+      oldDelegate.reveal != reveal;
 }

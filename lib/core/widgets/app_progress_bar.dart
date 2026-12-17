@@ -3,7 +3,7 @@ import 'package:get/get.dart';
 
 import '../theme/app_colors.dart';
 
-/// Batang progres: tinggi 6, ujung membulat, track `paper2`. Animasi 400 ms.
+/// Batang progres: tinggi 6, ujung membulat, track `paper2`. Animasi 400 ms dengan sedikit pegas.
 class AppProgressBar extends StatelessWidget {
   const AppProgressBar({
     super.key,
@@ -36,9 +36,11 @@ class AppProgressBar extends StatelessWidget {
         child: TweenAnimationBuilder<double>(
           tween: Tween<double>(begin: 0, end: target),
           duration: const Duration(milliseconds: 400),
-          curve: Curves.easeOutCubic,
+          // Sedikit melewati target lalu menetap (pegas halus); lebar dijepit
+          // agar tidak pernah melebihi wadah.
+          curve: const Cubic(0.2, 0.9, 0.3, 1.12),
           builder: (context, factor, _) => FractionallySizedBox(
-            widthFactor: factor,
+            widthFactor: factor.clamp(0.0, 1.0),
             child: DecoratedBox(
               decoration: BoxDecoration(
                 color: color,
