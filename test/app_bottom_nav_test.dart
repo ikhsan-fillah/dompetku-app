@@ -12,6 +12,7 @@ Widget _host(AppBottomNav nav) => MaterialApp(
 );
 
 void main() {
+  navDragTests();
   testWidgets('mengetuk tab memanggil onSelect dengan indeks yang benar', (
     tester,
   ) async {
@@ -50,5 +51,51 @@ void main() {
 
     await tester.tap(find.byIcon(LucideIcons.plus));
     expect(added, isTrue);
+  });
+}
+
+void navDragTests() {
+  group('navTabIndexForX', () {
+    // Lebar 374: slot (374-74)/4 = 75; celah FAB 150..224.
+    test('memetakan x ke empat tab', () {
+      expect(navTabIndexForX(10, 374, 74), 0);
+      expect(navTabIndexForX(80, 374, 74), 1);
+      expect(navTabIndexForX(230, 374, 74), 2);
+      expect(navTabIndexForX(360, 374, 74), 3);
+    });
+
+    test('celah FAB memilih tab terdekat', () {
+      expect(navTabIndexForX(160, 374, 74), 1);
+      expect(navTabIndexForX(215, 374, 74), 2);
+    });
+
+    test('x di luar nav dijepit', () {
+      expect(navTabIndexForX(-20, 374, 74), 0);
+      expect(navTabIndexForX(999, 374, 74), 3);
+    });
+  });
+
+  testWidgets('geser di nav memilih tab di bawah jari saat dilepas', (
+    tester,
+  ) async {
+    int? selected;
+    await tester.pumpWidget(
+      _host(
+        AppBottomNav(
+          currentIndex: 0,
+          onSelect: (index) => selected = index,
+          onAdd: () {},
+        ),
+      ),
+    );
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('Beranda')),
+    );
+    await gesture.moveTo(tester.getCenter(find.text('Anggaran')));
+    await tester.pump();
+    expect(selected, isNull, reason: 'belum dipilih sebelum jari diangkat');
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(selected, 2);
   });
 }

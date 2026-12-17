@@ -22,6 +22,7 @@ import '../../../core/widgets/app_date_picker.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../controllers/transaction_controller.dart';
 import '../../budget/controllers/budget_controller.dart';
+import '../../../core/widgets/lift_segmented.dart';
 import '../../category/widgets/category_picker.dart';
 
 /// Membuka sheet tambah/edit transaksi. Mengembalikan true bila tersimpan.
@@ -676,79 +677,26 @@ class _ModeToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: AppColors.paper2,
-        borderRadius: BorderRadius.circular(AppRadius.field),
-      ),
-      child: Row(
-        children: [
-          _ToggleButton(
-            label: 'Pengeluaran'.tr,
-            selected: mode == FinancialInputMode.expense,
-            color: AppColors.spend,
-            onTap: () => onChanged(FinancialInputMode.expense),
-          ),
-          _ToggleButton(
-            label: 'Pemasukan'.tr,
-            selected: mode == FinancialInputMode.income,
-            color: AppColors.earn,
-            onTap: () => onChanged(FinancialInputMode.income),
-          ),
-          _ToggleButton(
-            label: 'Anggaran'.tr,
-            selected: mode == FinancialInputMode.budget,
-            color: AppColors.ink,
-            onTap: () => onChanged(FinancialInputMode.budget),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ToggleButton extends StatelessWidget {
-  const _ToggleButton({
-    required this.label,
-    required this.selected,
-    required this.color,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final Color color;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Semantics(
-        button: true,
-        selected: selected,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: onTap,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            padding: const EdgeInsets.symmetric(vertical: 9),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: selected ? color : Colors.transparent,
-              borderRadius: BorderRadius.circular(AppRadius.chip),
-            ),
-            child: Text(
-              label,
-              style: AppText.body(
-                size: 12.5,
-                weight: FontWeight.w700,
-                color: selected ? Colors.white : AppColors.mut,
-              ),
-            ),
-          ),
+    return LiftSegmented<FinancialInputMode>(
+      selected: mode,
+      onChanged: onChanged,
+      segments: [
+        LiftSegment(
+          value: FinancialInputMode.expense,
+          label: 'Pengeluaran'.tr,
+          color: AppColors.spend,
         ),
-      ),
+        LiftSegment(
+          value: FinancialInputMode.income,
+          label: 'Pemasukan'.tr,
+          color: AppColors.earn,
+        ),
+        LiftSegment(
+          value: FinancialInputMode.budget,
+          label: 'Anggaran'.tr,
+          color: AppColors.ink,
+        ),
+      ],
     );
   }
 }
@@ -762,56 +710,30 @@ class _PeriodSegment extends StatelessWidget {
   final ValueChanged<BudgetPeriodPreset> onSelect;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(3),
-    decoration: BoxDecoration(
-      color: AppColors.paper2,
-      borderRadius: BorderRadius.circular(AppRadius.field),
-    ),
-    child: Row(
-      children: [
-        _segment('Bulan ini'.tr, BudgetPeriodPreset.currentMonth),
-        _segment('Bulan depan'.tr, BudgetPeriodPreset.nextMonth),
-      ],
-    ),
-  );
-
-  Widget _segment(String label, BudgetPeriodPreset preset) {
-    final active = selected == preset;
-    return Expanded(
-      child: Semantics(
-        button: true,
-        selected: active,
-        label: label,
-        child: Material(
-          color: active ? AppColors.card : Colors.transparent,
-          borderRadius: BorderRadius.circular(AppRadius.field - 3),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(AppRadius.field - 3),
-            onTap: () => onSelect(preset),
-            child: Container(
-              height: 40,
-              alignment: Alignment.center,
-              decoration: active
-                  ? BoxDecoration(
-                      borderRadius: BorderRadius.circular(AppRadius.field - 3),
-                      border: Border.all(color: AppColors.line),
-                    )
-                  : null,
-              child: Text(
-                label,
-                style: AppText.body(
-                  size: 13,
-                  weight: active ? FontWeight.w700 : FontWeight.w600,
-                  color: active ? AppColors.ink : AppColors.ink2,
-                ),
-              ),
-            ),
-          ),
-        ),
+  Widget build(BuildContext context) => LiftSegmented<BudgetPeriodPreset>(
+    selected: selected,
+    onChanged: onSelect,
+    minHeight: 40,
+    verticalPadding: 0,
+    labelSize: 13,
+    activeLabelColor: AppColors.ink,
+    inactiveLabelColor: AppColors.ink2,
+    inactiveWeight: FontWeight.w600,
+    thumbRadius: AppRadius.field - 3,
+    thumbBorderColor: AppColors.line,
+    segments: [
+      LiftSegment(
+        value: BudgetPeriodPreset.currentMonth,
+        label: 'Bulan ini'.tr,
+        color: AppColors.card,
       ),
-    );
-  }
+      LiftSegment(
+        value: BudgetPeriodPreset.nextMonth,
+        label: 'Bulan depan'.tr,
+        color: AppColors.card,
+      ),
+    ],
+  );
 }
 
 /// Tanggal mulai dan selesai dalam satu kartu, masing-masing bisa diketuk.

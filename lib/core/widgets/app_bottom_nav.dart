@@ -5,10 +5,25 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_text.dart';
+import '../utils/haptics.dart';
+
+/// Indeks tab (0..3) di bawah posisi [x] pada nav selebar [width] yang
+/// menyisakan [fabGap] di tengah untuk tombol tambah. Di atas celah FAB,
+/// tab terdekat yang dipilih.
+int navTabIndexForX(double x, double width, double fabGap) {
+  final slot = (width - fabGap) / 4;
+  if (slot <= 0) return 0;
+  final centerLeft = slot * 2;
+  if (x < centerLeft) return (x / slot).floor().clamp(0, 1);
+  if (x < centerLeft + fabGap) {
+    return x < centerLeft + fabGap / 2 ? 1 : 2;
+  }
+  return (2 + (x - centerLeft - fabGap) / slot).floor().clamp(2, 3);
+}
 
 /// Bottom navigation melayang dengan tombol tambah di tengah (spec §3.14).
 /// Indeks tab: 0 Beranda, 1 Transaksi, 2 Anggaran, 3 Profil.
-class AppBottomNav extends StatelessWidget {
+class AppBottomNav extends StatefulWidget {
   const AppBottomNav({
     super.key,
     required this.currentIndex,
@@ -20,8 +35,40 @@ class AppBottomNav extends StatelessWidget {
   final ValueChanged<int> onSelect;
   final VoidCallback onAdd;
 
+  static const double fabGap = 74;
+
+  @override
+  State<AppBottomNav> createState() => _AppBottomNavState();
+}
+
+class _AppBottomNavState extends State<AppBottomNav> {
+  /// Tab yang sedang terangkat di bawah jari; null bila tidak menyeret.
+  int? _lifted;
+
+  void _liftTo(double x, double width) {
+    final index = navTabIndexForX(x, width, AppBottomNav.fabGap);
+    if (index == _lifted) return;
+    if (_lifted == null) {
+      AppHaptics.lift();
+    } else {
+      AppHaptics.sel();
+    }
+    setState(() => _lifted = index);
+  }
+
+  void _drop({required bool commit}) {
+    final index = _lifted;
+    setState(() => _lifted = null);
+    if (commit && index != null && index != widget.currentIndex) {
+      widget.onSelect(index);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final currentIndex = widget.currentIndex;
+    final onSelect = widget.onSelect;
+    final onAdd = widget.onAdd;
     return SizedBox(
       height: AppSpacing.navHeight + AppSpacing.fabOverflow,
       child: Stack(
@@ -45,34 +92,49 @@ class AppBottomNav extends StatelessWidget {
                   ),
                 ],
               ),
-              child: Row(
-                children: [
-                  _NavButton(
-                    label: 'Beranda'.tr,
-                    icon: LucideIcons.house,
-                    selected: currentIndex == 0,
-                    onTap: () => onSelect(0),
+              child: LayoutBuilder(
+                builder: (context, box) => GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onHorizontalDragStart: (d) =>
+                      _liftTo(d.localPosition.dx, box.maxWidth),
+                  onHorizontalDragUpdate: (d) =>
+                      _liftTo(d.localPosition.dx, box.maxWidth),
+                  onHorizontalDragEnd: (_) => _drop(commit: true),
+                  onHorizontalDragCancel: () => _drop(commit: false),
+                  child: Row(
+                    children: [
+                      _NavButton(
+                        label: 'Beranda'.tr,
+                        icon: LucideIcons.house,
+                        selected: currentIndex == 0,
+                        lifted: _lifted == 0,
+                        onTap: () => onSelect(0),
+                      ),
+                      _NavButton(
+                        label: 'Transaksi'.tr,
+                        icon: LucideIcons.listOrdered,
+                        selected: currentIndex == 1,
+                        lifted: _lifted == 1,
+                        onTap: () => onSelect(1),
+                      ),
+                      const SizedBox(width: AppBottomNav.fabGap),
+                      _NavButton(
+                        label: 'Anggaran'.tr,
+                        icon: LucideIcons.chartPie,
+                        selected: currentIndex == 2,
+                        lifted: _lifted == 2,
+                        onTap: () => onSelect(2),
+                      ),
+                      _NavButton(
+                        label: 'Profil'.tr,
+                        icon: LucideIcons.user,
+                        selected: currentIndex == 3,
+                        lifted: _lifted == 3,
+                        onTap: () => onSelect(3),
+                      ),
+                    ],
                   ),
-                  _NavButton(
-                    label: 'Transaksi'.tr,
-                    icon: LucideIcons.listOrdered,
-                    selected: currentIndex == 1,
-                    onTap: () => onSelect(1),
-                  ),
-                  const SizedBox(width: 74),
-                  _NavButton(
-                    label: 'Anggaran'.tr,
-                    icon: LucideIcons.chartPie,
-                    selected: currentIndex == 2,
-                    onTap: () => onSelect(2),
-                  ),
-                  _NavButton(
-                    label: 'Profil'.tr,
-                    icon: LucideIcons.user,
-                    selected: currentIndex == 3,
-                    onTap: () => onSelect(3),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
@@ -88,17 +150,22 @@ class _NavButton extends StatelessWidget {
     required this.label,
     required this.icon,
     required this.selected,
+    required this.lifted,
     required this.onTap,
   });
 
   final String label;
   final IconData icon;
   final bool selected;
+
+  /// Sedang terangkat di bawah jari saat menyeret di nav.
+  final bool lifted;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppColors.ink : AppColors.mut;
+    final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final color = selected || lifted ? AppColors.ink : AppColors.mut;
     return Expanded(
       child: Semantics(
         button: true,
@@ -109,17 +176,37 @@ class _NavButton extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 250),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 4,
+              AnimatedScale(
+                duration: reduce
+                    ? Duration.zero
+                    : const Duration(milliseconds: 160),
+                curve: Curves.easeOut,
+                scale: lifted ? 1.14 : 1,
+                child: AnimatedContainer(
+                  duration: reduce
+                      ? Duration.zero
+                      : const Duration(milliseconds: 250),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: selected || lifted
+                        ? AppColors.paper2
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(AppRadius.smallButton),
+                    boxShadow: lifted
+                        ? [
+                            BoxShadow(
+                              color: AppColors.ink.withValues(alpha: 0.16),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: Icon(icon, size: 20, color: color),
                 ),
-                decoration: BoxDecoration(
-                  color: selected ? AppColors.paper2 : Colors.transparent,
-                  borderRadius: BorderRadius.circular(AppRadius.smallButton),
-                ),
-                child: Icon(icon, size: 20, color: color),
               ),
               const SizedBox(height: 2),
               Text(

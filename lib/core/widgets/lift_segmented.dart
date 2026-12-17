@@ -42,6 +42,14 @@ class LiftSegmented<T> extends StatefulWidget {
     required this.selected,
     required this.onChanged,
     this.verticalPadding = 9,
+    this.minHeight = 0,
+    this.labelSize = 12.5,
+    this.activeLabelColor = Colors.white,
+    this.inactiveLabelColor = AppColors.mut,
+    this.activeWeight = FontWeight.w700,
+    this.inactiveWeight = FontWeight.w700,
+    this.thumbRadius = AppRadius.chip,
+    this.thumbBorderColor,
   });
 
   final List<LiftSegment<T>> segments;
@@ -50,6 +58,18 @@ class LiftSegmented<T> extends StatefulWidget {
 
   /// Padding atas-bawah tiap opsi; menentukan tinggi segmen.
   final double verticalPadding;
+
+  /// Tinggi minimum tiap opsi (0 = ikut padding).
+  final double minHeight;
+  final double labelSize;
+  final Color activeLabelColor;
+  final Color inactiveLabelColor;
+  final FontWeight activeWeight;
+  final FontWeight inactiveWeight;
+  final double thumbRadius;
+
+  /// Garis tepi thumb (mis. thumb berlatar kartu); null = tanpa garis.
+  final Color? thumbBorderColor;
 
   static const double liftScaleX = 1.1;
   static const double liftScaleY = 1.22;
@@ -161,6 +181,8 @@ class _LiftSegmentedState<T> extends State<LiftSegmented<T>> {
                       color: dragColor,
                       lifted: _pressed,
                       reduce: reduce,
+                      radius: widget.thumbRadius,
+                      borderColor: widget.thumbBorderColor,
                     ),
                   ),
                 Row(
@@ -178,6 +200,9 @@ class _LiftSegmentedState<T> extends State<LiftSegmented<T>> {
                             }
                           },
                           child: Container(
+                            constraints: BoxConstraints(
+                              minHeight: widget.minHeight,
+                            ),
                             padding: EdgeInsets.symmetric(
                               vertical: widget.verticalPadding,
                             ),
@@ -187,11 +212,13 @@ class _LiftSegmentedState<T> extends State<LiftSegmented<T>> {
                                   ? Duration.zero
                                   : const Duration(milliseconds: 160),
                               style: AppText.body(
-                                size: 12.5,
-                                weight: FontWeight.w700,
+                                size: widget.labelSize,
+                                weight: i == activeIndex
+                                    ? widget.activeWeight
+                                    : widget.inactiveWeight,
                                 color: i == activeIndex
-                                    ? Colors.white
-                                    : AppColors.mut,
+                                    ? widget.activeLabelColor
+                                    : widget.inactiveLabelColor,
                               ),
                               child: Text(widget.segments[i].label),
                             ),
@@ -214,11 +241,15 @@ class _Thumb extends StatelessWidget {
     required this.color,
     required this.lifted,
     required this.reduce,
+    required this.radius,
+    this.borderColor,
   });
 
   final Color color;
   final bool lifted;
   final bool reduce;
+  final double radius;
+  final Color? borderColor;
 
   @override
   Widget build(BuildContext context) {
@@ -232,7 +263,10 @@ class _Thumb extends StatelessWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: color,
-            borderRadius: BorderRadius.circular(AppRadius.chip),
+            borderRadius: BorderRadius.circular(radius),
+            border: borderColor == null
+                ? null
+                : Border.all(color: borderColor!),
             boxShadow: t == 0
                 ? null
                 : [
