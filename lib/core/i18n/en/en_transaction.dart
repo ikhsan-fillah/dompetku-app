@@ -93,4 +93,7 @@ const Map<String, String> enTransaction = {
       'Nothing is saved until you tap Confirm.',
   'Foto ulang': 'Retake photo',
   'Konfirmasi': 'Confirm',
+  'Foto Struk': 'Receipt Photo',
+  'Input Manual': 'Manual Entry',
+  'Tahan lalu geser ke atas': 'Hold, then slide up',
 };

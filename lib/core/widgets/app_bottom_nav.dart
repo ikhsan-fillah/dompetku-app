@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -6,6 +7,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_text.dart';
 import '../utils/haptics.dart';
+import 'fab_hold_menu.dart';
 
 /// Indeks tab (0..3) di bawah posisi [x] pada nav selebar [width] yang
 /// menyisakan [fabGap] di tengah untuk tombol tambah. Di atas celah FAB,
@@ -29,11 +31,19 @@ class AppBottomNav extends StatefulWidget {
     required this.currentIndex,
     required this.onSelect,
     required this.onAdd,
+    this.fabMenu,
+    this.fabHint,
   });
 
   final int currentIndex;
   final ValueChanged<int> onSelect;
   final VoidCallback onAdd;
+
+  /// Pilihan menu saat FAB ditahan. Null = FAB hanya bisa diketuk.
+  final List<FabMenuItem>? fabMenu;
+
+  /// Petunjuk yang melayang di atas FAB (mis. FabHoldHint).
+  final Widget? fabHint;
 
   static const double fabGap = 74;
 
@@ -73,6 +83,7 @@ class _AppBottomNavState extends State<AppBottomNav> {
       height: AppSpacing.navHeight + AppSpacing.fabOverflow,
       child: Stack(
         alignment: Alignment.bottomCenter,
+        clipBehavior: Clip.none,
         children: [
           Positioned(
             left: AppSpacing.navInset,
@@ -138,7 +149,12 @@ class _AppBottomNavState extends State<AppBottomNav> {
               ),
             ),
           ),
-          Positioned(top: 0, child: _AddButton(onTap: onAdd)),
+          Positioned(
+            top: 0,
+            child: _AddButton(onTap: onAdd, menu: widget.fabMenu),
+          ),
+          if (widget.fabHint != null)
+            Positioned(top: 0, child: widget.fabHint!),
         ],
       ),
     );
@@ -227,39 +243,56 @@ class _NavButton extends StatelessWidget {
 }
 
 class _AddButton extends StatelessWidget {
-  const _AddButton({required this.onTap});
+  const _AddButton({required this.onTap, this.menu});
 
   final VoidCallback onTap;
+  final List<FabMenuItem>? menu;
 
   @override
   Widget build(BuildContext context) {
+    final items = menu;
+    final label = 'Tambah transaksi'.tr;
+    if (items == null || items.isEmpty) {
+      return Semantics(button: true, label: label, child: _fab(onTap));
+    }
     return Semantics(
       button: true,
-      label: 'Tambah transaksi'.tr,
-      child: Container(
-        width: AppSpacing.fabSize,
-        height: AppSpacing.fabSize,
-        decoration: BoxDecoration(
-          color: AppColors.accent,
-          borderRadius: BorderRadius.circular(AppRadius.fab),
-          border: Border.all(color: AppColors.paper, width: 4),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x590E5E55),
-              blurRadius: 22,
-              offset: Offset(0, 10),
-            ),
-          ],
-        ),
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(AppRadius.fab),
-            onTap: onTap,
-            child: const Icon(LucideIcons.plus, color: Colors.white, size: 24),
-          ),
-        ),
+      label: label,
+      // Menu bisa dipakai tanpa gestur tahan lewat aksi semantik.
+      customSemanticsActions: {
+        for (final item in items)
+          CustomSemanticsAction(label: item.label): item.onSelected,
+      },
+      child: FabHoldMenuButton(
+        items: items,
+        onTap: onTap,
+        builder: (context, tap) => _fab(tap),
       ),
     );
   }
+
+  Widget _fab(VoidCallback onTap) => Container(
+    width: AppSpacing.fabSize,
+    height: AppSpacing.fabSize,
+    decoration: BoxDecoration(
+      color: AppColors.accent,
+      borderRadius: BorderRadius.circular(AppRadius.fab),
+      border: Border.all(color: AppColors.paper, width: 4),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x590E5E55),
+          blurRadius: 22,
+          offset: Offset(0, 10),
+        ),
+      ],
+    ),
+    child: Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.fab),
+        onTap: onTap,
+        child: const Icon(LucideIcons.plus, color: Colors.white, size: 24),
+      ),
+    ),
+  );
 }
