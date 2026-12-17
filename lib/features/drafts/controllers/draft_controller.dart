@@ -30,7 +30,11 @@ class DraftController extends GetxController {
   }
 
   Future<void> load() async {
-    state.value = const ResourceState.loading();
+    // Muat ulang tidak mengosongkan daftar yang sudah tampil, supaya kartu
+    // berikutnya langsung naik tanpa kedipan.
+    if (state.value.status != ResourceStatus.success) {
+      state.value = const ResourceState.loading();
+    }
     try {
       final items = await _drafts.getPending();
       state.value = items.isEmpty
@@ -125,6 +129,20 @@ class DraftController extends GetxController {
       return true;
     } catch (_) {
       error.value = 'Gagal mengabaikan. Coba lagi.'.tr;
+      return false;
+    }
+  }
+
+  /// Mengembalikan draf yang diabaikan ke daftar menunggu (Urungkan).
+  Future<bool> restore(DraftModel draft) async {
+    final id = draft.id;
+    if (id == null) return false;
+    try {
+      await _drafts.setStatus(id, DraftStatus.pending);
+      await _afterChange();
+      return true;
+    } catch (_) {
+      error.value = 'Gagal mengurungkan. Coba lagi.'.tr;
       return false;
     }
   }
