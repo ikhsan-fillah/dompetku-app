@@ -93,4 +93,8 @@ const Map<String, String> enAutomation = {
   'Baterai': 'Battery',
   'Atur penggunaan baterai Tally ke Tidak dibatasi agar Android tidak menghentikan deteksi.':
       'Set Tally battery use to Unrestricted so Android does not stop detection.',
+  'Draf diabaikan': 'Draft dismissed',
+  'Draf @current dari @total': 'Draft @current of @total',
+  'Draf berikutnya': 'Next draft',
+  'Gagal mengurungkan. Coba lagi.': 'Could not undo. Please try again.',
 };

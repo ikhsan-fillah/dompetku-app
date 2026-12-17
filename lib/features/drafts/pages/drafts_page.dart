@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -10,6 +13,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/utils/date_label.dart';
 import '../../../core/utils/formatter.dart';
+import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_title_bar.dart';
 import '../../category/models/category_model.dart';
@@ -190,7 +194,7 @@ class _DraftsPageState extends State<DraftsPage> {
                     return ListView(
                       padding: const EdgeInsets.all(16),
                       children: [
-                        for (final draft in items) _DraftCard(draft: draft),
+                        _DraftStack(drafts: items, controller: controller),
                         const SizedBox(height: 12),
                         Text(
                           'Teks notifikasi mentah tidak pernah disimpan.'.tr,
@@ -227,16 +231,23 @@ class _DraftCard extends StatelessWidget {
     AppToast.show(context: context, title: message, kind: ToastKind.error);
   }
 
-  Future<void> _confirm(
+  /// Draf dengan kategori terisi; meminta lewat lembar bila belum ada.
+  /// Null bila pengguna membatalkan pemilihan.
+  Future<DraftModel?> resolveCategory(
     BuildContext context,
     DraftController controller,
   ) async {
-    var target = draft;
-    if (draft.categoryId == null) {
-      final categoryId = await _pickCategory(context, controller);
-      if (categoryId == null) return;
-      target = draft.copyWith(categoryId: categoryId);
-    }
+    if (draft.categoryId != null) return draft;
+    final categoryId = await _pickCategory(context, controller);
+    return categoryId == null ? null : draft.copyWith(categoryId: categoryId);
+  }
+
+  Future<bool> _confirm(
+    BuildContext context,
+    DraftController controller,
+  ) async {
+    final target = await resolveCategory(context, controller);
+    if (target == null) return false;
     final ok = await controller.confirm(target);
     if (!ok && context.mounted) {
       _showError(
@@ -244,6 +255,7 @@ class _DraftCard extends StatelessWidget {
         controller.error.value ?? 'Gagal mengonfirmasi. Coba lagi.'.tr,
       );
     }
+    return ok;
   }
 
   /// Ubah nama, nominal, dan kategori dalam satu lembar bawah (seperti
@@ -373,7 +385,7 @@ class _DraftCard extends StatelessWidget {
                 icon: LucideIcons.x,
                 kind: AppCompactButtonKind.soft,
                 foreground: AppColors.ink2,
-                onPressed: () => controller.dismiss(draft),
+                onPressed: () => dismissDraftWithUndo(controller, draft),
               ),
             ],
           ),
@@ -518,6 +530,346 @@ class _Thousands extends TextInputFormatter {
     return TextEditingValue(
       text: text,
       selection: TextSelection.collapsed(offset: text.length),
+    );
+  }
+}
+
+/// Mengabaikan draf lalu menawarkan Urungkan 4 detik. Toast tidak terikat
+/// ke kartu karena kartu sudah hilang saat daftar dimuat ulang.
+Future<bool> dismissDraftWithUndo(
+  DraftController controller,
+  DraftModel draft,
+) async {
+  final ok = await controller.dismiss(draft);
+  if (!ok) {
+    AppToast.show(
+      title: controller.error.value ?? 'Gagal mengabaikan. Coba lagi.'.tr,
+      kind: ToastKind.error,
+    );
+    return false;
+  }
+  final merchant = draft.merchant;
+  AppToast.show(
+    title: 'Draf diabaikan'.tr,
+    message: [
+      if (merchant != null && merchant.isNotEmpty) merchant,
+      formatIdr(draft.amount),
+    ].join(' · '),
+    kind: ToastKind.undo,
+    actionLabel: 'Urungkan'.tr,
+    onAction: () => controller.restore(draft),
+    duration: const Duration(seconds: 4),
+  );
+  return true;
+}
+
+/// Keputusan geser kartu draf.
+enum DraftSwipe { none, confirm, dismiss }
+
+/// Jarak geser (px) yang dihitung sebagai keputusan.
+const double draftSwipeThreshold = 90;
+
+/// Kanan melewati ambang = konfirmasi, kiri = abaikan, selain itu batal.
+DraftSwipe draftSwipeDecision(
+  double dx, {
+  double threshold = draftSwipeThreshold,
+}) {
+  if (dx >= threshold) return DraftSwipe.confirm;
+  if (dx <= -threshold) return DraftSwipe.dismiss;
+  return DraftSwipe.none;
+}
+
+/// Putaran kartu (radian) yang mengikuti jarak geser: dx/16 derajat.
+double draftSwipeRotation(double dx) => dx / 16 * math.pi / 180;
+
+/// Kekuatan cap 0..1 sebanding jarak geser terhadap ambang.
+double draftSwipeProgress(
+  double dx, {
+  double threshold = draftSwipeThreshold,
+}) => (dx.abs() / threshold).clamp(0.0, 1.0);
+
+/// Tumpukan kartu draf. Kartu teratas bisa digeser: kanan = konfirmasi,
+/// kiri = abaikan. Dua lapis di belakangnya hanya bayangan; ketuk lapisan
+/// itu membawa draf berikutnya ke depan. Tombol di kartu tetap ada.
+class _DraftStack extends StatefulWidget {
+  const _DraftStack({required this.drafts, required this.controller});
+
+  final List<DraftModel> drafts;
+  final DraftController controller;
+
+  @override
+  State<_DraftStack> createState() => _DraftStackState();
+}
+
+class _DraftStackState extends State<_DraftStack> {
+  int _front = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final drafts = widget.drafts;
+    final n = drafts.length;
+    if (n == 0) return const SizedBox.shrink();
+    final front = _front % n;
+    final top = drafts[front];
+    final layers = math.min(3, n);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (n > 1)
+          Align(
+            alignment: Alignment.centerRight,
+            child: Semantics(
+              container: true,
+              button: true,
+              label: 'Draf berikutnya'.tr,
+              excludeSemantics: true,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => setState(() => _front = front + 1),
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 8, left: 12, top: 4),
+                  child: Text(
+                    'Draf @current dari @total'.trParams({
+                      'current': '${front + 1}',
+                      'total': '$n',
+                    }),
+                    textAlign: TextAlign.end,
+                    style: AppText.monoLabel(),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        Padding(
+          padding: EdgeInsets.only(bottom: 12.0 * (layers - 1)),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              for (var k = layers - 1; k >= 1; k--)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  bottom: 10,
+                  child: Transform.translate(
+                    offset: Offset(0, 12.0 * k),
+                    child: Transform.scale(
+                      scale: 1 - 0.045 * k,
+                      alignment: Alignment.bottomCenter,
+                      child: ExcludeSemantics(
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => setState(() => _front = front + 1),
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: AppColors.card,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: AppColors.line),
+                            ),
+                            child: const SizedBox.expand(),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              _SwipeableDraftCard(
+                key: ValueKey('draft-${top.id}'),
+                draft: top,
+                controller: widget.controller,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SwipeableDraftCard extends StatefulWidget {
+  const _SwipeableDraftCard({
+    super.key,
+    required this.draft,
+    required this.controller,
+  });
+
+  final DraftModel draft;
+  final DraftController controller;
+
+  @override
+  State<_SwipeableDraftCard> createState() => _SwipeableDraftCardState();
+}
+
+class _SwipeableDraftCardState extends State<_SwipeableDraftCard>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _anim = AnimationController(vsync: this);
+  Tween<double>? _tween;
+  Curve _curve = Curves.easeOut;
+  double _dx = 0;
+  bool _busy = false;
+  bool _past = false;
+
+  bool get _reduce => MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+
+  @override
+  void initState() {
+    super.initState();
+    _anim.addListener(() {
+      final tween = _tween;
+      if (tween == null) return;
+      setState(() => _dx = tween.transform(_curve.transform(_anim.value)));
+    });
+  }
+
+  @override
+  void dispose() {
+    _anim.dispose();
+    super.dispose();
+  }
+
+  Future<void> _moveTo(double target, Duration duration, Curve curve) async {
+    if (!mounted) return;
+    if (_reduce || duration == Duration.zero) {
+      setState(() => _dx = target);
+      return;
+    }
+    _tween = Tween(begin: _dx, end: target);
+    _curve = curve;
+    _anim.duration = duration;
+    try {
+      await _anim.forward(from: 0);
+    } on TickerCanceled {
+      // Widget dilepas di tengah animasi; tidak ada yang perlu dilakukan.
+    }
+  }
+
+  void _onUpdate(DragUpdateDetails d) {
+    if (_busy) return;
+    setState(() => _dx += d.delta.dx);
+    final past = _dx.abs() >= draftSwipeThreshold;
+    if (past && !_past) AppHaptics.lift();
+    _past = past;
+  }
+
+  Future<void> _onEnd(DragEndDetails _) async {
+    if (_busy) return;
+    final decision = draftSwipeDecision(_dx);
+    _past = false;
+    if (decision == DraftSwipe.none) {
+      await _moveTo(0, const Duration(milliseconds: 320), Curves.easeOutBack);
+      return;
+    }
+    _busy = true;
+    final width = MediaQuery.sizeOf(context).width;
+    final side = decision == DraftSwipe.confirm ? 1.0 : -1.0;
+    final card = _DraftCard(draft: widget.draft);
+    if (decision == DraftSwipe.confirm) {
+      // Kategori dipilih dulu selagi kartu masih di tempat.
+      final target = await card.resolveCategory(context, widget.controller);
+      if (!mounted) return;
+      if (target == null) {
+        _busy = false;
+        await _moveTo(0, const Duration(milliseconds: 320), Curves.easeOutBack);
+        return;
+      }
+      await _moveTo(
+        side * width * 1.1,
+        const Duration(milliseconds: 280),
+        Curves.easeIn,
+      );
+      final ok = await widget.controller.confirm(target);
+      if (ok) {
+        AppHaptics.success();
+        return;
+      }
+      AppToast.show(
+        title:
+            widget.controller.error.value ??
+            'Gagal mengonfirmasi. Coba lagi.'.tr,
+        kind: ToastKind.error,
+      );
+    } else {
+      await _moveTo(
+        side * width * 1.1,
+        const Duration(milliseconds: 280),
+        Curves.easeIn,
+      );
+      if (!mounted) return;
+      final ok = await dismissDraftWithUndo(widget.controller, widget.draft);
+      if (ok) return;
+    }
+    // Gagal: kartu kembali dari sisi tempat ia keluar.
+    if (!mounted) return;
+    _busy = false;
+    await _moveTo(0, const Duration(milliseconds: 320), Curves.easeOutBack);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final progress = draftSwipeProgress(_dx);
+    final confirming = _dx > 0;
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onHorizontalDragUpdate: _onUpdate,
+      onHorizontalDragEnd: _onEnd,
+      onHorizontalDragCancel: () {
+        if (!_busy) {
+          _moveTo(0, const Duration(milliseconds: 320), Curves.easeOutBack);
+        }
+      },
+      child: Transform.translate(
+        offset: Offset(_dx, 0),
+        child: Transform.rotate(
+          angle: draftSwipeRotation(_dx),
+          alignment: Alignment.bottomCenter,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              _DraftCard(draft: widget.draft),
+              if (progress > 0.05)
+                Positioned(
+                  top: 14,
+                  left: confirming ? 14 : null,
+                  right: confirming ? null : 14,
+                  child: IgnorePointer(
+                    child: Opacity(
+                      opacity: progress,
+                      child: Transform.rotate(
+                        angle: (confirming ? -1 : 1) * 8 * math.pi / 180,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.card,
+                            border: Border.all(
+                              color: confirming
+                                  ? AppColors.earn
+                                  : AppColors.ink2,
+                              width: 2,
+                            ),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            (confirming ? 'Konfirmasi' : 'Abaikan').tr
+                                .toUpperCase(),
+                            style: AppText.monoLabel(
+                              color: confirming
+                                  ? AppColors.earn
+                                  : AppColors.ink2,
+                              size: 12,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
