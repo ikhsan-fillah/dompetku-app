@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -36,6 +38,9 @@ Future<bool> showTransactionSheet(
   BudgetModel? editBudget,
   FinancialInputMode? initialMode,
   TransactionPrefill? prefill,
+
+  /// Langsung membuka pemindaian struk begitu lembar terbuka.
+  ReceiptImageSource? autoScan,
 }) async {
   final requestedMode = initialMode ?? _lastInputMode;
   final controller = Get.find<TransactionFormController>();
@@ -88,6 +93,7 @@ Future<bool> showTransactionSheet(
             : requestedMode,
         editingTransaction: edit,
         editingBudget: editBudget,
+        autoScan: autoScan,
       ),
     ),
   );
@@ -159,11 +165,15 @@ class TransactionFormSheet extends StatefulWidget {
     required this.initialMode,
     this.editingTransaction,
     this.editingBudget,
+    this.autoScan,
   });
 
   final FinancialInputMode initialMode;
   final TransactionModel? editingTransaction;
   final BudgetModel? editingBudget;
+
+  /// Bila diisi, pemindaian struk langsung dimulai setelah lembar tampil.
+  final ReceiptImageSource? autoScan;
 
   @override
   State<TransactionFormSheet> createState() => _TransactionFormSheetState();
@@ -206,6 +216,12 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
       if (!mounted || result == null) return;
       _applyOcrResult(result);
     });
+    final autoScan = widget.autoScan;
+    if (autoScan != null && !_isEditing) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_scanReceipt(autoScan));
+      });
+    }
   }
 
   @override

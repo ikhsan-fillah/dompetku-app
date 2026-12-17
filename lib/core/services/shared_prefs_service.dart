@@ -14,6 +14,7 @@ class SharedPrefsService {
   static const _kDailyReminderMinutes = 'dailyReminderMinutes';
   static const _kLastBackupAt = 'lastBackupAt';
   static const _kDraftNotifications = 'draftNotifications';
+  static const _kFabHintSeen = 'fabHintSeen';
 
   Future<bool> getIsRegistered() async {
     final prefs = await SharedPreferences.getInstance();
@@ -150,6 +151,17 @@ class SharedPrefsService {
   }
 
   /// Notifikasi saat pembayaran terdeteksi jadi draf (bawaan: aktif).
+  /// Petunjuk "tahan tombol tambah" sudah pernah ditampilkan.
+  Future<bool> getFabHintSeen() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_kFabHintSeen) ?? false;
+  }
+
+  Future<void> setFabHintSeen() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_kFabHintSeen, true);
+  }
+
   Future<bool> getDraftNotificationsEnabled() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getBool(_kDraftNotifications) ?? true;
