@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
@@ -25,6 +27,12 @@ class StoryFrame extends StatefulWidget {
   static const cardDuration = Duration(seconds: 6);
   static const _edgeWidth = 110.0;
 
+  /// Tahan selama ini menjeda kartu (seperti cerita di aplikasi sosial).
+  static const holdToPause = Duration(milliseconds: 250);
+
+  /// Geser mendatar sejauh ini memindah kartu.
+  static const swipeDistance = 50.0;
+
   @override
   State<StoryFrame> createState() => _StoryFrameState();
 }
@@ -33,6 +41,13 @@ class _StoryFrameState extends State<StoryFrame>
     with SingleTickerProviderStateMixin {
   late final AnimationController _progress;
   int _index = 0;
+  Timer? _holdTimer;
+  bool _paused = false;
+
+  /// True setelah tahan memicu jeda; ketuk di ujung jangan ikut memindah
+  /// kartu saat jari diangkat. Direset pada sentuhan berikutnya.
+  bool _suppressTap = false;
+  double _dragDx = 0;
 
   int get _last => widget.cards.length - 1;
 
@@ -47,6 +62,7 @@ class _StoryFrameState extends State<StoryFrame>
 
   @override
   void dispose() {
+    _holdTimer?.cancel();
     _progress.dispose();
     super.dispose();
   }
@@ -63,11 +79,42 @@ class _StoryFrameState extends State<StoryFrame>
   }
 
   void _next() {
+    if (_suppressTap) return;
     if (_index < _last) _show(_index + 1);
   }
 
   void _prev() {
+    if (_suppressTap) return;
     if (_index > 0) _show(_index - 1);
+  }
+
+  void _onPointerDown(PointerDownEvent _) {
+    _suppressTap = false;
+    _holdTimer?.cancel();
+    _holdTimer = Timer(StoryFrame.holdToPause, () {
+      _suppressTap = true;
+      _paused = true;
+      _progress.stop();
+    });
+  }
+
+  void _onPointerEnd(PointerEvent _) {
+    _holdTimer?.cancel();
+    if (!_paused) return;
+    _paused = false;
+    if (mounted && _index <= _last) _progress.forward();
+  }
+
+  void _onDragEnd() {
+    final dx = _dragDx;
+    _dragDx = 0;
+    if (dx <= -StoryFrame.swipeDistance) {
+      _suppressTap = false;
+      _next();
+    } else if (dx >= StoryFrame.swipeDistance) {
+      _suppressTap = false;
+      _prev();
+    }
   }
 
   @override
@@ -111,48 +158,61 @@ class _StoryFrameState extends State<StoryFrame>
               ),
             ),
             Expanded(
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
-                      child: TweenAnimationBuilder<double>(
-                        key: ValueKey(_index),
-                        tween: Tween(begin: 0, end: 1),
-                        duration: const Duration(milliseconds: 450),
-                        curve: Curves.easeOutCubic,
-                        child: card.child,
-                        builder: (context, value, child) => Opacity(
-                          opacity: value,
-                          child: Transform.translate(
-                            offset: Offset(0, (1 - value) * 16),
-                            child: child,
+              child: Listener(
+                behavior: HitTestBehavior.translucent,
+                onPointerDown: _onPointerDown,
+                onPointerUp: _onPointerEnd,
+                onPointerCancel: _onPointerEnd,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onHorizontalDragStart: (_) => _dragDx = 0,
+                  onHorizontalDragUpdate: (d) => _dragDx += d.delta.dx,
+                  onHorizontalDragEnd: (_) => _onDragEnd(),
+                  onHorizontalDragCancel: () => _dragDx = 0,
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
+                          child: TweenAnimationBuilder<double>(
+                            key: ValueKey(_index),
+                            tween: Tween(begin: 0, end: 1),
+                            duration: const Duration(milliseconds: 450),
+                            curve: Curves.easeOutCubic,
+                            child: card.child,
+                            builder: (context, value, child) => Opacity(
+                              opacity: value,
+                              child: Transform.translate(
+                                offset: Offset(0, (1 - value) * 16),
+                                child: child,
+                              ),
+                            ),
                           ),
                         ),
                       ),
-                    ),
+                      Positioned(
+                        left: 0,
+                        top: 0,
+                        bottom: 0,
+                        width: StoryFrame._edgeWidth,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: _prev,
+                        ),
+                      ),
+                      Positioned(
+                        right: 0,
+                        top: 0,
+                        bottom: 0,
+                        width: StoryFrame._edgeWidth,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: _next,
+                        ),
+                      ),
+                    ],
                   ),
-                  Positioned(
-                    left: 0,
-                    top: 0,
-                    bottom: 0,
-                    width: StoryFrame._edgeWidth,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: _prev,
-                    ),
-                  ),
-                  Positioned(
-                    right: 0,
-                    top: 0,
-                    bottom: 0,
-                    width: StoryFrame._edgeWidth,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: _next,
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
             Padding(
