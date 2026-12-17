@@ -8,6 +8,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/utils/budget_status.dart';
+import '../../../core/widgets/level_shake.dart';
 import '../../../core/widgets/app_bar_icon_button.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_card.dart';
@@ -277,91 +278,99 @@ class _SummaryHero extends StatelessWidget {
     final level = BudgetStatus.levelFor(percent);
     final muted = AppColors.paper.withValues(alpha: 0.7);
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(18, 20, 18, 16),
-      decoration: BoxDecoration(
-        color: AppColors.ink,
-        borderRadius: BorderRadius.circular(AppRadius.hero),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'BATAS @month'.trParams({
-              'month': AppLanguage.monthLong(
-                DateTime.now().month,
-              ).toUpperCase(),
-            }),
-            style: AppText.label(color: muted, size: 11.5),
-          ),
-          const SizedBox(height: 6),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
+    return LevelShake(
+      level: level,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(18, 20, 18, 16),
+        decoration: BoxDecoration(
+          color: AppColors.ink,
+          borderRadius: BorderRadius.circular(AppRadius.hero),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'BATAS @month'.trParams({
+                'month': AppLanguage.monthLong(
+                  DateTime.now().month,
+                ).toUpperCase(),
+              }),
+              style: AppText.label(color: muted, size: 11.5),
+            ),
+            const SizedBox(height: 6),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  RollingText(
+                    money(used),
+                    style: AppText.display(
+                      size: 30,
+                      color: AppColors.paper,
+                      letterSpacing: -0.3,
+                    ),
+                  ),
+                  Text(
+                    ' / ${money(limit)}',
+                    style: AppText.mono(
+                      size: 12,
+                      weight: FontWeight.w400,
+                      color: muted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            AppProgressBar(
+              value: (percent / 100).clamp(0.0, 1.0).toDouble(),
+              color: level.solid,
+              height: 8,
+              trackColor: AppColors.paper.withValues(alpha: 0.18),
+            ),
+            const SizedBox(height: 12),
+            Row(
               children: [
-                RollingText(
-                  money(used),
-                  style: AppText.display(
-                    size: 30,
-                    color: AppColors.paper,
-                    letterSpacing: -0.3,
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: RollingText(
+                      remaining < 0
+                          ? 'Melebihi @amount'.trParams({
+                              'amount': money(-remaining),
+                            })
+                          : 'Sisa @amount'.trParams({
+                              'amount': money(remaining),
+                            }),
+                      style: AppText.mono(size: 12.5, color: AppColors.paper),
+                    ),
                   ),
                 ),
-                Text(
-                  ' / ${money(limit)}',
-                  style: AppText.mono(
-                    size: 12,
-                    weight: FontWeight.w400,
-                    color: muted,
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.paper,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Text(
+                    level.label,
+                    style: AppText.body(
+                      size: 11,
+                      weight: FontWeight.w700,
+                      color: level.foreground,
+                    ),
                   ),
                 ),
               ],
             ),
-          ),
-          const SizedBox(height: 14),
-          AppProgressBar(
-            value: (percent / 100).clamp(0.0, 1.0).toDouble(),
-            color: level.solid,
-            height: 8,
-            trackColor: AppColors.paper.withValues(alpha: 0.18),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: RollingText(
-                    remaining < 0
-                        ? 'Melebihi @amount'.trParams({
-                            'amount': money(-remaining),
-                          })
-                        : 'Sisa @amount'.trParams({'amount': money(remaining)}),
-                    style: AppText.mono(size: 12.5, color: AppColors.paper),
-                  ),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                decoration: BoxDecoration(
-                  color: AppColors.paper,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: Text(
-                  level.label,
-                  style: AppText.body(
-                    size: 11,
-                    weight: FontWeight.w700,
-                    color: level.foreground,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -478,82 +487,88 @@ class _BudgetRow extends StatelessWidget {
     ].join(' · ');
     final note = item.budget.note?.trim();
 
-    return Container(
-      decoration: last
-          ? null
-          : const BoxDecoration(
-              border: Border(bottom: BorderSide(color: AppColors.line2)),
-            ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          InkWell(
-            onTap: onTap,
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          labels.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppText.body(
-                            size: 13.5,
-                            weight: FontWeight.w700,
+    return LevelShake(
+      level: level,
+      child: Container(
+        decoration: last
+            ? null
+            : const BoxDecoration(
+                border: Border(bottom: BorderSide(color: AppColors.line2)),
+              ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            InkWell(
+              onTap: onTap,
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            labels.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppText.body(
+                              size: 13.5,
+                              weight: FontWeight.w700,
+                            ),
                           ),
                         ),
+                        const SizedBox(width: 8),
+                        Text(
+                          '$percentText%',
+                          style: AppText.mono(
+                            size: 12,
+                            color: level.foreground,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: AppText.body(size: 10.5, color: AppColors.mut),
+                    ),
+                    const SizedBox(height: 8),
+                    AppProgressBar(
+                      value: (item.percent / 100).clamp(0.0, 1.0).toDouble(),
+                      color: level.solid,
+                      height: 6,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      '@used dari @limit'.trParams({
+                        'used': _plain(item.used),
+                        'limit': _plain(item.budget.amountLimit),
+                      }),
+                      style: AppText.mono(
+                        size: 11,
+                        weight: FontWeight.w400,
+                        color: AppColors.mut,
                       ),
-                      const SizedBox(width: 8),
+                    ),
+                    if (note != null && note.isNotEmpty) ...[
+                      const SizedBox(height: 4),
                       Text(
-                        '$percentText%',
-                        style: AppText.mono(size: 12, color: level.foreground),
+                        note,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.body(size: 11, color: AppColors.mut),
                       ),
                     ],
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: AppText.body(size: 10.5, color: AppColors.mut),
-                  ),
-                  const SizedBox(height: 8),
-                  AppProgressBar(
-                    value: (item.percent / 100).clamp(0.0, 1.0).toDouble(),
-                    color: level.solid,
-                    height: 6,
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    '@used dari @limit'.trParams({
-                      'used': _plain(item.used),
-                      'limit': _plain(item.budget.amountLimit),
-                    }),
-                    style: AppText.mono(
-                      size: 11,
-                      weight: FontWeight.w400,
-                      color: AppColors.mut,
-                    ),
-                  ),
-                  if (note != null && note.isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      note,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppText.body(size: 11, color: AppColors.mut),
-                    ),
                   ],
-                ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
