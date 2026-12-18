@@ -11,6 +11,29 @@ import android.os.Looper
 
 class MainActivity : FlutterFragmentActivity() {
 
+    /// Engine yang dilepas tidak selalu memanggil onCancel. Tanpa ini sink lama
+    /// tetap terpasang dan notifikasi dikirim ke engine mati (hilang diam-diam)
+    /// alih-alih masuk antrean.
+    private var ownSink: ((String, String, Long) -> Unit)? = null
+
+    private fun releaseSink() {
+        // Hanya lepas sink milik activity ini, jangan milik activity baru.
+        if (PaymentNotificationBridge.sink === ownSink) {
+            PaymentNotificationBridge.sink = null
+        }
+        ownSink = null
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        releaseSink()
+        super.cleanUpFlutterEngine(flutterEngine)
+    }
+
+    override fun onDestroy() {
+        releaseSink()
+        super.onDestroy()
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         val messenger = flutterEngine.dartExecutor.binaryMessenger
@@ -19,21 +42,16 @@ class MainActivity : FlutterFragmentActivity() {
             object : EventChannel.StreamHandler {
                 override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
                     val handler = Handler(Looper.getMainLooper())
-                    PaymentNotificationBridge.sink = { packageName, text, postTime ->
-                        handler.post {
-                            events.success(
-                                mapOf(
-                                    "package" to packageName,
-                                    "text" to text,
-                                    "postTime" to postTime,
-                                ),
-                            )
-                        }
+                    // Hanya pemberitahuan; teks ada di antrean native.
+                    val sink: (String, String, Long) -> Unit = { _, _, _ ->
+                        handler.post { events.success(true) }
                     }
+                    ownSink = sink
+                    PaymentNotificationBridge.sink = sink
                 }
 
                 override fun onCancel(arguments: Any?) {
-                    PaymentNotificationBridge.sink = null
+                    releaseSink()
                 }
             },
         )
@@ -50,6 +68,7 @@ class MainActivity : FlutterFragmentActivity() {
                     result.success(enabled)
                 }
                 "drainPending" -> result.success(PendingNotificationStore.drain(this))
+                "diagnostics" -> result.success(NotificationDiagnostics.read(this))
                 "openSettings" -> {
                     startActivity(android.content.Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
                     result.success(null)

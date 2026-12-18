@@ -49,13 +49,28 @@ class AutoDetectService {
     }
   }
 
+  /// Catatan dari sisi native: kapan notifikasi terakhir terlihat dan hasilnya.
+  /// Null bila channel tidak tersedia.
+  Future<Map<String, Object?>?> diagnostics() async {
+    try {
+      final raw = await _access.invokeMapMethod<String, Object?>('diagnostics');
+      return raw;
+    } on PlatformException {
+      return null;
+    }
+  }
+
   Future<void> openAccessSettings() => _access.invokeMethod('openSettings');
 
   Future<void> openAppDetails() => _access.invokeMethod('openAppDetails');
 
   void start() {
     if (_listener != null) return;
-    _listener = _events.receiveBroadcastStream().listen(_onEvent);
+    // Event native hanya pemberitahuan; teksnya diambil dari antrean native.
+    _listener = _events.receiveBroadcastStream().listen(
+      (_) => unawaited(drainPending()),
+      onError: (Object _) {},
+    );
     unawaited(drainPending());
   }
 
@@ -64,7 +79,13 @@ class AutoDetectService {
     try {
       final pending = await _access.invokeMethod<List<dynamic>>('drainPending');
       for (final event in pending ?? const <dynamic>[]) {
-        await _onEvent(event);
+        // Antrean sudah dikosongkan di native; satu notifikasi yang gagal
+        // diproses tidak boleh membuat sisanya ikut hilang.
+        try {
+          await _onEvent(event);
+        } catch (_) {
+          continue;
+        }
       }
     } on PlatformException {
       return;
