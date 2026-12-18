@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_text.dart';
+import '../utils/haptics.dart';
 
 /// Chip periode dan filter (spec §3.6): kotak 6 dp, aktif berlatar tinta.
 class AppChip extends StatelessWidget {
@@ -38,7 +39,12 @@ class AppChip extends StatelessWidget {
           type: MaterialType.transparency,
           child: InkWell(
             borderRadius: radius,
-            onTap: onTap,
+            onTap: onTap == null
+                ? null
+                : () {
+                    if (!selected) AppHaptics.sel();
+                    onTap!();
+                  },
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
               child: Row(

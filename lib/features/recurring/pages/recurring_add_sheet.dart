@@ -12,6 +12,7 @@ import '../../../core/utils/formatter.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_chip.dart';
 import '../../../core/widgets/category_icon_box.dart';
+import '../../../core/widgets/lift_segmented.dart';
 import '../../category/models/category_model.dart';
 import '../../category/repositories/category_repository.dart';
 import '../controllers/recurring_form_controller.dart';
@@ -159,14 +160,21 @@ class _RecurringAddBodyState extends State<_RecurringAddBody> {
             ],
           ),
           const SizedBox(height: 8),
-          _Segment<RecurringType>(
-            options: RecurringType.values,
+          LiftSegmented<RecurringType>(
+            segments: [
+              for (final t in RecurringType.values)
+                LiftSegment(
+                  value: t,
+                  label: t == RecurringType.income
+                      ? 'Pemasukan'.tr
+                      : 'Pengeluaran'.tr,
+                  color: t == RecurringType.income
+                      ? AppColors.earn
+                      : AppColors.spend,
+                ),
+            ],
             selected: _form.type.value,
-            label: (t) =>
-                t == RecurringType.income ? 'Pemasukan'.tr : 'Pengeluaran'.tr,
-            color: (t) =>
-                t == RecurringType.income ? AppColors.earn : AppColors.spend,
-            onSelect: (t) => _select(() {
+            onChanged: (t) => _select(() {
               _form.type.value = t;
               _form.categoryId.value = null;
             }),
@@ -216,13 +224,19 @@ class _RecurringAddBodyState extends State<_RecurringAddBody> {
             ],
           ),
           _Label('Saat tanggalnya tiba'.tr),
-          _Segment<RecurringMode>(
-            options: RecurringMode.values,
+          LiftSegmented<RecurringMode>(
+            segments: [
+              for (final m in RecurringMode.values)
+                LiftSegment(
+                  value: m,
+                  label: m == RecurringMode.ask
+                      ? 'Tanya dulu'.tr
+                      : 'Catat otomatis'.tr,
+                  color: AppColors.ink,
+                ),
+            ],
             selected: _form.mode.value,
-            label: (m) =>
-                m == RecurringMode.ask ? 'Tanya dulu'.tr : 'Catat otomatis'.tr,
-            color: (_) => AppColors.ink,
-            onSelect: (m) => _select(() => _form.mode.value = m),
+            onChanged: (m) => _select(() => _form.mode.value = m),
           ),
           _Label('Pengingat'.tr),
           _ReminderSection(
@@ -299,70 +313,6 @@ class _Label extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 16, bottom: 8),
       child: Text(text.toUpperCase(), style: AppText.label()),
-    );
-  }
-}
-
-/// Segmen dua/tiga pilihan, gaya sama dengan toggle di transaction form.
-class _Segment<T> extends StatelessWidget {
-  const _Segment({
-    required this.options,
-    required this.selected,
-    required this.label,
-    required this.color,
-    required this.onSelect,
-  });
-
-  final List<T> options;
-  final T selected;
-  final String Function(T) label;
-  final Color Function(T) color;
-  final ValueChanged<T> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: AppColors.paper2,
-        borderRadius: BorderRadius.circular(AppRadius.field),
-      ),
-      child: Row(
-        children: [
-          for (final option in options)
-            Expanded(
-              child: Semantics(
-                button: true,
-                selected: option == selected,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => onSelect(option),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: option == selected
-                          ? color(option)
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(AppRadius.chip),
-                    ),
-                    child: Text(
-                      label(option),
-                      style: AppText.body(
-                        size: 12.5,
-                        weight: FontWeight.w700,
-                        color: option == selected
-                            ? Colors.white
-                            : AppColors.mut,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
     );
   }
 }

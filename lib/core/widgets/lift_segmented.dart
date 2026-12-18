@@ -50,6 +50,8 @@ class LiftSegmented<T> extends StatefulWidget {
     this.inactiveWeight = FontWeight.w700,
     this.thumbRadius = AppRadius.chip,
     this.thumbBorderColor,
+    this.containerRadius = AppRadius.field,
+    this.containerBorderColor,
   });
 
   final List<LiftSegment<T>> segments;
@@ -70,6 +72,10 @@ class LiftSegmented<T> extends StatefulWidget {
 
   /// Garis tepi thumb (mis. thumb berlatar kartu); null = tanpa garis.
   final Color? thumbBorderColor;
+
+  /// Radius dan garis tepi wadah; bawaan sama dengan toggle di lembar catat.
+  final double containerRadius;
+  final Color? containerBorderColor;
 
   static const double liftScaleX = 1.1;
   static const double liftScaleY = 1.22;
@@ -131,7 +137,10 @@ class _LiftSegmentedState<T> extends State<LiftSegmented<T>> {
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
         color: AppColors.paper2,
-        borderRadius: BorderRadius.circular(AppRadius.field),
+        borderRadius: BorderRadius.circular(widget.containerRadius),
+        border: widget.containerBorderColor == null
+            ? null
+            : Border.all(color: widget.containerBorderColor!),
       ),
       child: LayoutBuilder(
         builder: (context, box) {
