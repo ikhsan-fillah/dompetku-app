@@ -68,13 +68,23 @@ class AutoDetectService {
     if (_listener != null) return;
     // Event native hanya pemberitahuan; teksnya diambil dari antrean native.
     _listener = _events.receiveBroadcastStream().listen(
-      (_) => unawaited(drainPending()),
+      (_) => unawaited(_onNativeSignal()),
       onError: (Object _) {},
     );
     unawaited(drainPending());
   }
 
-  /// Memproses notifikasi yang masuk saat app tertutup.
+  /// Layanan native sudah menulis draf atau menaruh teks di antrean: ambil
+  /// antrean, catat otomatis bila diminta, lalu segarkan tampilan.
+  Future<void> _onNativeSignal() async {
+    await drainPending();
+    if (Get.isRegistered<DataRefreshService>()) {
+      Get.find<DataRefreshService>().bump();
+    }
+  }
+
+  /// Memproses notifikasi yang masuk saat app tertutup: teks di antrean, dan
+  /// draf yang ditulis layanan native langsung ke database.
   Future<void> drainPending() async {
     try {
       final pending = await _access.invokeMethod<List<dynamic>>('drainPending');
@@ -88,7 +98,23 @@ class AutoDetectService {
         }
       }
     } on PlatformException {
-      return;
+      // Antrean tidak tersedia; draf dari native tetap dicatat di bawah.
+    }
+    await _promoteNotificationDrafts();
+  }
+
+  /// Mode simpan otomatis juga berlaku untuk draf yang ditulis native saat
+  /// app tertutup (kuncinya berawalan `notif:`).
+  Future<void> _promoteNotificationDrafts() async {
+    try {
+      if (!(await _settings.getSaveAuto())) return;
+      for (final draft in await _drafts.getPending()) {
+        if (draft.dedupeKey.startsWith('notif:')) {
+          await _saveDraft(draft.dedupeKey);
+        }
+      }
+    } catch (_) {
+      // Draf tetap menunggu di Draf dan bisa dikonfirmasi manual.
     }
   }
 

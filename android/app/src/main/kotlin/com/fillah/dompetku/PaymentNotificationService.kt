@@ -9,9 +9,10 @@ import android.service.notification.StatusBarNotification
 import org.json.JSONArray
 import org.json.JSONObject
 
-/// Membaca notifikasi pembayaran dari app yang dipantau. Teks selalu disimpan
-/// dulu di [PendingNotificationStore]; bila Flutter sedang mendengarkan, ia
-/// diberi tahu supaya langsung mengambil antrean (dan menghapusnya).
+/// Membaca notifikasi pembayaran dari app yang dipantau. Teks diurai di sini
+/// ([PaymentParser]) dan draf ditulis langsung ke database ([DraftWriter]),
+/// jadi tetap tercatat walau app tidak dibuka. Bila database tidak siap, teks
+/// disimpan di [PendingNotificationStore] dan diambil Dart saat app aktif.
 class PaymentNotificationService : NotificationListenerService() {
 
     /// Sistem bisa memutus layanan pembaca notifikasi (mis. saat proses
@@ -40,18 +41,39 @@ class PaymentNotificationService : NotificationListenerService() {
             NotificationDiagnostics.outcome(applicationContext, "teks kosong")
             return
         }
-        // Simpan dulu, baru beri tahu Flutter. Notifikasi tidak lagi bergantung
-        // pada engine yang mungkin sudah mati: bila pemberitahuan tidak sampai,
-        // teksnya tetap ada di antrean dan diambil saat app aktif lagi.
-        PendingNotificationStore.add(applicationContext, packageName, text, sbn.postTime)
-        val notified = PaymentNotificationBridge.emit(packageName, text, sbn.postTime)
-        NotificationDiagnostics.outcome(
-            applicationContext,
-            if (notified) "disimpan, app diberi tahu" else "disimpan di antrean",
-        )
+        val postTime = sbn.postTime
+        val context = applicationContext
+        // Diproses di thread terpisah supaya akses database tidak menahan
+        // thread utama.
+        worker.execute { process(context, packageName, text, postTime) }
+    }
+
+    private fun process(context: Context, packageName: String, text: String, postTime: Long) {
+        val payment = PaymentParser.parse(packageName, text)
+        if (payment == null) {
+            NotificationDiagnostics.outcome(context, "bukan transaksi")
+            return
+        }
+        // Jalur utama: tulis draf langsung ke database, tanpa menunggu app.
+        // Cadangan: bila database tidak bisa dipakai, simpan teks ke antrean
+        // supaya Dart mengambilnya saat app aktif.
+        val result = DraftWriter.write(context, payment, postTime)
+        val label = when (result) {
+            DraftWriter.Result.INSERTED -> "draf tersimpan"
+            DraftWriter.Result.DUPLICATE -> "duplikat, dilewati"
+            DraftWriter.Result.UNAVAILABLE -> {
+                PendingNotificationStore.add(context, packageName, text, postTime)
+                "database tidak siap, masuk antrean"
+            }
+        }
+        NotificationDiagnostics.outcome(context, label)
+        // Beri tahu Flutter (bila hidup) agar menyegarkan tampilan / mengambil antrean.
+        PaymentNotificationBridge.emit(packageName, text, postTime)
     }
 
     companion object {
+        private val worker = java.util.concurrent.Executors.newSingleThreadExecutor()
+
         val MONITORED_PACKAGES = setOf(
             "id.co.bca.mobile",
             "com.gojek.gopay",

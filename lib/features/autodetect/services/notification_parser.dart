@@ -48,9 +48,9 @@ class NotificationParser {
         RegExp(
           r'(bayar|pembayaran|paid|payment (?:to|of|successful)|sent|kirim|keluar|debit|belanja|pembelian|purchase)',
         ).hasMatch(lower) &&
-        !RegExp(r'(terima|received|masuk|cashback)').hasMatch(lower);
+        !RegExp(r'(terima|menerima|received|masuk|cashback)').hasMatch(lower);
     final isIncome = RegExp(
-      r'(terima|received|masuk|kredit|credited)',
+      r'(terima|menerima|received|masuk|kredit|credited)',
     ).hasMatch(lower);
     if (!isExpense && !isIncome) return null;
 
