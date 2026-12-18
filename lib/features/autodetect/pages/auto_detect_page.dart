@@ -73,6 +73,8 @@ class _AutoDetectPageState extends State<AutoDetectPage>
     }
 
     return [
+      '${'Layanan terhubung terakhir'.tr}: ${when(d['connectedAt'])}',
+      '${'Layanan terputus terakhir'.tr}: ${when(d['disconnectedAt'])}',
       '${'Notifikasi apa pun terakhir terlihat'.tr}: ${when(d['lastAnyAt'])}',
       '${'Notifikasi app yang dipantau terakhir'.tr}: ${when(d['lastMonitoredAt'])} (${d['lastMonitoredPackage'] ?? ''})',
       '${'Jumlah dari app dipantau'.tr}: ${d['monitoredCount'] ?? 0}',
@@ -168,6 +170,11 @@ class _AutoDetectPageState extends State<AutoDetectPage>
                   ),
                   _Card(
                     title: 'Baterai'.tr,
+                    footer: AppButton(
+                      label: 'Buka pengaturan baterai'.tr,
+                      kind: AppButtonKind.outline,
+                      onPressed: () => _service.openBatterySettings(),
+                    ),
                     body:
                         'Atur penggunaan baterai Tally ke Tidak dibatasi agar Android tidak menghentikan deteksi.'
                             .tr,

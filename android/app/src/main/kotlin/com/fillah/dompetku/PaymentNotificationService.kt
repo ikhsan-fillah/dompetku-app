@@ -18,11 +18,15 @@ class PaymentNotificationService : NotificationListenerService() {
     /// Sistem bisa memutus layanan pembaca notifikasi (mis. saat proses
     /// dimatikan penghemat baterai) dan tidak otomatis menyambungkannya lagi.
     /// Minta sambung ulang supaya notifikasi berikutnya tetap terbaca.
+    override fun onListenerConnected() {
+        super.onListenerConnected()
+        NotificationDiagnostics.connection(applicationContext, "connectedAt")
+    }
+
     override fun onListenerDisconnected() {
         super.onListenerDisconnected()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            requestRebind(ComponentName(this, PaymentNotificationService::class.java))
-        }
+        NotificationDiagnostics.connection(applicationContext, "disconnectedAt")
+        requestRebindIfEnabled(applicationContext)
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
@@ -32,10 +36,15 @@ class PaymentNotificationService : NotificationListenerService() {
         NotificationDiagnostics.seen(applicationContext, packageName, monitored)
         if (!monitored) return
         val extras = sbn.notification.extras ?: return
+        // Sebagian app mengisi isi notifikasi hanya di daftar baris, bukan di
+        // teks utama; ambil itu bila teks utamanya kosong.
+        val body = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
+            ?: extras.getCharSequence(Notification.EXTRA_TEXT)
+            ?: extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
+                ?.joinToString(" ")
         val text = listOfNotNull(
             extras.getCharSequence(Notification.EXTRA_TITLE),
-            extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
-                ?: extras.getCharSequence(Notification.EXTRA_TEXT),
+            body,
         ).joinToString(" ")
         if (text.isBlank()) {
             NotificationDiagnostics.outcome(applicationContext, "teks kosong")
@@ -72,6 +81,27 @@ class PaymentNotificationService : NotificationListenerService() {
     }
 
     companion object {
+        /// Apakah pengguna sudah memberi akses notifikasi ke layanan ini.
+        fun isAccessEnabled(context: Context): Boolean =
+            android.provider.Settings.Secure.getString(
+                context.contentResolver,
+                "enabled_notification_listeners",
+            )?.contains(
+                ComponentName(context, PaymentNotificationService::class.java).flattenToString(),
+            ) == true
+
+        /// Minta sistem menyambungkan lagi layanan yang diizinkan tetapi
+        /// sedang terputus (mis. dimatikan penghemat baterai). Aman dipanggil
+        /// berulang.
+        fun requestRebindIfEnabled(context: Context) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return
+            if (!isAccessEnabled(context)) return
+            try {
+                requestRebind(ComponentName(context, PaymentNotificationService::class.java))
+            } catch (_: Exception) {
+            }
+        }
+
         private val worker = java.util.concurrent.Executors.newSingleThreadExecutor()
 
         val MONITORED_PACKAGES = setOf(
@@ -184,6 +214,12 @@ object NotificationDiagnostics {
     }
 
     @Synchronized
+    fun connection(context: Context, key: String) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putLong(key, System.currentTimeMillis()).apply()
+    }
+
+    @Synchronized
     fun outcome(context: Context, value: String) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit().putString("lastOutcome", value).apply()
@@ -197,6 +233,8 @@ object NotificationDiagnostics {
             "lastMonitoredAt" to prefs.getLong("lastMonitoredAt", 0L),
             "lastMonitoredPackage" to (prefs.getString("lastMonitoredPackage", "") ?: ""),
             "monitoredCount" to prefs.getInt("monitoredCount", 0),
+            "connectedAt" to prefs.getLong("connectedAt", 0L),
+            "disconnectedAt" to prefs.getLong("disconnectedAt", 0L),
             "lastOutcome" to (prefs.getString("lastOutcome", "") ?: ""),
             "recentPackages" to (prefs.getString("recent", "") ?: ""),
         )

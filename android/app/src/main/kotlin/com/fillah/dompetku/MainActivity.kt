@@ -29,6 +29,12 @@ class MainActivity : FlutterFragmentActivity() {
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
+    /// Tiap app dibuka, sambungkan ulang layanan pembaca bila ia terputus.
+    override fun onStart() {
+        super.onStart()
+        PaymentNotificationService.requestRebindIfEnabled(this)
+    }
+
     override fun onDestroy() {
         releaseSink()
         super.onDestroy()
@@ -59,13 +65,13 @@ class MainActivity : FlutterFragmentActivity() {
         MethodChannel(messenger, "tally/notification_access").setMethodCallHandler { call, result ->
             when (call.method) {
                 "isEnabled" -> {
-                    val enabled = Settings.Secure.getString(
-                        contentResolver,
-                        "enabled_notification_listeners",
-                    )?.contains(
-                        ComponentName(this, PaymentNotificationService::class.java).flattenToString(),
-                    ) == true
+                    val enabled = PaymentNotificationService.isAccessEnabled(this)
+                    if (enabled) PaymentNotificationService.requestRebindIfEnabled(this)
                     result.success(enabled)
+                }
+                "openBatterySettings" -> {
+                    startActivity(android.content.Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                    result.success(null)
                 }
                 "drainPending" -> result.success(PendingNotificationStore.drain(this))
                 "diagnostics" -> result.success(NotificationDiagnostics.read(this))

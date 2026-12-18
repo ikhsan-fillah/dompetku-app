@@ -62,6 +62,9 @@ class AutoDetectService {
 
   Future<void> openAccessSettings() => _access.invokeMethod('openSettings');
 
+  Future<void> openBatterySettings() =>
+      _access.invokeMethod('openBatterySettings');
+
   Future<void> openAppDetails() => _access.invokeMethod('openAppDetails');
 
   void start() {
