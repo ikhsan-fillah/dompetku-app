@@ -11,6 +11,14 @@ import android.os.Looper
 
 class MainActivity : FlutterFragmentActivity() {
 
+    /// Engine yang dilepas tidak selalu memanggil onCancel. Tanpa ini sink lama
+    /// tetap terpasang dan notifikasi dikirim ke engine mati (hilang diam-diam)
+    /// alih-alih masuk antrean.
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        PaymentNotificationBridge.sink = null
+        super.cleanUpFlutterEngine(flutterEngine)
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         val messenger = flutterEngine.dartExecutor.binaryMessenger

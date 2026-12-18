@@ -111,6 +111,20 @@ class _Settings extends AutoDetectSettings {
   Future<bool> getSaveAuto() async => saveAuto;
 }
 
+/// Draf yang gagal disimpan pada percobaan pertama.
+class _FlakyDrafts extends _Drafts {
+  var _failed = false;
+
+  @override
+  Future<void> insertIfNew(DraftModel draft) async {
+    if (!_failed) {
+      _failed = true;
+      throw StateError('gagal simpan');
+    }
+    return super.insertIfNew(draft);
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -207,6 +221,23 @@ void main() {
     await service.drainPending();
 
     expect(drafts.inserted, isEmpty);
+  });
+
+  test('satu notifikasi gagal diproses, sisanya tetap jadi draft', () async {
+    final flaky = _FlakyDrafts();
+    service = AutoDetectService(flaky, settings: _Settings(false));
+    mockPending([
+      event(briText, DateTime(2026, 10, 20, 16, 57)),
+      event(
+        'BRImo Sobat BRI! Dana Rp2.500 keluar dari rekening 675301021460535 pada 20/10/2026 17:10:30',
+        DateTime(2026, 10, 20, 17, 11),
+      ),
+    ]);
+
+    await service.drainPending();
+
+    expect(flaky.inserted, hasLength(1));
+    expect(flaky.inserted.single.amount, 2500);
   });
 
   group('dedupe', () {

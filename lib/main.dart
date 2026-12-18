@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:get/get.dart';
@@ -14,6 +16,7 @@ import 'core/services/data_refresh_service.dart';
 import 'core/services/shared_prefs_service.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/controllers/auth_controller.dart';
+import 'features/autodetect/services/auto_detect_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -78,6 +81,10 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       return;
     }
     lockService.onForegrounded();
+    if (auth.isUnlocked.value && Get.isRegistered<AutoDetectService>()) {
+      // Ambil notifikasi yang masuk selagi app tidak mendengarkan.
+      unawaited(Get.find<AutoDetectService>().drainPending());
+    }
     if (auth.isUnlocked.value && Get.isRegistered<DataRefreshService>()) {
       Get.find<DataRefreshService>().bump();
     }

@@ -1,7 +1,9 @@
 package com.fillah.dompetku
 
 import android.app.Notification
+import android.content.ComponentName
 import android.content.Context
+import android.os.Build
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import org.json.JSONArray
@@ -12,6 +14,16 @@ import org.json.JSONObject
 /// tertutup, teks ditahan sebentar di [PendingNotificationStore] dan dihapus
 /// begitu Dart mengambilnya.
 class PaymentNotificationService : NotificationListenerService() {
+
+    /// Sistem bisa memutus layanan pembaca notifikasi (mis. saat proses
+    /// dimatikan penghemat baterai) dan tidak otomatis menyambungkannya lagi.
+    /// Minta sambung ulang supaya notifikasi berikutnya tetap terbaca.
+    override fun onListenerDisconnected() {
+        super.onListenerDisconnected()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            requestRebind(ComponentName(this, PaymentNotificationService::class.java))
+        }
+    }
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         if (sbn == null) return
@@ -62,13 +74,13 @@ object PaymentNotificationBridge {
     }
 }
 
-/// Antrean notifikasi yang masuk saat app tertutup. Dibatasi jumlah dan
-/// umurnya, dan dikosongkan setiap kali Dart mengambilnya.
+/// Antrean notifikasi yang masuk saat app tertutup. Dibatasi jumlah (200) dan
+/// umurnya (7 hari), dan dikosongkan setiap kali Dart mengambilnya.
 object PendingNotificationStore {
     private const val PREFS = "tally_pending_notifications"
     private const val KEY = "items"
-    private const val MAX_ITEMS = 50
-    private const val MAX_AGE_MS = 24L * 60 * 60 * 1000
+    private const val MAX_ITEMS = 200
+    private const val MAX_AGE_MS = 7L * 24 * 60 * 60 * 1000
 
     @Synchronized
     fun add(context: Context, packageName: String, text: String, postTime: Long) {

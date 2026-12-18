@@ -64,7 +64,13 @@ class AutoDetectService {
     try {
       final pending = await _access.invokeMethod<List<dynamic>>('drainPending');
       for (final event in pending ?? const <dynamic>[]) {
-        await _onEvent(event);
+        // Antrean sudah dikosongkan di native; satu notifikasi yang gagal
+        // diproses tidak boleh membuat sisanya ikut hilang.
+        try {
+          await _onEvent(event);
+        } catch (_) {
+          continue;
+        }
       }
     } on PlatformException {
       return;
