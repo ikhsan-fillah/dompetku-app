@@ -9,19 +9,24 @@ import android.service.notification.StatusBarNotification
 import org.json.JSONArray
 import org.json.JSONObject
 
-/// Membaca notifikasi pembayaran dari app yang dipantau. Teks selalu disimpan
-/// dulu di [PendingNotificationStore]; bila Flutter sedang mendengarkan, ia
-/// diberi tahu supaya langsung mengambil antrean (dan menghapusnya).
+/// Membaca notifikasi pembayaran dari app yang dipantau. Teks diurai di sini
+/// ([PaymentParser]) dan draf ditulis langsung ke database ([DraftWriter]),
+/// jadi tetap tercatat walau app tidak dibuka. Bila database tidak siap, teks
+/// disimpan di [PendingNotificationStore] dan diambil Dart saat app aktif.
 class PaymentNotificationService : NotificationListenerService() {
 
     /// Sistem bisa memutus layanan pembaca notifikasi (mis. saat proses
     /// dimatikan penghemat baterai) dan tidak otomatis menyambungkannya lagi.
     /// Minta sambung ulang supaya notifikasi berikutnya tetap terbaca.
+    override fun onListenerConnected() {
+        super.onListenerConnected()
+        NotificationDiagnostics.connection(applicationContext, "connectedAt")
+    }
+
     override fun onListenerDisconnected() {
         super.onListenerDisconnected()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            requestRebind(ComponentName(this, PaymentNotificationService::class.java))
-        }
+        NotificationDiagnostics.connection(applicationContext, "disconnectedAt")
+        requestRebindIfEnabled(applicationContext)
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
@@ -31,27 +36,74 @@ class PaymentNotificationService : NotificationListenerService() {
         NotificationDiagnostics.seen(applicationContext, packageName, monitored)
         if (!monitored) return
         val extras = sbn.notification.extras ?: return
+        // Sebagian app mengisi isi notifikasi hanya di daftar baris, bukan di
+        // teks utama; ambil itu bila teks utamanya kosong.
+        val body = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
+            ?: extras.getCharSequence(Notification.EXTRA_TEXT)
+            ?: extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
+                ?.joinToString(" ")
         val text = listOfNotNull(
             extras.getCharSequence(Notification.EXTRA_TITLE),
-            extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
-                ?: extras.getCharSequence(Notification.EXTRA_TEXT),
+            body,
         ).joinToString(" ")
         if (text.isBlank()) {
             NotificationDiagnostics.outcome(applicationContext, "teks kosong")
             return
         }
-        // Simpan dulu, baru beri tahu Flutter. Notifikasi tidak lagi bergantung
-        // pada engine yang mungkin sudah mati: bila pemberitahuan tidak sampai,
-        // teksnya tetap ada di antrean dan diambil saat app aktif lagi.
-        PendingNotificationStore.add(applicationContext, packageName, text, sbn.postTime)
-        val notified = PaymentNotificationBridge.emit(packageName, text, sbn.postTime)
-        NotificationDiagnostics.outcome(
-            applicationContext,
-            if (notified) "disimpan, app diberi tahu" else "disimpan di antrean",
-        )
+        val postTime = sbn.postTime
+        val context = applicationContext
+        // Diproses di thread terpisah supaya akses database tidak menahan
+        // thread utama.
+        worker.execute { process(context, packageName, text, postTime) }
+    }
+
+    private fun process(context: Context, packageName: String, text: String, postTime: Long) {
+        val payment = PaymentParser.parse(packageName, text)
+        if (payment == null) {
+            NotificationDiagnostics.outcome(context, "bukan transaksi")
+            return
+        }
+        // Jalur utama: tulis draf langsung ke database, tanpa menunggu app.
+        // Cadangan: bila database tidak bisa dipakai, simpan teks ke antrean
+        // supaya Dart mengambilnya saat app aktif.
+        val result = DraftWriter.write(context, payment, postTime)
+        val label = when (result) {
+            DraftWriter.Result.INSERTED -> "draf tersimpan"
+            DraftWriter.Result.DUPLICATE -> "duplikat, dilewati"
+            DraftWriter.Result.UNAVAILABLE -> {
+                PendingNotificationStore.add(context, packageName, text, postTime)
+                "database tidak siap, masuk antrean"
+            }
+        }
+        NotificationDiagnostics.outcome(context, label)
+        // Beri tahu Flutter (bila hidup) agar menyegarkan tampilan / mengambil antrean.
+        PaymentNotificationBridge.emit(packageName, text, postTime)
     }
 
     companion object {
+        /// Apakah pengguna sudah memberi akses notifikasi ke layanan ini.
+        fun isAccessEnabled(context: Context): Boolean =
+            android.provider.Settings.Secure.getString(
+                context.contentResolver,
+                "enabled_notification_listeners",
+            )?.contains(
+                ComponentName(context, PaymentNotificationService::class.java).flattenToString(),
+            ) == true
+
+        /// Minta sistem menyambungkan lagi layanan yang diizinkan tetapi
+        /// sedang terputus (mis. dimatikan penghemat baterai). Aman dipanggil
+        /// berulang.
+        fun requestRebindIfEnabled(context: Context) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return
+            if (!isAccessEnabled(context)) return
+            try {
+                requestRebind(ComponentName(context, PaymentNotificationService::class.java))
+            } catch (_: Exception) {
+            }
+        }
+
+        private val worker = java.util.concurrent.Executors.newSingleThreadExecutor()
+
         val MONITORED_PACKAGES = setOf(
             "id.co.bca.mobile",
             "com.gojek.gopay",
@@ -162,6 +214,12 @@ object NotificationDiagnostics {
     }
 
     @Synchronized
+    fun connection(context: Context, key: String) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putLong(key, System.currentTimeMillis()).apply()
+    }
+
+    @Synchronized
     fun outcome(context: Context, value: String) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit().putString("lastOutcome", value).apply()
@@ -175,6 +233,8 @@ object NotificationDiagnostics {
             "lastMonitoredAt" to prefs.getLong("lastMonitoredAt", 0L),
             "lastMonitoredPackage" to (prefs.getString("lastMonitoredPackage", "") ?: ""),
             "monitoredCount" to prefs.getInt("monitoredCount", 0),
+            "connectedAt" to prefs.getLong("connectedAt", 0L),
+            "disconnectedAt" to prefs.getLong("disconnectedAt", 0L),
             "lastOutcome" to (prefs.getString("lastOutcome", "") ?: ""),
             "recentPackages" to (prefs.getString("recent", "") ?: ""),
         )

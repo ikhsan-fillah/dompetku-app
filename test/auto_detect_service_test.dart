@@ -262,6 +262,46 @@ void main() {
     },
   );
 
+  test('draf dari native dicatat otomatis saat app aktif lagi', () async {
+    service = build(saveAuto: true);
+    mockPending(<dynamic>[]);
+    await drafts.insertIfNew(
+      DraftModel(
+        source: 'GoPay',
+        kind: TransactionType.expense,
+        amount: 24100,
+        merchant: 'SPBU',
+        detectedAt: DateTime.utc(2026, 12, 18, 11, 43),
+        dedupeKey: 'notif:GoPay:24100:1',
+      ),
+    );
+
+    await service.drainPending();
+
+    expect(transactions.saved.single.amount, 24100);
+    expect(drafts.statuses.values, [DraftStatus.confirmed]);
+  });
+
+  test(
+    'draf native tidak dicatat otomatis bila mode simpan otomatis mati',
+    () async {
+      mockPending(<dynamic>[]);
+      await drafts.insertIfNew(
+        DraftModel(
+          source: 'GoPay',
+          kind: TransactionType.expense,
+          amount: 24100,
+          detectedAt: DateTime.utc(2026, 12, 18, 11, 43),
+          dedupeKey: 'notif:GoPay:24100:1',
+        ),
+      );
+
+      await service.drainPending();
+
+      expect(transactions.saved, isEmpty);
+    },
+  );
+
   group('dedupe', () {
     test('notifikasi kembar berdekatan hanya jadi satu draft', () async {
       final at = DateTime(2026, 10, 20, 10, 4, 59);

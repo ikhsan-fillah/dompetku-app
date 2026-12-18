@@ -38,6 +38,17 @@ void main() {
     expect(result!.amount, 1500);
   });
 
+  test('kata "menerima" dikenali sebagai pemasukan', () {
+    final result = parser.parse(
+      'com.jago.digitalBanking',
+      'Kamu menerima Rp250.000 dari Budi Santoso pada 18/12',
+    );
+
+    expect(result, isNotNull);
+    expect(result!.amount, 250000);
+    expect(result.isExpense, isFalse);
+  });
+
   test('OTP diabaikan', () {
     final result = parser.parse(
       'id.co.bca.mobile',
