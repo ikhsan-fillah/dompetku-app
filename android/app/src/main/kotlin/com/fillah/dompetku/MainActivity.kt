@@ -58,6 +58,7 @@ class MainActivity : FlutterFragmentActivity() {
                     result.success(enabled)
                 }
                 "drainPending" -> result.success(PendingNotificationStore.drain(this))
+                "diagnostics" -> result.success(NotificationDiagnostics.read(this))
                 "openSettings" -> {
                     startActivity(android.content.Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
                     result.success(null)

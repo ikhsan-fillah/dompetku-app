@@ -240,6 +240,28 @@ void main() {
     expect(flaky.inserted.single.amount, 2500);
   });
 
+  test(
+    'diagnostics meneruskan catatan native, null bila channel gagal',
+    () async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            if (call.method == 'diagnostics') {
+              return {'monitoredCount': 2, 'lastOutcome': 'masuk antrean'};
+            }
+            return null;
+          });
+      final info = await service.diagnostics();
+      expect(info?['monitoredCount'], 2);
+      expect(info?['lastOutcome'], 'masuk antrean');
+
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            throw PlatformException(code: 'unavailable');
+          });
+      expect(await service.diagnostics(), isNull);
+    },
+  );
+
   group('dedupe', () {
     test('notifikasi kembar berdekatan hanya jadi satu draft', () async {
       final at = DateTime(2026, 10, 20, 10, 4, 59);

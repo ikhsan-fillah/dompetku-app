@@ -28,16 +28,24 @@ class PaymentNotificationService : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         if (sbn == null) return
         val packageName = sbn.packageName ?: return
-        if (!MONITORED_PACKAGES.contains(packageName)) return
+        val monitored = MONITORED_PACKAGES.contains(packageName)
+        NotificationDiagnostics.seen(applicationContext, packageName, monitored)
+        if (!monitored) return
         val extras = sbn.notification.extras ?: return
         val text = listOfNotNull(
             extras.getCharSequence(Notification.EXTRA_TITLE),
             extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
                 ?: extras.getCharSequence(Notification.EXTRA_TEXT),
         ).joinToString(" ")
-        if (text.isBlank()) return
-        if (!PaymentNotificationBridge.emit(packageName, text, sbn.postTime)) {
+        if (text.isBlank()) {
+            NotificationDiagnostics.outcome(applicationContext, "teks kosong")
+            return
+        }
+        if (PaymentNotificationBridge.emit(packageName, text, sbn.postTime)) {
+            NotificationDiagnostics.outcome(applicationContext, "dikirim ke app")
+        } else {
             PendingNotificationStore.add(applicationContext, packageName, text, sbn.postTime)
+            NotificationDiagnostics.outcome(applicationContext, "masuk antrean")
         }
     }
 
@@ -126,4 +134,47 @@ object PendingNotificationStore {
         } catch (_: Exception) {
             JSONArray()
         }
+}
+
+/// Catatan ringan untuk memeriksa di mana deteksi berhenti. Hanya nama paket
+/// dan waktu; teks notifikasi tidak pernah dicatat.
+object NotificationDiagnostics {
+    private const val PREFS = "tally_notification_diagnostics"
+    private const val MAX_PACKAGES = 8
+
+    @Synchronized
+    fun seen(context: Context, packageName: String, monitored: Boolean) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val recent = (prefs.getString("recent", "") ?: "")
+            .split(",").filter { it.isNotEmpty() && it != packageName }
+        val updated = (listOf(packageName) + recent).take(MAX_PACKAGES)
+        val editor = prefs.edit()
+            .putLong("lastAnyAt", System.currentTimeMillis())
+            .putString("recent", updated.joinToString(","))
+        if (monitored) {
+            editor.putLong("lastMonitoredAt", System.currentTimeMillis())
+                .putString("lastMonitoredPackage", packageName)
+                .putInt("monitoredCount", prefs.getInt("monitoredCount", 0) + 1)
+        }
+        editor.apply()
+    }
+
+    @Synchronized
+    fun outcome(context: Context, value: String) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putString("lastOutcome", value).apply()
+    }
+
+    @Synchronized
+    fun read(context: Context): Map<String, Any> {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return mapOf(
+            "lastAnyAt" to prefs.getLong("lastAnyAt", 0L),
+            "lastMonitoredAt" to prefs.getLong("lastMonitoredAt", 0L),
+            "lastMonitoredPackage" to (prefs.getString("lastMonitoredPackage", "") ?: ""),
+            "monitoredCount" to prefs.getInt("monitoredCount", 0),
+            "lastOutcome" to (prefs.getString("lastOutcome", "") ?: ""),
+            "recentPackages" to (prefs.getString("recent", "") ?: ""),
+        )
+    }
 }

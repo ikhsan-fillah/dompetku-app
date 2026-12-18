@@ -49,6 +49,17 @@ class AutoDetectService {
     }
   }
 
+  /// Catatan dari sisi native: kapan notifikasi terakhir terlihat dan hasilnya.
+  /// Null bila channel tidak tersedia.
+  Future<Map<String, Object?>?> diagnostics() async {
+    try {
+      final raw = await _access.invokeMapMethod<String, Object?>('diagnostics');
+      return raw;
+    } on PlatformException {
+      return null;
+    }
+  }
+
   Future<void> openAccessSettings() => _access.invokeMethod('openSettings');
 
   Future<void> openAppDetails() => _access.invokeMethod('openAppDetails');
