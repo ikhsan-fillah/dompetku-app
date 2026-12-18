@@ -9,10 +9,9 @@ import android.service.notification.StatusBarNotification
 import org.json.JSONArray
 import org.json.JSONObject
 
-/// Membaca notifikasi pembayaran dari app yang dipantau. Jika Flutter sedang
-/// mendengarkan, teks langsung diteruskan ke Dart untuk diparse. Jika app
-/// tertutup, teks ditahan sebentar di [PendingNotificationStore] dan dihapus
-/// begitu Dart mengambilnya.
+/// Membaca notifikasi pembayaran dari app yang dipantau. Teks selalu disimpan
+/// dulu di [PendingNotificationStore]; bila Flutter sedang mendengarkan, ia
+/// diberi tahu supaya langsung mengambil antrean (dan menghapusnya).
 class PaymentNotificationService : NotificationListenerService() {
 
     /// Sistem bisa memutus layanan pembaca notifikasi (mis. saat proses
@@ -41,12 +40,15 @@ class PaymentNotificationService : NotificationListenerService() {
             NotificationDiagnostics.outcome(applicationContext, "teks kosong")
             return
         }
-        if (PaymentNotificationBridge.emit(packageName, text, sbn.postTime)) {
-            NotificationDiagnostics.outcome(applicationContext, "dikirim ke app")
-        } else {
-            PendingNotificationStore.add(applicationContext, packageName, text, sbn.postTime)
-            NotificationDiagnostics.outcome(applicationContext, "masuk antrean")
-        }
+        // Simpan dulu, baru beri tahu Flutter. Notifikasi tidak lagi bergantung
+        // pada engine yang mungkin sudah mati: bila pemberitahuan tidak sampai,
+        // teksnya tetap ada di antrean dan diambil saat app aktif lagi.
+        PendingNotificationStore.add(applicationContext, packageName, text, sbn.postTime)
+        val notified = PaymentNotificationBridge.emit(packageName, text, sbn.postTime)
+        NotificationDiagnostics.outcome(
+            applicationContext,
+            if (notified) "disimpan, app diberi tahu" else "disimpan di antrean",
+        )
     }
 
     companion object {

@@ -66,7 +66,11 @@ class AutoDetectService {
 
   void start() {
     if (_listener != null) return;
-    _listener = _events.receiveBroadcastStream().listen(_onEvent);
+    // Event native hanya pemberitahuan; teksnya diambil dari antrean native.
+    _listener = _events.receiveBroadcastStream().listen(
+      (_) => unawaited(drainPending()),
+      onError: (Object _) {},
+    );
     unawaited(drainPending());
   }
 
