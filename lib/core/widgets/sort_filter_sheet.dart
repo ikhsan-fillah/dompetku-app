@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import '../utils/haptics.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -438,7 +440,10 @@ class _Pill extends StatelessWidget {
     selected: selected,
     child: InkWell(
       borderRadius: BorderRadius.circular(999),
-      onTap: onTap,
+      onTap: () {
+        if (!selected) AppHaptics.sel();
+        onTap();
+      },
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
