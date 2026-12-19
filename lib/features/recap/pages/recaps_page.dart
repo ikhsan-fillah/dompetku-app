@@ -1,3 +1,5 @@
+import '../../../core/utils/haptics.dart';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -314,7 +316,12 @@ class _Pill extends StatelessWidget {
     selected: selected,
     enabled: onTap != null,
     child: InkWell(
-      onTap: onTap,
+      onTap: onTap == null
+          ? null
+          : () {
+              if (!selected) AppHaptics.sel();
+              onTap!();
+            },
       borderRadius: BorderRadius.circular(999),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),

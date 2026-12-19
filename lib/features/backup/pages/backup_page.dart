@@ -1,3 +1,5 @@
+import '../../../core/utils/haptics.dart';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -292,7 +294,10 @@ class _PeriodPill extends StatelessWidget {
     button: true,
     selected: selected,
     child: InkWell(
-      onTap: onTap,
+      onTap: () {
+        if (!selected) AppHaptics.sel();
+        onTap();
+      },
       borderRadius: BorderRadius.circular(AppRadius.smallButton),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
