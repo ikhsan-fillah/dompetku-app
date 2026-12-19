@@ -1,3 +1,4 @@
+import 'package:cunning_document_scanner/cunning_document_scanner.dart';
 import 'package:image_picker/image_picker.dart';
 
 enum ReceiptImageSource { camera, gallery }
@@ -21,6 +22,10 @@ class DeviceReceiptImagePicker implements ReceiptImagePicker {
 
   @override
   Future<String?> pick(ReceiptImageSource source) async {
+    if (source == ReceiptImageSource.camera) {
+      final scanned = await _scanWithDocumentScanner();
+      if (scanned.handled) return scanned.path;
+    }
     final file = await _picker.pickImage(
       source: source == ReceiptImageSource.camera
           ? ImageSource.camera
@@ -29,6 +34,24 @@ class DeviceReceiptImagePicker implements ReceiptImagePicker {
       imageQuality: 90,
     );
     return file?.path;
+  }
+
+  /// Kamera pemindai dokumen (tepi terdeteksi, diluruskan, dipotong). Bila
+  /// pemindai tidak tersedia di perangkat (mis. tanpa Google Play Services),
+  /// `handled` false dan pemanggil memakai kamera biasa. Izin kamera ditolak
+  /// tetap dilempar agar pesan kesalahan yang sama tampil.
+  Future<({bool handled, String? path})> _scanWithDocumentScanner() async {
+    try {
+      final result = await CunningDocumentScanner.scanDocuments(noOfPages: 1);
+      final images = result?.images;
+      return (
+        handled: true,
+        path: images == null || images.isEmpty ? null : images.first,
+      );
+    } on CunningDocumentScannerException catch (e) {
+      if (e.code == 'permission_denied') rethrow;
+      return (handled: false, path: null);
+    }
   }
 
   @override
