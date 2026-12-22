@@ -88,6 +88,18 @@ const Map<String, String> enAutomation = {
   'Aktif: pembayaran yang terdeteksi langsung dicatat ke kategori Lainnya. Ubah kategorinya nanti di Transaksi.':
       'On: detected payments are recorded right away in the Other category. Change the category later in Transactions.',
   'Mode senyap': 'Quiet mode',
+  'Diagnostik': 'Diagnostics',
+  'Layanan terhubung terakhir': 'Service last connected',
+  'Layanan terputus terakhir': 'Service last disconnected',
+  'Buka pengaturan baterai': 'Open battery settings',
+  'Catatan tidak tersedia.': 'Notes are not available.',
+  'belum pernah': 'never',
+  'Notifikasi apa pun terakhir terlihat': 'Last notification of any app seen',
+  'Notifikasi app yang dipantau terakhir':
+      'Last notification from a watched app',
+  'Jumlah dari app dipantau': 'Count from watched apps',
+  'Hasil terakhir': 'Last result',
+  'Paket terbaru': 'Recent packages',
   'Tanpa pop-up saat kamu memakai aplikasi lain. Draf menunggu di Beranda.':
       'No pop-ups while you use other apps. Drafts wait on Home.',
   'Baterai': 'Battery',

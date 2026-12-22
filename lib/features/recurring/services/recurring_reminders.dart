@@ -24,6 +24,8 @@ class ReminderPlan {
     required this.body,
     required this.canRecord,
     this.notificationId,
+    this.occurrence = 0,
+    this.repeatsDaily = false,
   });
 
   /// Aturan berulang; null untuk pengingat harian.
@@ -38,9 +40,21 @@ class ReminderPlan {
   /// Id notifikasi bila bukan id aturan (pengingat harian).
   final int? notificationId;
 
+  /// Urutan kemunculan aturan yang dijadwalkan (0 = yang paling dekat).
+  final int occurrence;
+
+  /// Bila true, notifikasi diulang tiap 24 jam sejak [at] tanpa menunggu
+  /// app dibuka lagi.
+  final bool repeatsDaily;
+
   bool get isDaily => ruleId == null;
 
-  int get id => notificationId ?? ruleId!;
+  /// Id notifikasi; tiap kemunculan aturan punya id sendiri supaya
+  /// beberapa jadwal ke depan bisa menunggu bersamaan.
+  int get id => notificationId ?? ruleId! + occurrence * occurrenceStride;
+
+  /// Jarak id antar kemunculan; harus di bawah [DailyReminderPlanner.idBase].
+  static const occurrenceStride = 100000;
 
   /// Isi payload notifikasi: `rule:<id>` atau `daily`.
   String get payload => isDaily ? ReminderPayload.daily : 'rule:$ruleId';
@@ -71,14 +85,15 @@ class DailyReminderConfig {
   final int minutes;
 }
 
-/// Pengingat "Sudah catat pengeluaran hari ini?" untuk 7 hari ke depan.
-/// Hari ini dilewati bila sudah ada transaksi. Tanpa I/O.
+/// Pengingat "Sudah catat pengeluaran hari ini?" tiap hari pada jam pilihan.
+///
+/// Hanya satu notifikasi yang berulang tiap 24 jam, jadi tetap berbunyi
+/// walau app tidak dibuka berhari-hari. Awalnya hari ini bila belum lewat
+/// jamnya dan belum ada transaksi; selain itu mulai besok. Tanpa I/O.
 class DailyReminderPlanner {
-  const DailyReminderPlanner({this.days = 7});
+  const DailyReminderPlanner();
 
-  static const idBase = 900000;
-
-  final int days;
+  static const id = 900000;
 
   List<ReminderPlan> plan(
     DailyReminderConfig config,
@@ -88,19 +103,20 @@ class DailyReminderPlanner {
     if (!config.enabled) return const [];
     final hour = config.minutes ~/ 60;
     final minute = config.minutes % 60;
+    var first = DateTime(now.year, now.month, now.day, hour, minute);
+    if (hasTransactionToday || !first.isAfter(now)) {
+      first = DateTime(now.year, now.month, now.day + 1, hour, minute);
+    }
     return [
-      for (var offset = 0; offset < days; offset++)
-        if (offset > 0 || !hasTransactionToday)
-          if (DateTime(now.year, now.month, now.day + offset, hour, minute)
-              case final at when at.isAfter(now))
-            ReminderPlan(
-              ruleId: null,
-              notificationId: idBase + offset,
-              at: at,
-              canRecord: false,
-              title: 'Sudah catat pengeluaran hari ini?'.tr,
-              body: 'Ketuk untuk langsung mencatat. Cuma 10 detik.'.tr,
-            ),
+      ReminderPlan(
+        ruleId: null,
+        notificationId: id,
+        at: first,
+        canRecord: false,
+        repeatsDaily: true,
+        title: 'Sudah catat pengeluaran hari ini?'.tr,
+        body: 'Ketuk untuk langsung mencatat. Cuma 10 detik.'.tr,
+      ),
     ];
   }
 }
@@ -118,12 +134,17 @@ class RecurringReminderPlanner {
   const RecurringReminderPlanner({
     this.generator = const RecurringGenerator(),
     this.hour = 8,
+    this.horizon = 3,
   });
 
   final RecurringGenerator generator;
 
   /// Jam pengingat (waktu lokal).
   final int hour;
+
+  /// Berapa kemunculan ke depan yang dijadwalkan sekaligus, supaya
+  /// pengingat berikutnya tetap ada walau app tidak dibuka.
+  final int horizon;
 
   List<ReminderPlan> plan(List<RecurringRule> rules, DateTime now) {
     final plans = <ReminderPlan>[];
@@ -132,14 +153,20 @@ class RecurringReminderPlanner {
       final before = rule.remindDaysBefore;
       if (id == null || before == null || !rule.isActive) continue;
       var from = DateTime(now.year, now.month, now.day);
-      for (var attempt = 0; attempt < 3; attempt++) {
+      var found = 0;
+      // Percobaan ekstra untuk kemunculan yang pengingatnya sudah lewat.
+      for (
+        var attempt = 0;
+        attempt < horizon + 2 && found < horizon;
+        attempt++
+      ) {
         final due = generator.nextOn(rule, from);
         if (due == null) break;
         final day = due.subtract(Duration(days: before));
         final at = DateTime(day.year, day.month, day.day, hour);
         if (at.isAfter(now)) {
-          plans.add(_planFor(rule, id, at, before));
-          break;
+          plans.add(_planFor(rule, id, at, before, found));
+          found++;
         }
         from = due.add(const Duration(days: 1));
       }
@@ -147,12 +174,19 @@ class RecurringReminderPlanner {
     return plans;
   }
 
-  ReminderPlan _planFor(RecurringRule rule, int id, DateTime at, int before) {
+  ReminderPlan _planFor(
+    RecurringRule rule,
+    int id,
+    DateTime at,
+    int before,
+    int occurrence,
+  ) {
     final amount = formatIdr(rule.amount);
     final sameDay = before == 0;
     return ReminderPlan(
       ruleId: id,
       at: at,
+      occurrence: occurrence,
       canRecord: sameDay,
       title: sameDay
           ? '@name hari ini · @amount'.trParams({
@@ -214,6 +248,8 @@ class LocalReminderNotifier implements ReminderNotifier {
     id: plan.id,
     scheduledDate: tz.TZDateTime.from(plan.at, tz.UTC),
     androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+    // Jadwal harian diulang di jam yang sama tiap 24 jam (waktu UTC mutlak).
+    matchDateTimeComponents: plan.repeatsDaily ? DateTimeComponents.time : null,
     title: plan.title,
     body: plan.body,
     payload: plan.payload,
@@ -359,7 +395,17 @@ class RecurringReminderService {
   Future<bool> requestPermission() => _notifier.requestPermission();
 
   /// Membatalkan semua pengingat lalu menjadwalkan yang berikutnya.
-  Future<void> reschedule() async {
+  Future<void> reschedule() {
+    // Panggilan beruntun (buka app, ubah data, ganti pengaturan) dijalankan
+    // satu per satu supaya cancelAll tidak menghapus jadwal yang baru dibuat.
+    final run = _lastReschedule.then((_) => _reschedule());
+    _lastReschedule = run;
+    return run;
+  }
+
+  Future<void> _lastReschedule = Future.value();
+
+  Future<void> _reschedule() async {
     try {
       final now = _clock();
       final plans = [

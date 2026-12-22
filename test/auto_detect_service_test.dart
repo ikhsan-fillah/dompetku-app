@@ -111,6 +111,20 @@ class _Settings extends AutoDetectSettings {
   Future<bool> getSaveAuto() async => saveAuto;
 }
 
+/// Draf yang gagal disimpan pada percobaan pertama.
+class _FlakyDrafts extends _Drafts {
+  var _failed = false;
+
+  @override
+  Future<void> insertIfNew(DraftModel draft) async {
+    if (!_failed) {
+      _failed = true;
+      throw StateError('gagal simpan');
+    }
+    return super.insertIfNew(draft);
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -208,6 +222,85 @@ void main() {
 
     expect(drafts.inserted, isEmpty);
   });
+
+  test('satu notifikasi gagal diproses, sisanya tetap jadi draft', () async {
+    final flaky = _FlakyDrafts();
+    service = AutoDetectService(flaky, settings: _Settings(false));
+    mockPending([
+      event(briText, DateTime(2026, 10, 20, 16, 57)),
+      event(
+        'BRImo Sobat BRI! Dana Rp2.500 keluar dari rekening 675301021460535 pada 20/10/2026 17:10:30',
+        DateTime(2026, 10, 20, 17, 11),
+      ),
+    ]);
+
+    await service.drainPending();
+
+    expect(flaky.inserted, hasLength(1));
+    expect(flaky.inserted.single.amount, 2500);
+  });
+
+  test(
+    'diagnostics meneruskan catatan native, null bila channel gagal',
+    () async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            if (call.method == 'diagnostics') {
+              return {'monitoredCount': 2, 'lastOutcome': 'masuk antrean'};
+            }
+            return null;
+          });
+      final info = await service.diagnostics();
+      expect(info?['monitoredCount'], 2);
+      expect(info?['lastOutcome'], 'masuk antrean');
+
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            throw PlatformException(code: 'unavailable');
+          });
+      expect(await service.diagnostics(), isNull);
+    },
+  );
+
+  test('draf dari native dicatat otomatis saat app aktif lagi', () async {
+    service = build(saveAuto: true);
+    mockPending(<dynamic>[]);
+    await drafts.insertIfNew(
+      DraftModel(
+        source: 'GoPay',
+        kind: TransactionType.expense,
+        amount: 24100,
+        merchant: 'SPBU',
+        detectedAt: DateTime.utc(2026, 12, 18, 11, 43),
+        dedupeKey: 'notif:GoPay:24100:1',
+      ),
+    );
+
+    await service.drainPending();
+
+    expect(transactions.saved.single.amount, 24100);
+    expect(drafts.statuses.values, [DraftStatus.confirmed]);
+  });
+
+  test(
+    'draf native tidak dicatat otomatis bila mode simpan otomatis mati',
+    () async {
+      mockPending(<dynamic>[]);
+      await drafts.insertIfNew(
+        DraftModel(
+          source: 'GoPay',
+          kind: TransactionType.expense,
+          amount: 24100,
+          detectedAt: DateTime.utc(2026, 12, 18, 11, 43),
+          dedupeKey: 'notif:GoPay:24100:1',
+        ),
+      );
+
+      await service.drainPending();
+
+      expect(transactions.saved, isEmpty);
+    },
+  );
 
   group('dedupe', () {
     test('notifikasi kembar berdekatan hanya jadi satu draft', () async {

@@ -94,7 +94,7 @@ void main() {
     test('pengingat hari H dijadwalkan pukul 08.00 di tanggal berikutnya', () {
       final plans = planner.plan([_rule()], DateTime(2026, 10, 2, 12));
 
-      final plan = plans.single;
+      final plan = plans.first;
       expect(plan.at, DateTime(2026, 10, 5, 8));
       expect(plan.canRecord, isTrue);
       expect(plan.title, contains('Spotify hari ini'));
@@ -103,15 +103,28 @@ void main() {
     test('lewat jam 08.00 di hari H, pindah ke bulan berikutnya', () {
       final plans = planner.plan([_rule()], DateTime(2026, 10, 5, 9));
 
-      expect(plans.single.at, DateTime(2026, 11, 5, 8));
+      expect(plans.first.at, DateTime(2026, 11, 5, 8));
     });
 
     test('sehari sebelum: tanggal 4 pukul 08.00, tanpa tombol Catat', () {
       final plans = planner.plan([_rule(remind: 1)], DateTime(2026, 10, 2));
 
-      expect(plans.single.at, DateTime(2026, 10, 4, 8));
-      expect(plans.single.canRecord, isFalse);
-      expect(plans.single.title, startsWith('Besok: Spotify'));
+      expect(plans.first.at, DateTime(2026, 10, 4, 8));
+      expect(plans.first.canRecord, isFalse);
+      expect(plans.first.title, startsWith('Besok: Spotify'));
+    });
+
+    test('beberapa kemunculan ke depan dijadwalkan dengan id berbeda', () {
+      final plans = planner.plan([_rule()], DateTime(2026, 10, 2, 12));
+
+      expect(plans.map((p) => p.at), [
+        DateTime(2026, 10, 5, 8),
+        DateTime(2026, 11, 5, 8),
+        DateTime(2026, 12, 5, 8),
+      ]);
+      expect(plans.map((p) => p.ruleId).toSet(), {1});
+      expect(plans.map((p) => p.id).toSet(), hasLength(3));
+      expect(plans.every((p) => p.payload == 'rule:1'), isTrue);
     });
 
     test('pengingat mati atau aturan nonaktif tidak dijadwalkan', () {
@@ -137,7 +150,7 @@ void main() {
       await service.reschedule();
 
       expect(notifier.cancelled, 1);
-      expect(notifier.scheduled.map((p) => p.ruleId), [1]);
+      expect(notifier.scheduled.map((p) => p.ruleId).toSet(), {1});
     });
 
     test('tombol Catat mencatat transaksi hari itu sekali saja', () async {
@@ -199,19 +212,19 @@ void main() {
     const daily = DailyReminderPlanner();
     const config = DailyReminderConfig(enabled: true);
 
-    test('tujuh hari ke depan pukul 21.00, mulai hari ini', () {
+    test('satu pengingat berulang harian pukul 21.00, mulai hari ini', () {
       final plans = daily.plan(
         config,
         DateTime(2026, 10, 24, 9),
         hasTransactionToday: false,
       );
 
-      expect(plans, hasLength(7));
-      expect(plans.first.at, DateTime(2026, 10, 24, 21));
-      expect(plans.last.at, DateTime(2026, 10, 30, 21));
-      expect(plans.first.isDaily, isTrue);
-      expect(plans.first.payload, ReminderPayload.daily);
-      expect(plans.map((p) => p.id).toSet(), hasLength(7));
+      final plan = plans.single;
+      expect(plan.at, DateTime(2026, 10, 24, 21));
+      expect(plan.repeatsDaily, isTrue);
+      expect(plan.isDaily, isTrue);
+      expect(plan.payload, ReminderPayload.daily);
+      expect(plan.id, DailyReminderPlanner.id);
     });
 
     test('hari ini dilewati bila sudah ada transaksi', () {
@@ -221,8 +234,8 @@ void main() {
         hasTransactionToday: true,
       );
 
-      expect(plans.first.at, DateTime(2026, 10, 25, 21));
-      expect(plans, hasLength(6));
+      expect(plans.single.at, DateTime(2026, 10, 25, 21));
+      expect(plans.single.repeatsDaily, isTrue);
     });
 
     test('lewat jamnya, mulai besok; jam bisa diatur; mati = kosong', () {
@@ -231,7 +244,7 @@ void main() {
         DateTime(2026, 10, 24, 20),
         hasTransactionToday: false,
       );
-      expect(late.first.at, DateTime(2026, 10, 25, 19, 30));
+      expect(late.single.at, DateTime(2026, 10, 25, 19, 30));
 
       expect(
         daily.plan(
@@ -335,9 +348,24 @@ void main() {
       await reminders.reschedule();
 
       final daily = notifier.scheduled.where((p) => p.isDaily).toList();
-      expect(daily, hasLength(6));
-      expect(daily.first.at, DateTime(2026, 10, 3, 21));
-      expect(notifier.scheduled.where((p) => !p.isDaily), hasLength(1));
+      expect(daily, hasLength(1));
+      expect(daily.single.at, DateTime(2026, 10, 3, 21));
+      expect(notifier.scheduled.where((p) => !p.isDaily), hasLength(3));
+    });
+
+    test('reschedule beruntun tidak saling tumpang tindih', () async {
+      final notifier = _Notifier();
+      final reminders = RecurringReminderService(
+        store: _Store([_rule()]),
+        transactions: _Transactions(),
+        notifier: notifier,
+        clock: () => DateTime(2026, 10, 2, 9),
+      );
+
+      await Future.wait([reminders.reschedule(), reminders.reschedule()]);
+
+      expect(notifier.cancelled, 2);
+      expect(notifier.scheduled, hasLength(6));
     });
   });
 }

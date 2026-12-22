@@ -58,11 +58,38 @@ class _AutoDetectPageState extends State<AutoDetectPage>
     if (state == AppLifecycleState.resumed) _load();
   }
 
+  Map<String, Object?>? _diagnostics;
+
+  /// Ringkasan catatan native dalam bahasa sehari-hari.
+  String _diagnosticsText() {
+    final d = _diagnostics;
+    if (d == null) return 'Catatan tidak tersedia.'.tr;
+    String when(Object? ms) {
+      final value = ms is int ? ms : 0;
+      if (value == 0) return 'belum pernah'.tr;
+      final t = DateTime.fromMillisecondsSinceEpoch(value);
+      String two(int n) => n.toString().padLeft(2, '0');
+      return '${t.day}/${t.month} ${two(t.hour)}:${two(t.minute)}';
+    }
+
+    return [
+      '${'Layanan terhubung terakhir'.tr}: ${when(d['connectedAt'])}',
+      '${'Layanan terputus terakhir'.tr}: ${when(d['disconnectedAt'])}',
+      '${'Notifikasi apa pun terakhir terlihat'.tr}: ${when(d['lastAnyAt'])}',
+      '${'Notifikasi app yang dipantau terakhir'.tr}: ${when(d['lastMonitoredAt'])} (${d['lastMonitoredPackage'] ?? ''})',
+      '${'Jumlah dari app dipantau'.tr}: ${d['monitoredCount'] ?? 0}',
+      '${'Hasil terakhir'.tr}: ${d['lastOutcome'] ?? ''}',
+      '${'Paket terbaru'.tr}: ${d['recentPackages'] ?? ''}',
+    ].join('\n');
+  }
+
   Future<void> _load() async {
     final enabled = await _service.isAccessEnabled();
     final saveAuto = await _settings.getSaveAuto();
+    final diagnostics = await _service.diagnostics();
     if (!mounted) return;
     setState(() {
+      _diagnostics = diagnostics;
       _enabled = enabled;
       _saveAuto = saveAuto;
     });
@@ -111,6 +138,7 @@ class _AutoDetectPageState extends State<AutoDetectPage>
                       ],
                     ),
                   ),
+                  _Card(title: 'Diagnostik'.tr, body: _diagnosticsText()),
                   _Card(
                     title: 'Aplikasi'.tr,
                     body: 'Dibaca otomatis dari: @apps.'.trParams({
@@ -142,6 +170,11 @@ class _AutoDetectPageState extends State<AutoDetectPage>
                   ),
                   _Card(
                     title: 'Baterai'.tr,
+                    footer: AppButton(
+                      label: 'Buka pengaturan baterai'.tr,
+                      kind: AppButtonKind.outline,
+                      onPressed: () => _service.openBatterySettings(),
+                    ),
                     body:
                         'Atur penggunaan baterai Tally ke Tidak dibatasi agar Android tidak menghentikan deteksi.'
                             .tr,
