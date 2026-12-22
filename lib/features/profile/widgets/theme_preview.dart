@@ -61,7 +61,7 @@ class ThemePreview extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             Container(
-              padding: const EdgeInsets.fromLTRB(10, 11, 4, 11),
+              padding: const EdgeInsets.fromLTRB(10, 11, 8, 11),
               decoration: BoxDecoration(
                 color: AppColors.ink,
                 borderRadius: BorderRadius.circular(8),
@@ -74,14 +74,16 @@ class ThemePreview extends StatelessWidget {
                     style: AppText.body(size: 9, color: AppColors.paper),
                   ),
                   const SizedBox(height: 2),
-                  Text(
-                    _amount,
-                    maxLines: 1,
-                    softWrap: false,
-                    style: AppText.display(
-                      size: 12.5,
-                      weight: FontWeight.w600,
-                      color: AppColors.paper,
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      _amount,
+                      maxLines: 1,
+                      style: AppText.display(
+                        size: 12.5,
+                        weight: FontWeight.w600,
+                        color: AppColors.paper,
+                      ),
                     ),
                   ),
                 ],
@@ -146,7 +148,7 @@ class ThemePreview extends StatelessWidget {
           right: 10,
           bottom: 8,
           child: Container(
-            padding: const EdgeInsets.fromLTRB(9, 9, 4, 9),
+            padding: const EdgeInsets.fromLTRB(9, 9, 8, 9),
             decoration: BoxDecoration(
               color: isDay ? const Color(0xB8FFFAF0) : const Color(0xB83C281A),
               borderRadius: BorderRadius.circular(12),
@@ -156,11 +158,13 @@ class ThemePreview extends StatelessWidget {
               children: [
                 Text('Saldo'.tr, style: style(9, FontWeight.w500)),
                 const SizedBox(height: 1),
-                Text(
-                  _amount,
-                  maxLines: 1,
-                  softWrap: false,
-                  style: style(12.5, FontWeight.w700),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    _amount,
+                    maxLines: 1,
+                    style: style(12.5, FontWeight.w700),
+                  ),
                 ),
               ],
             ),
