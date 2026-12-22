@@ -19,4 +19,5 @@ abstract class AppRoutes {
   static const goals = '/goals';
   static const backup = '/backup';
   static const theme = '/theme';
+  static const profileCover = '/profile-cover';
 }

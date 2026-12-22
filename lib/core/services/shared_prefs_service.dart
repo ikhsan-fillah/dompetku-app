@@ -7,6 +7,7 @@ class SharedPrefsService {
   static const _kBiometricLockedUntil = 'biometricLockedUntil';
   static const _kThemeMode = 'themeMode';
   static const _kAppearance = 'tampilan';
+  static const _kProfileCovers = 'sampulProfil';
   static const _kDisplayName = 'displayName';
   static const _kAutoLockSeconds = 'autoLockSeconds';
   static const _kLanguage = 'language';
@@ -85,6 +86,17 @@ class SharedPrefsService {
   Future<void> setAppearance(String value) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_kAppearance, value);
+  }
+
+  /// Pilihan sampul Profil tema Dune (JSON, lihat ProfileCoverService).
+  Future<String?> getProfileCovers() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_kProfileCovers);
+  }
+
+  Future<void> setProfileCovers(String value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_kProfileCovers, value);
   }
 
   Future<String> getDisplayName() async {

@@ -13,6 +13,7 @@ import '../../transaction/repositories/transaction_repository.dart';
 import '../../widget/home_widget_service.dart';
 import '../../recurring/services/recurring_reminders.dart';
 import '../../drafts/services/draft_notifications.dart';
+import '../services/profile_cover_service.dart';
 
 class ProfileController extends GetxController {
   ProfileController(
@@ -296,6 +297,7 @@ class ProfileController extends GetxController {
       themeMode.value = defaultThemeMode;
       _themeApplier(ThemeMode.light);
       AppearanceService.resetIfRegistered();
+      await ProfileCoverService.resetIfRegistered();
       language.value = AppLanguage.defaultCode;
       _languageApplier(AppLanguage.defaultCode);
       displayName.value = '';

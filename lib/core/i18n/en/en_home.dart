@@ -38,4 +38,8 @@ const Map<String, String> enHome = {
   'Total': 'Total',
   '+@count kategori lain': '+@count more categories',
   '@name, @percent persen, @amount': '@name, @percent percent, @amount',
+  'Air yang masih tersimpan': 'Water still in the tank',
+  'Lebih banyak air yang keluar': 'More water went out than in',
+  'Konsep penggemar, bukan produk resmi Dune':
+      'A fan concept, not an official Dune product',
 };

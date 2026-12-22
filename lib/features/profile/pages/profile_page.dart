@@ -15,9 +15,7 @@ import '../../../core/widgets/settings_tile.dart';
 import '../../../app/routes/app_routes.dart';
 import '../controllers/profile_controller.dart';
 import '../widgets/profile_header.dart';
-import '../../../core/widgets/app_button.dart';
-import '../../../core/widgets/app_dialog.dart';
-import '../../../core/widgets/app_toast.dart';
+import '../widgets/reset_data_dialog.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -124,89 +122,7 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
-  Future<void> _confirmReset() async {
-    final confirmationController = TextEditingController();
-    var canDelete = false;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setDialogState) => AppDialog(
-          title: 'Hapus semua data?'.tr,
-          message:
-              'Tindakan ini menghapus seluruh data keuangan, pengaturan, dan kunci aman dari perangkat ini. Tindakan tidak dapat dibatalkan.'
-                  .tr,
-          content: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 56,
-                height: 56,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: AppColors.spendSoft,
-                  borderRadius: BorderRadius.circular(AppRadius.field),
-                ),
-                child: const Icon(
-                  LucideIcons.trash2,
-                  color: AppColors.spend,
-                  size: 24,
-                ),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: confirmationController,
-                autofocus: true,
-                style: AppText.body(size: 13),
-                decoration: InputDecoration(
-                  labelText: 'Ketik @word untuk melanjutkan'.trParams({
-                    'word': 'HAPUS'.tr,
-                  }),
-                  labelStyle: AppText.body(size: 12, color: AppColors.ink2),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.field),
-                    borderSide: const BorderSide(color: AppColors.line),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.field),
-                    borderSide: const BorderSide(color: AppColors.line),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.field),
-                    borderSide: const BorderSide(color: AppColors.ink),
-                  ),
-                ),
-                onChanged: (value) =>
-                    setDialogState(() => canDelete = value == 'HAPUS'.tr),
-              ),
-            ],
-          ),
-          confirmLabel: 'Hapus semua data'.tr,
-          confirmKind: AppButtonKind.danger,
-          onCancel: () => Navigator.of(dialogContext).pop(false),
-          onConfirm: canDelete
-              ? () => Navigator.of(dialogContext).pop(true)
-              : null,
-        ),
-      ),
-    );
-    confirmationController.dispose();
-    if (confirmed != true) return;
-
-    final reset = await _controller.resetAllData();
-    if (!mounted) return;
-    if (reset) {
-      Get.offAllNamed(AppRoutes.login);
-      return;
-    }
-    AppToast.show(
-      context: context,
-      title:
-          _controller.error.value ??
-          'Gagal menghapus semua data. Coba lagi.'.tr,
-      kind: ToastKind.error,
-    );
-  }
+  Future<void> _confirmReset() => confirmResetAllData(context, _controller);
 
   @override
   Widget build(BuildContext context) {

@@ -15,7 +15,9 @@ import '../../features/category/controllers/category_detail_controller.dart';
 import '../../features/category/pages/category_detail_page.dart';
 import '../../features/category/pages/category_manage_page.dart';
 import '../../features/autodetect/pages/auto_detect_page.dart';
+import '../../features/profile/pages/dune_cover_page.dart';
 import '../../features/profile/pages/theme_page.dart';
+import '../../core/widgets/dune/dune_motion.dart';
 import '../../features/recap/pages/recaps_page.dart';
 import '../../features/drafts/controllers/draft_controller.dart';
 import '../../features/drafts/pages/drafts_page.dart';
@@ -48,6 +50,13 @@ class AppPages {
   static final pages = <GetPage>[
     GetPage(name: AppRoutes.splash, page: () => const SplashPage()),
     GetPage(name: AppRoutes.login, page: () => const LoginPage()),
+    GetPage(
+      name: AppRoutes.profileCover,
+      page: () => const DuneCoverPage(),
+      middlewares: [FinancialRouteGuard()],
+      customTransition: DuneDepthTransition(),
+      transitionDuration: DuneDepthTransition.duration,
+    ),
     GetPage(
       name: AppRoutes.home,
       page: () => const MainShellPage(),

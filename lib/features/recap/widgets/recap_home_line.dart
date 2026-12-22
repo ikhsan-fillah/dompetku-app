@@ -4,6 +4,10 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
+import '../../../core/theme/dune/dune_icons.dart';
+import '../../../core/theme/dune/dune_tokens.dart';
+import '../../../core/widgets/dune/dune_list.dart';
+import '../../../core/widgets/dune/dune_surface.dart';
 import '../../../core/services/data_refresh_service.dart';
 import '../pages/monthly_recap_page.dart';
 import '../services/recap_calculation_service.dart';
@@ -50,18 +54,31 @@ class RecapHomeLine extends StatelessWidget {
         );
         if (!recap.hasData) return const SizedBox.shrink();
         final name = recapMonthNames[previous.month - 1];
+        final label = 'Rekap @name kamu sudah siap'.trParams({'name': name});
+        void open() => Get.to(
+          () => MonthlyRecapPage(year: previous.year, month: previous.month),
+        );
+        if (DuneTokens.maybeOf(context) != null) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: DunePanel(
+              padding: EdgeInsets.zero,
+              child: DuneRow.link(
+                icon: DuneIcons.rekap,
+                title: label,
+                first: true,
+                onTap: open,
+              ),
+            ),
+          );
+        }
         return Padding(
           padding: const EdgeInsets.only(bottom: 14),
           child: Material(
             color: Colors.transparent,
             child: InkWell(
               borderRadius: BorderRadius.circular(10),
-              onTap: () => Get.to(
-                () => MonthlyRecapPage(
-                  year: previous.year,
-                  month: previous.month,
-                ),
-              ),
+              onTap: open,
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
                 child: Row(
@@ -74,7 +91,7 @@ class RecapHomeLine extends StatelessWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Rekap @name kamu sudah siap'.trParams({'name': name}),
+                        label,
                         style: AppText.body(size: 13, weight: FontWeight.w700),
                       ),
                     ),

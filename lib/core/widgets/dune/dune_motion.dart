@@ -12,12 +12,17 @@ class DuneDrift extends StatefulWidget {
     this.scale = 1.06,
     this.alignment = Alignment.center,
     this.duration = const Duration(seconds: 16),
+    this.loop = true,
   });
 
   final Widget child;
   final double scale;
   final Alignment alignment;
   final Duration duration;
+
+  /// False: maju sekali lalu diam. Dipakai di layar yang lama terbuka dan
+  /// punya kaca buram di atas gambarnya, supaya tidak digambar ulang terus.
+  final bool loop;
 
   @override
   State<DuneDrift> createState() => _DuneDriftState();
@@ -41,6 +46,8 @@ class _DuneDriftState extends State<DuneDrift>
       _controller
         ..stop()
         ..value = 0;
+    } else if (!widget.loop) {
+      _controller.forward();
     } else if (!_controller.isAnimating) {
       _controller.repeat(reverse: true);
     }

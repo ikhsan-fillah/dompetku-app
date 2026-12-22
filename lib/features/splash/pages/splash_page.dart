@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../core/services/appearance_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
+import '../../../core/theme/dune/dune_theme.dart';
 import '../../../core/services/app_version.dart';
 import '../controllers/splash_controller.dart';
+import '../widgets/dune_splash_view.dart';
 
 /// Layar pembuka Tally. Menentukan halaman berikutnya lewat SplashController.
 class SplashPage extends StatefulWidget {
@@ -42,7 +45,16 @@ class _SplashPageState extends State<SplashPage>
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => AppearanceBuilder(
+    builder: (context, appearance) => appearance.isDune
+        ? DuneScope(
+            isDay: appearance == Appearance.duneDay,
+            child: DuneSplashView(loader: _loader),
+          )
+        : _classic(),
+  );
+
+  Widget _classic() {
     final paper = AppColors.paper;
     return Scaffold(
       backgroundColor: AppColors.ink,

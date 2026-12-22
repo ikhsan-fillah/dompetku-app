@@ -34,17 +34,20 @@ yang ada di gambar tetapi tidak ada di repo ditunda (lihat bagian akhir).
 | Tulisan | `DuneText`; `DuneMark` hanya di atas foto gelap |
 | Ikon dan warna kategori | `DuneCategory` |
 
-`DuneDepthTransition` belum dipasang di `app_pages.dart`. Pasang per rute saat
+`DuneDepthTransition` baru dipasang di `/profile-cover`. Pasang per rute saat
 halaman tujuannya sudah punya versi Dune.
 
 ## Urutan dan peta halaman
 
+Nomor 1 sampai 4 **selesai**. Tab Transaksi dan Anggaran, pemilih periode, dan
+formulir transaksi masih klasik saat Dune dipilih.
+
 | # | Halaman klasik | Gambar (`DuneArt`) | Catatan |
 |---|---|---|---|
-| 1 | `splash/pages/splash_page.dart` | `wormPoster` | |
-| 2 | `shell/pages/main_shell_page.dart` | | Ganti `AppBottomNav` dengan `DuneNavBar`; menu FAB tetap Foto Struk dan Input Manual |
-| 3 | `home/pages/home_page.dart` | `wormGiant`, `desert` | Belum digambar: kategori favorit, insight, spanduk draf, baris rekap |
-| 4 | `profile/pages/profile_page.dart` | `coverGold`, `coverFaces` | Sampul geser adalah tambahan yang diminta. Baris yang belum digambar: Laporan, Rekap, Bahasa, Pengingat harian, Notifikasi draf, Sembunyikan nominal di widget, Hapus semua data |
+| 1 | `splash/pages/splash_page.dart` | `wormPoster` | Selesai: `dune_splash_view.dart` |
+| 2 | `shell/pages/main_shell_page.dart` | | Selesai. Menu FAB tetap Foto Struk dan Input Manual |
+| 3 | `home/pages/home_page.dart` | `wormGiant`, `desert` | Selesai: `dune_home_page.dart`. Tanpa spanduk "Belanja lewat batas" karena tidak ada di repo |
+| 4 | `profile/pages/profile_page.dart` | `coverGold`, `coverFaces` | Selesai: `dune_profile_page.dart`. Sampul diatur di `/profile-cover` (`dune_cover_page.dart`, `ProfileCoverService`) |
 | 5 | `transaction/pages/transaction_list_page.dart` | `desert` | Pertahankan Urutkan & saring serta geser Edit/Hapus |
 | 6 | `transaction/widgets/transaction_form_sheet.dart` | | |
 | 7 | `budget/views/budget_page.dart` | `desertBlur`, jam pasir | Pesan lewat batas tampil di halaman ini, bukan halaman sendiri |

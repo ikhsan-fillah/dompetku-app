@@ -3,12 +3,19 @@ import 'package:get/get.dart';
 
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../core/services/appearance_service.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/dune/dune_theme.dart';
+import '../../../core/theme/dune/dune_tokens.dart';
 import '../../../core/widgets/app_bottom_nav.dart';
+import '../../../core/widgets/dune/dune_nav_bar.dart';
 import '../../../core/widgets/fab_hold_hint.dart';
 import '../../../core/widgets/fab_hold_menu.dart';
 import '../../receipt/services/receipt_image_picker.dart';
 import '../../budget/views/budget_page.dart';
+import '../../home/pages/dune_home_page.dart';
 import '../../home/pages/home_page.dart';
+import '../../profile/pages/dune_profile_page.dart';
 import '../../profile/pages/profile_page.dart';
 import '../../transaction/pages/transaction_list_page.dart';
 import '../../transaction/widgets/transaction_form_sheet.dart';
@@ -17,67 +24,186 @@ import '../controllers/main_shell_controller.dart';
 class MainShellPage extends GetView<MainShellController> {
   const MainShellPage({super.key});
 
-  Widget _tab(int index) => switch (index) {
-    0 => const HomePage(),
-    1 => const TransactionListPage(),
-    2 => const BudgetPage(),
-    _ => const ProfilePage(),
-  };
+  static const _homeTab = 0;
+  static const _profileTab = 3;
+
+  Widget _classicTab(int index) => SafeArea(
+    bottom: false,
+    child: switch (index) {
+      _homeTab => const HomePage(),
+      1 => const TransactionListPage(),
+      2 => const BudgetPage(),
+      _ => const ProfilePage(),
+    },
+  );
 
   @override
   Widget build(BuildContext context) {
-    return Obx(
-      () => PopScope(
-        canPop: controller.tabIndex.value == 0,
-        onPopInvokedWithResult: (didPop, _) {
-          if (didPop) return;
-          controller.select(0);
-        },
-        child: Scaffold(
-          resizeToAvoidBottomInset: false,
-          body: Stack(
-            children: [
-              SafeArea(
-                bottom: false,
-                child: Obx(() => _tab(controller.tabIndex.value)),
-              ),
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: SafeArea(
-                  top: false,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-                    child: Obx(
-                      () => AppBottomNav(
-                        currentIndex: controller.tabIndex.value,
-                        onSelect: controller.select,
-                        onAdd: () => showTransactionSheet(context),
-                        fabMenu: [
-                          FabMenuItem(
-                            label: 'Foto Struk'.tr,
-                            icon: LucideIcons.scanLine,
-                            onSelected: () => showTransactionSheet(
-                              context,
-                              autoScan: ReceiptImageSource.camera,
-                            ),
-                          ),
-                          FabMenuItem(
-                            label: 'Input Manual'.tr,
-                            icon: LucideIcons.pencil,
-                            onSelected: () => showTransactionSheet(context),
-                          ),
-                        ],
-                        fabHint: FabHoldHint(
-                          enabled: controller.tabIndex.value == 0,
+    final fabMenu = [
+      FabMenuItem(
+        label: 'Foto Struk'.tr,
+        icon: LucideIcons.scanLine,
+        onSelected: () =>
+            showTransactionSheet(context, autoScan: ReceiptImageSource.camera),
+      ),
+      FabMenuItem(
+        label: 'Input Manual'.tr,
+        icon: LucideIcons.pencil,
+        onSelected: () => showTransactionSheet(context),
+      ),
+    ];
+    return AppearanceBuilder(
+      builder: (_, appearance) => Obx(() {
+        final tab = controller.tabIndex.value;
+        final fabHint = FabHoldHint(enabled: tab == _homeTab);
+        return PopScope(
+          canPop: tab == _homeTab,
+          onPopInvokedWithResult: (didPop, _) {
+            if (didPop) return;
+            controller.select(_homeTab);
+          },
+          child: Scaffold(
+            resizeToAvoidBottomInset: false,
+            body: appearance.isDune
+                ? _DuneBody(
+                    isDay: appearance == Appearance.duneDay,
+                    tab: tab,
+                    page: switch (tab) {
+                      _homeTab => const DuneHomePage(),
+                      _profileTab => const DuneProfilePage(),
+                      // Belum punya versi Dune.
+                      _ => null,
+                    },
+                    classicPage: () => _classicTab(tab),
+                    nav: DuneNavBar(
+                      currentIndex: tab,
+                      onSelect: controller.select,
+                      onAdd: () => showTransactionSheet(context),
+                      fabMenu: fabMenu,
+                      fabHint: fabHint,
+                    ),
+                  )
+                : Stack(
+                    children: [
+                      _classicTab(tab),
+                      _NavSlot(
+                        child: AppBottomNav(
+                          currentIndex: tab,
+                          onSelect: controller.select,
+                          onAdd: () => showTransactionSheet(context),
+                          fabMenu: fabMenu,
+                          fabHint: fabHint,
                         ),
                       ),
-                    ),
+                    ],
                   ),
-                ),
+          ),
+        );
+      }),
+    );
+  }
+}
+
+class _NavSlot extends StatelessWidget {
+  const _NavSlot({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Positioned(
+    left: 0,
+    right: 0,
+    bottom: 0,
+    child: SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+        child: child,
+      ),
+    ),
+  );
+}
+
+/// Tab dan navigasi tema Dune. Tab yang belum punya versi Dune tetap klasik,
+/// dan navigasinya memakai warna Siang supaya terbaca di atas kertas terang.
+class _DuneBody extends StatelessWidget {
+  const _DuneBody({
+    required this.isDay,
+    required this.tab,
+    required this.page,
+    required this.classicPage,
+    required this.nav,
+  });
+
+  final bool isDay;
+  final int tab;
+  final Widget? page;
+  final Widget Function() classicPage;
+  final Widget nav;
+
+  @override
+  Widget build(BuildContext context) {
+    final dunePage = page;
+    final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: AnimatedSwitcher(
+            duration: reduce
+                ? Duration.zero
+                : const Duration(milliseconds: 300),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: ScaleTransition(
+                scale: animation.drive(Tween(begin: 1.03, end: 1)),
+                child: child,
               ),
+            ),
+            child: KeyedSubtree(
+              key: ValueKey(tab),
+              child: dunePage == null
+                  ? ColoredBox(color: AppColors.paper, child: classicPage())
+                  : DuneScope(isDay: isDay, child: dunePage),
+            ),
+          ),
+        ),
+        DuneScope(
+          isDay: isDay || dunePage == null,
+          child: Stack(
+            children: [
+              if (dunePage != null) const _NavFade(),
+              _NavSlot(child: nav),
             ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Isi halaman memudar sebelum mencapai navigasi.
+class _NavFade extends StatelessWidget {
+  const _NavFade();
+
+  @override
+  Widget build(BuildContext context) {
+    final base = DuneTokens.of(context).background;
+    return Positioned(
+      left: 0,
+      right: 0,
+      bottom: 0,
+      height: 120 + MediaQuery.paddingOf(context).bottom,
+      child: IgnorePointer(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              stops: const [0, 0.7],
+              colors: [base.withValues(alpha: 0), base],
+            ),
           ),
         ),
       ),

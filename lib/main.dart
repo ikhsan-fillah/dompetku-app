@@ -18,6 +18,7 @@ import 'core/services/shared_prefs_service.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/controllers/auth_controller.dart';
 import 'features/autodetect/services/auto_detect_service.dart';
+import 'features/profile/services/profile_cover_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -36,6 +37,7 @@ Future<void> main() async {
   final appearance = AppearanceService(SharedPrefsService());
   await appearance.load();
   Get.put(appearance, permanent: true);
+  Get.put(ProfileCoverService(SharedPrefsService()), permanent: true);
   runApp(MyApp(language: language));
 }
 

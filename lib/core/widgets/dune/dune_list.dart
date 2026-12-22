@@ -41,6 +41,7 @@ class DuneRow extends StatelessWidget {
     this.trailing,
     this.onTap,
     this.first = false,
+    this.titleColor,
     this.padding = const EdgeInsets.symmetric(vertical: 12),
   });
 
@@ -78,6 +79,9 @@ class DuneRow extends StatelessWidget {
   final Widget? trailing;
   final VoidCallback? onTap;
   final bool first;
+
+  /// Untuk tindakan berbahaya; null memakai warna teks biasa.
+  final Color? titleColor;
   final EdgeInsetsGeometry padding;
 
   @override
@@ -102,12 +106,13 @@ class DuneRow extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: DuneText.body(
                           context,
                           weight: FontWeight.w600,
                           height: 1.3,
+                          color: titleColor,
                         ),
                       ),
                       if (subtitle != null)
@@ -186,30 +191,35 @@ class DuneSectionTitle extends StatelessWidget {
   final VoidCallback? onAction;
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Expanded(
-        child: Semantics(
-          header: true,
-          child: Text(title, style: DuneText.title(context, size: 16)),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => Row(
+      children: [
+        Expanded(
+          child: Semantics(
+            header: true,
+            child: Text(title, style: DuneText.title(context, size: 16)),
+          ),
         ),
-      ),
-      if (action != null)
-        TextButton(
-          onPressed: onAction,
-          style: TextButton.styleFrom(
-            foregroundColor: DuneTokens.of(context).accent,
-            minimumSize: const Size(48, 48),
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            textStyle: DuneText.body(
-              context,
-              size: 14,
-              weight: FontWeight.w600,
+        if (action != null)
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: box.maxWidth * 0.5),
+            child: TextButton(
+              onPressed: onAction,
+              style: TextButton.styleFrom(
+                foregroundColor: DuneTokens.of(context).accent,
+                minimumSize: const Size(48, 48),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                textStyle: DuneText.body(
+                  context,
+                  size: 14,
+                  weight: FontWeight.w600,
+                ),
+              ),
+              child: Text(action!),
             ),
           ),
-          child: Text(action!),
-        ),
-    ],
+      ],
+    ),
   );
 }
 
