@@ -15,6 +15,7 @@ import '../../features/category/controllers/category_detail_controller.dart';
 import '../../features/category/pages/category_detail_page.dart';
 import '../../features/category/pages/category_manage_page.dart';
 import '../../features/autodetect/pages/auto_detect_page.dart';
+import '../../features/profile/pages/theme_page.dart';
 import '../../features/recap/pages/recaps_page.dart';
 import '../../features/drafts/controllers/draft_controller.dart';
 import '../../features/drafts/pages/drafts_page.dart';
@@ -137,6 +138,11 @@ class AppPages {
           ),
         );
       }),
+    ),
+    GetPage(
+      name: AppRoutes.theme,
+      page: () => const ThemePage(),
+      middlewares: [FinancialRouteGuard()],
     ),
     GetPage(
       name: AppRoutes.goals,

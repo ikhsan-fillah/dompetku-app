@@ -1,0 +1,139 @@
+import 'dart:ui';
+
+import 'package:flutter/material.dart';
+
+import '../../theme/dune/dune_tokens.dart';
+
+/// Kartu kaca ringan tanpa blur, aman dipakai di dalam daftar.
+class DunePanel extends StatelessWidget {
+  const DunePanel({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(16),
+    this.radius = 24,
+    this.selected = false,
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final double radius;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = DuneTokens.of(context);
+    return CustomPaint(
+      foregroundPainter: _RimPainter(
+        color: selected ? tokens.accent : tokens.panelRim,
+        radius: radius,
+        full: selected,
+      ),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(radius),
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [tokens.panelTop, tokens.panelBottom],
+          ),
+        ),
+        child: Padding(padding: padding, child: child),
+      ),
+    );
+  }
+}
+
+/// Kaca buram dengan [BackdropFilter]. Mahal di HP lemah: paling banyak dua
+/// per halaman dan jangan di dalam daftar yang digulir.
+class DuneGlass extends StatelessWidget {
+  const DuneGlass({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(20),
+    this.radius = 24,
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = DuneTokens.of(context);
+    final shape = BorderRadius.circular(radius);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: shape,
+        boxShadow: [
+          BoxShadow(
+            color: tokens.shadow,
+            blurRadius: 40,
+            spreadRadius: -18,
+            offset: const Offset(0, 18),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: shape,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          child: CustomPaint(
+            foregroundPainter: _RimPainter(
+              color: tokens.glassRim,
+              radius: radius,
+            ),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [tokens.glassTop, tokens.glassBottom],
+                ),
+              ),
+              child: Padding(padding: padding, child: child),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Tepi kaca: terang di sisi atas lalu memudar, atau penuh saat terpilih.
+class _RimPainter extends CustomPainter {
+  _RimPainter({required this.color, required this.radius, this.full = false});
+
+  final Color color;
+  final double radius;
+  final bool full;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final width = full ? 2.0 : 1.0;
+    final rect = (Offset.zero & size).deflate(width / 2);
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width;
+    if (full) {
+      paint.color = color;
+    } else {
+      paint.shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        stops: const [0, 0.5],
+        colors: [
+          color,
+          color.withValues(alpha: color.a * 0.3),
+        ],
+      ).createShader(rect);
+    }
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(rect, Radius.circular(radius - width / 2)),
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_RimPainter old) =>
+      old.color != color || old.radius != radius || old.full != full;
+}

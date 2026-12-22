@@ -53,6 +53,11 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
+  # Gambar tema Dune. Isi folder pribadi tidak di-commit (lihat README-nya).
+  assets:
+    - assets/dune/
+    - assets/dune/pribadi/
+
   # Ikon kategori Phosphor duotone (MIT, lihat assets/fonts/PHOSPHOR_LICENSE.txt).
   # Paket phosphor_flutter tidak lagi cocok dengan Flutter terbaru, jadi
   # fontnya disertakan langsung.
@@ -60,3 +65,20 @@ flutter:
     - family: PhosphorDuotone
       fonts:
         - asset: assets/fonts/Phosphor-Duotone.ttf
+    # Tema Dune: ikon dari tool/dune/buat_ikon.py, Manrope (OFL, lihat
+    # assets/fonts/MANROPE_OFL.txt) disertakan agar benar tanpa internet.
+    # Jangan namai berkasnya Manrope-*.ttf: google_fonts akan ikut memakainya
+    # di halaman klasik.
+    - family: DuneIkon
+      fonts:
+        - asset: assets/fonts/DuneIkon.ttf
+    - family: DuneManrope
+      fonts:
+        - asset: assets/fonts/dune_manrope_500.ttf
+          weight: 500
+        - asset: assets/fonts/dune_manrope_600.ttf
+          weight: 600
+        - asset: assets/fonts/dune_manrope_700.ttf
+          weight: 700
+        - asset: assets/fonts/dune_manrope_800.ttf
+          weight: 800

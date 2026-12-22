@@ -35,8 +35,17 @@ const Map<String, String> enProfile = {
       'Detected from payment notifications',
   'Tampilan & data': 'Appearance & data',
   'Tema': 'Theme',
-  'Terang (mode gelap tidak dipakai)': 'Light (dark mode is not used)',
-  'Terang': 'Light',
+  'Tally klasik': 'Classic Tally',
+  'Dune Malam': 'Dune Night',
+  'Dune Siang': 'Dune Day',
+  'Tema bawaan. Kertas dan tinta, tampilan yang kamu pakai sekarang.':
+      'The default theme. Paper and ink, the look you use now.',
+  'Gurun Arrakis yang gelap, dengan kaca dan cacing pasir.':
+      'The dark Arrakis desert, with glass and sandworms.',
+  'Gurun yang terang, lebih mudah dibaca di luar ruangan.':
+      'A bright desert that is easier to read outdoors.',
+  'Hanya tampilannya yang berganti. Catatan, anggaran, dan draf tetap sama di semua tema.':
+      'Only the look changes. Transactions, budgets, and drafts stay the same in every theme.',
   'Bahasa': 'Language',
   'Bahasa tampilan aplikasi': 'App display language',
   'Tidak dapat dibatalkan': 'Cannot be undone',

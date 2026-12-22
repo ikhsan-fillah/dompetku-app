@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/i18n/app_language.dart';
 import '../../../core/services/app_version.dart';
+import '../../../core/services/appearance_service.dart';
 import '../../../core/services/data_refresh_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -295,16 +296,15 @@ class _ProfilePageState extends State<ProfilePage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SectionHeader(title: 'Tampilan & data'.tr),
-              SettingsTile(
-                icon: LucideIcons.palette,
-                title: 'Tema'.tr,
-                subtitle: 'Terang (mode gelap tidak dipakai)'.tr,
-                iconBackground: AppColors.paper2,
-                iconColor: AppColors.ink,
-                trailing: SettingsBadge(
-                  label: 'Terang'.tr,
-                  background: AppColors.paper2,
-                  foreground: AppColors.ink,
+              AppearanceBuilder(
+                builder: (context, appearance) => SettingsTile(
+                  icon: LucideIcons.palette,
+                  title: 'Tema'.tr,
+                  subtitle: appearance.label.tr,
+                  iconBackground: AppColors.paper2,
+                  iconColor: AppColors.ink,
+                  trailing: _chevron,
+                  onTap: () => Get.toNamed(AppRoutes.theme),
                 ),
               ),
               Obx(

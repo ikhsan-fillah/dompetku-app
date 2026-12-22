@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 
 import '../../../core/i18n/app_language.dart';
 import '../../../core/services/local_data_reset_service.dart';
+import '../../../core/services/appearance_service.dart';
 import '../../../core/services/shared_prefs_service.dart';
 import '../../../core/utils/display_name.dart';
 import '../../auth/controllers/auth_controller.dart';
@@ -294,6 +295,7 @@ class ProfileController extends GetxController {
       biometricEnabled.value = false;
       themeMode.value = defaultThemeMode;
       _themeApplier(ThemeMode.light);
+      AppearanceService.resetIfRegistered();
       language.value = AppLanguage.defaultCode;
       _languageApplier(AppLanguage.defaultCode);
       displayName.value = '';

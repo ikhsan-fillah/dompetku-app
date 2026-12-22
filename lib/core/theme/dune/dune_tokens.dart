@@ -1,0 +1,125 @@
+import 'package:flutter/material.dart';
+
+/// Warna tema Dune. Nilainya sama dengan kanvas halaman "Dune Malam" dan
+/// "Dune Siang". Halaman Dune membaca warna dari sini, tidak dari AppColors.
+@immutable
+class DuneTokens extends ThemeExtension<DuneTokens> {
+  const DuneTokens({
+    required this.isDay,
+    required this.background,
+    required this.text,
+    required this.textSoft,
+    required this.textMuted,
+    required this.accent,
+    required this.earn,
+    required this.danger,
+    required this.gold,
+    required this.hairline,
+    required this.panelTop,
+    required this.panelBottom,
+    required this.panelRim,
+    required this.glassTop,
+    required this.glassBottom,
+    required this.glassRim,
+    required this.shadow,
+  });
+
+  static const night = DuneTokens(
+    isDay: false,
+    background: Color(0xFF15100C),
+    text: Color(0xFFF1E6D2),
+    textSoft: Color(0xFFD9C2A2),
+    textMuted: Color(0xFFAE9A86),
+    accent: Color(0xFFF29A4A),
+    earn: Color(0xFF5AB4E8),
+    danger: Color(0xFFEE8460),
+    gold: Color(0xFFD9B26A),
+    hairline: Color(0x17F1D6B0),
+    panelTop: Color(0x17FFE2BA),
+    panelBottom: Color(0x0AFFE2BA),
+    panelRim: Color(0x29FFEED4),
+    glassTop: Color(0x21FFE2BA),
+    glassBottom: Color(0x47140C08),
+    glassRim: Color(0x6BFFF4E2),
+    shadow: Color(0xD9000000),
+  );
+
+  static const day = DuneTokens(
+    isDay: true,
+    background: Color(0xFFEAD7B9),
+    text: Color(0xFF2B1D14),
+    textSoft: Color(0xFF553D2B),
+    textMuted: Color(0xFF654A37),
+    // Sedikit lebih gelap dari kanvas (#9A4A0E, 4,44:1) agar lolos 4,5:1.
+    accent: Color(0xFF95460C),
+    earn: Color(0xFF1A5F8A),
+    danger: Color(0xFFA23A1E),
+    gold: Color(0xFF7A5C16),
+    hairline: Color(0x1F2B1D14),
+    panelTop: Color(0x60FFFAF0),
+    panelBottom: Color(0x41FFFAF0),
+    panelRim: Color(0x5AFFFFFF),
+    glassTop: Color(0x9EFFFAF0),
+    glassBottom: Color(0x61FFF6E6),
+    glassRim: Color(0xFFFFFFFF),
+    shadow: Color(0x4D603A16),
+  );
+
+  static DuneTokens of(BuildContext context) {
+    final tokens = Theme.of(context).extension<DuneTokens>();
+    assert(tokens != null, 'Halaman Dune harus berada di dalam DuneScope.');
+    return tokens ?? night;
+  }
+
+  final bool isDay;
+  final Color background;
+  final Color text;
+  final Color textSoft;
+  final Color textMuted;
+
+  /// Rempah: aksi, pilihan aktif, dan tautan.
+  final Color accent;
+
+  /// Biru Ibad: hanya uang masuk dan tabungan.
+  final Color earn;
+
+  /// Karat: hanya lewat batas dan tindakan berbahaya.
+  final Color danger;
+  final Color gold;
+  final Color hairline;
+  final Color panelTop;
+  final Color panelBottom;
+  final Color panelRim;
+  final Color glassTop;
+  final Color glassBottom;
+  final Color glassRim;
+  final Color shadow;
+
+  @override
+  DuneTokens copyWith() => this;
+
+  @override
+  DuneTokens lerp(covariant DuneTokens? other, double t) {
+    if (other == null) return this;
+    Color mix(Color a, Color b) => Color.lerp(a, b, t)!;
+    return DuneTokens(
+      isDay: t < 0.5 ? isDay : other.isDay,
+      background: mix(background, other.background),
+      text: mix(text, other.text),
+      textSoft: mix(textSoft, other.textSoft),
+      textMuted: mix(textMuted, other.textMuted),
+      accent: mix(accent, other.accent),
+      earn: mix(earn, other.earn),
+      danger: mix(danger, other.danger),
+      gold: mix(gold, other.gold),
+      hairline: mix(hairline, other.hairline),
+      panelTop: mix(panelTop, other.panelTop),
+      panelBottom: mix(panelBottom, other.panelBottom),
+      panelRim: mix(panelRim, other.panelRim),
+      glassTop: mix(glassTop, other.glassTop),
+      glassBottom: mix(glassBottom, other.glassBottom),
+      glassRim: mix(glassRim, other.glassRim),
+      shadow: mix(shadow, other.shadow),
+    );
+  }
+}

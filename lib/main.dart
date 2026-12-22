@@ -12,6 +12,7 @@ import 'core/services/app_lock_service.dart';
 import 'core/i18n/app_language.dart';
 import 'core/i18n/app_translations.dart';
 import 'core/services/app_version.dart';
+import 'core/services/appearance_service.dart';
 import 'core/services/data_refresh_service.dart';
 import 'core/services/shared_prefs_service.dart';
 import 'core/theme/app_theme.dart';
@@ -31,6 +32,10 @@ Future<void> main() async {
   );
   await AppVersion.init();
   final language = await SharedPrefsService().getLanguage();
+  // Dimuat sebelum runApp supaya frame pertama sudah memakai tema pilihan.
+  final appearance = AppearanceService(SharedPrefsService());
+  await appearance.load();
+  Get.put(appearance, permanent: true);
   runApp(MyApp(language: language));
 }
 

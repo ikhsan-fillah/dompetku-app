@@ -45,3 +45,7 @@ app.*.map.json
 /android/app/release
 
 .vscode/templates
+
+# Gambar dari poster film: hanya di perangkat sendiri, lihat README di foldernya.
+/assets/dune/pribadi/*
+!/assets/dune/pribadi/README.md

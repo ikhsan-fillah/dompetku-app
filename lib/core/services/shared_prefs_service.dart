@@ -6,6 +6,7 @@ class SharedPrefsService {
   static const _kBiometricFailureCount = 'biometricFailureCount';
   static const _kBiometricLockedUntil = 'biometricLockedUntil';
   static const _kThemeMode = 'themeMode';
+  static const _kAppearance = 'tampilan';
   static const _kDisplayName = 'displayName';
   static const _kAutoLockSeconds = 'autoLockSeconds';
   static const _kLanguage = 'language';
@@ -72,6 +73,18 @@ class SharedPrefsService {
   Future<void> setThemeMode(String value) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_kThemeMode, value);
+  }
+
+  /// Pilihan tema (klasik, dune-malam, dune-siang). Sengaja bukan 'themeMode',
+  /// karena kunci lama itu bisa berisi 'system' atau 'dark'.
+  Future<String?> getAppearance() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_kAppearance);
+  }
+
+  Future<void> setAppearance(String value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_kAppearance, value);
   }
 
   Future<String> getDisplayName() async {
