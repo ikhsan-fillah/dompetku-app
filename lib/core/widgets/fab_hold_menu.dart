@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_text.dart';
+import '../theme/dune/dune_theme.dart';
+import '../theme/dune/dune_tokens.dart';
 import '../utils/haptics.dart';
 
 /// Satu pilihan pada menu tahan-geser FAB.
@@ -126,15 +128,20 @@ class _FabHoldMenuButtonState extends State<FabHoldMenuButton> {
     _suppressTap = true;
     _hover.value = fabMenuHitIndex(_lastPosition, _rects);
     final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final overlay = Overlay.of(context, rootOverlay: true);
+    // Overlay berada di luar DuneScope, jadi temanya dibawa serta.
+    final themes = InheritedTheme.capture(from: context, to: overlay.context);
     _entry = OverlayEntry(
-      builder: (_) => _MenuLayer(
-        items: widget.items,
-        rects: _rects,
-        hover: _hover,
-        reduce: reduce,
+      builder: (_) => themes.wrap(
+        _MenuLayer(
+          items: widget.items,
+          rects: _rects,
+          hover: _hover,
+          reduce: reduce,
+        ),
       ),
     );
-    Overlay.of(context, rootOverlay: true).insert(_entry!);
+    overlay.insert(_entry!);
     AppHaptics.press();
   }
 
@@ -272,6 +279,7 @@ class _MenuItemView extends StatelessWidget {
         valueListenable: hover,
         builder: (context, value, _) {
           final active = value == index;
+          final dune = DuneTokens.maybeOf(context);
           return AnimatedScale(
             duration: reduce
                 ? Duration.zero
@@ -280,9 +288,19 @@ class _MenuItemView extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14),
               decoration: BoxDecoration(
-                color: active ? AppColors.accentSoft : AppColors.card,
-                borderRadius: BorderRadius.circular(AppRadius.card),
-                border: Border.all(color: AppColors.line),
+                color: dune != null
+                    ? active
+                          ? dune.text
+                          : Color.alphaBlend(dune.glassTop, dune.background)
+                    : active
+                    ? AppColors.accentSoft
+                    : AppColors.card,
+                borderRadius: BorderRadius.circular(
+                  dune != null
+                      ? FabHoldMenuLayout.itemHeight / 2
+                      : AppRadius.card,
+                ),
+                border: Border.all(color: dune?.panelRim ?? AppColors.line),
                 boxShadow: const [
                   BoxShadow(
                     color: Color(0x241A2724),
@@ -296,7 +314,13 @@ class _MenuItemView extends StatelessWidget {
                   Icon(
                     item.icon,
                     size: 18,
-                    color: active ? AppColors.accent : AppColors.ink,
+                    color: dune != null
+                        ? active
+                              ? dune.background
+                              : dune.accent
+                        : active
+                        ? AppColors.accent
+                        : AppColors.ink,
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -304,7 +328,14 @@ class _MenuItemView extends StatelessWidget {
                       item.label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppText.body(size: 13, weight: FontWeight.w700),
+                      style: dune == null
+                          ? AppText.body(size: 13, weight: FontWeight.w700)
+                          : DuneText.body(
+                              context,
+                              size: 14,
+                              weight: FontWeight.w700,
+                              color: active ? dune.background : dune.text,
+                            ),
                     ),
                   ),
                 ],

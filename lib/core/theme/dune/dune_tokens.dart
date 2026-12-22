@@ -71,6 +71,14 @@ class DuneTokens extends ThemeExtension<DuneTokens> {
     return tokens ?? night;
   }
 
+  /// Garis tepi kontrol. Di Siang [panelRim] putih, jadi tidak terlihat di atas
+  /// kartu terang.
+  Color get controlRim => isDay ? text.withValues(alpha: 0.22) : panelRim;
+
+  /// Null di luar [DuneScope]. Untuk komponen yang dipakai kedua tema.
+  static DuneTokens? maybeOf(BuildContext context) =>
+      Theme.of(context).extension<DuneTokens>();
+
   final bool isDay;
   final Color background;
   final Color text;

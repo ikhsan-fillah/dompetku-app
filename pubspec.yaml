@@ -82,3 +82,12 @@ flutter:
           weight: 700
         - asset: assets/fonts/dune_manrope_800.ttf
           weight: 800
+    # Nama app di Splash (Syncopate, Apache 2.0) dan kalimat miring
+    # (Cormorant Garamond, OFL); lisensinya ada di folder yang sama.
+    - family: DuneDisplay
+      fonts:
+        - asset: assets/fonts/dune_display.ttf
+    - family: DuneSerif
+      fonts:
+        - asset: assets/fonts/dune_serif_italic.ttf
+          style: italic

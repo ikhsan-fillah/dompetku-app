@@ -31,8 +31,46 @@ abstract final class DuneTheme {
       highlightColor: Colors.transparent,
       hoverColor: Colors.transparent,
       extensions: [tokens],
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: tokens.panelTop,
+        hintStyle: TextStyle(color: tokens.textMuted),
+        labelStyle: TextStyle(color: tokens.textMuted),
+        prefixIconColor: tokens.textMuted,
+        suffixIconColor: tokens.textMuted,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 15,
+        ),
+        border: _field(tokens.controlRim, 1),
+        enabledBorder: _field(tokens.controlRim, 1),
+        focusedBorder: _field(tokens.accent, 2),
+        errorBorder: _field(tokens.danger, 1),
+        focusedErrorBorder: _field(tokens.danger, 2),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: const WidgetStatePropertyAll(Color(0xFFFFF6E8)),
+        trackColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? tokens.earn
+              : tokens.isDay
+              ? const Color(0xFF8E7656)
+              : const Color(0xFF3A2D25),
+        ),
+        trackOutlineColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? Colors.transparent
+              : tokens.textMuted,
+        ),
+      ),
     );
   }
+
+  static OutlineInputBorder _field(Color color, double width) =>
+      OutlineInputBorder(
+        borderRadius: BorderRadius.circular(18),
+        borderSide: BorderSide(color: color, width: width),
+      );
 }
 
 /// Memasang tema Dune hanya untuk satu halaman. Tema global tetap Tally klasik,
@@ -94,5 +132,23 @@ abstract final class DuneText {
     height: 1.04,
     fontFeatures: const [FontFeature.tabularFigures()],
     color: color ?? DuneTokens.of(context).text,
+  );
+
+  /// Nama app di Splash.
+  static TextStyle brand({double size = 40}) => TextStyle(
+    fontFamily: 'DuneDisplay',
+    fontSize: size,
+    letterSpacing: size * 0.34,
+    height: 1.1,
+    color: const Color(0xFFF6E7CC),
+  );
+
+  /// Kalimat pendek bergaya kisah, misalnya di bawah saldo.
+  static TextStyle tale(BuildContext context, {double size = 17}) => TextStyle(
+    fontFamily: 'DuneSerif',
+    fontStyle: FontStyle.italic,
+    fontSize: size,
+    height: 1.25,
+    color: DuneTokens.of(context).textSoft,
   );
 }

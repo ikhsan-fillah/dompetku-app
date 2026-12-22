@@ -4,6 +4,8 @@ import 'package:flutter/widgets.dart';
 enum DuneArt {
   desert('gurun-senja', day: 'gurun-siang'),
   desertBlur('gurun-senja-buram', day: 'gurun-siang-buram'),
+  // Gurun terang di kedua tema: Berulang dan sebagian kartu Rekap.
+  desertDay('gurun-siang'),
   desertNight('gurun-malam', day: 'gurun-siang'),
   desertNightBlur('gurun-malam-buram', day: 'gurun-siang-buram'),
   moonrise('kunci', day: 'kunci-siang'),

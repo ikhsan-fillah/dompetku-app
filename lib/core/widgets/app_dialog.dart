@@ -4,7 +4,10 @@ import 'package:get/get.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_text.dart';
+import '../theme/dune/dune_theme.dart';
+import '../theme/dune/dune_tokens.dart';
 import 'app_button.dart';
+import 'dune/dune_button.dart';
 
 /// Dialog standar aplikasi: kartu bergaris, judul display, dan dua tombol
 /// [AppButton] sejajar (batal di kiri, aksi di kanan). Semua dialog konfirmasi
@@ -39,17 +42,26 @@ class AppDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Tidak null bila dialog dibuka dari halaman Dune.
+    final dune = DuneTokens.maybeOf(context);
     return AlertDialog(
-      backgroundColor: AppColors.card,
+      backgroundColor: dune == null
+          ? AppColors.card
+          : Color.alphaBlend(dune.glassTop, dune.background),
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.hero),
-        side: const BorderSide(color: AppColors.line),
+        borderRadius: BorderRadius.circular(dune == null ? AppRadius.hero : 26),
+        side: BorderSide(color: dune?.panelRim ?? AppColors.line),
       ),
       titlePadding: const EdgeInsets.fromLTRB(22, 22, 22, 8),
       contentPadding: const EdgeInsets.fromLTRB(22, 0, 22, 18),
       actionsPadding: const EdgeInsets.fromLTRB(22, 0, 22, 22),
-      title: Text(title, style: AppText.display(size: 20)),
+      title: Text(
+        title,
+        style: dune == null
+            ? AppText.display(size: 20)
+            : DuneText.title(context, size: 20),
+      ),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -58,11 +70,13 @@ class AppDialog extends StatelessWidget {
             if (message != null)
               Text(
                 message!,
-                style: AppText.body(
-                  size: 13,
-                  color: AppColors.ink2,
-                  height: 1.45,
-                ),
+                style: dune == null
+                    ? AppText.body(
+                        size: 13,
+                        color: AppColors.ink2,
+                        height: 1.45,
+                      )
+                    : DuneText.body(context, size: 14, color: dune.textSoft),
               ),
             if (message != null && content != null) const SizedBox(height: 16),
             // Jarak judul ke isian sama dengan jarak isian ke tombol (18).
@@ -75,18 +89,20 @@ class AppDialog extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: AppButton(
-                kind: AppButtonKind.outline,
-                label: cancelLabel ?? 'Batal'.tr,
-                onPressed: onCancel,
+              child: _button(
+                dune != null,
+                AppButtonKind.outline,
+                cancelLabel ?? 'Batal'.tr,
+                onCancel,
               ),
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: AppButton(
-                kind: confirmKind,
-                label: confirmLabel,
-                onPressed: onConfirm,
+              child: _button(
+                dune != null,
+                confirmKind,
+                confirmLabel,
+                onConfirm,
               ),
             ),
           ],
@@ -94,6 +110,23 @@ class AppDialog extends StatelessWidget {
       ],
     );
   }
+
+  static Widget _button(
+    bool isDune,
+    AppButtonKind kind,
+    String label,
+    VoidCallback? onPressed,
+  ) => isDune
+      ? DuneButton(
+          kind: switch (kind) {
+            AppButtonKind.primary => DuneButtonKind.primary,
+            AppButtonKind.danger => DuneButtonKind.danger,
+            AppButtonKind.soft || AppButtonKind.outline => DuneButtonKind.ghost,
+          },
+          label: label,
+          onPressed: onPressed,
+        )
+      : AppButton(kind: kind, label: label, onPressed: onPressed);
 }
 
 /// Menampilkan dialog konfirmasi ya/tidak. Mengembalikan true hanya bila
