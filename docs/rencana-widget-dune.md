@@ -48,7 +48,7 @@ Diperiksa terhadap commit `898ca75`.
 | Profil | semua pengaturan | "Mencatat sejak", medali |
 | Medali | belum ada | halaman baru, 12 medali |
 | Deteksi | akses, simpan otomatis, diagnostik, baterai | sakelar dan jumlah draf per aplikasi |
-| Cadangan | berkas `.tally`, pulihkan, Excel, terakhir dicadangkan | jumlah transaksi; Google Drive menunggu keputusan |
+| Cadangan | berkas `.tally`, pulihkan, Excel, terakhir dicadangkan | jumlah transaksi; petunjuk bahwa berkasnya bisa disimpan ke Google Drive lewat menu bagikan |
 
 Tidak tergambar di desain tetapi wajib tetap ada: bahasa, pengingat harian dan
 jamnya, notifikasi draf, sembunyikan nominal di widget, kunci otomatis, simpan
@@ -387,6 +387,11 @@ saat animasi dimatikan.
 Transfer di menu tombol tambah membuka Catat dengan metode Transfer sudah
 terpilih, sesuai prototipe. Bukan jenis transaksi baru, jadi memindahkan uang
 antar rekening sendiri tetap tercatat sebagai pengeluaran bila disimpan begitu.
+
+Cadangan ke Google Drive (keputusan 23 Desember 2026): tanpa login. Tombol
+"Cadangkan sekarang" membuka menu bagikan Android seperti sekarang, lalu
+pengguna memilih Drive. App tidak tahu tempat yang dipilih, jadi tulisannya
+"berkas cadangan dibuat", bukan "tersimpan di Google Drive".
 
 Setelah tiap tahap: APK dicoba di HP asli sebelum tahap berikutnya. Kelancaran
 belum pernah diukur di HP.
