@@ -198,6 +198,12 @@ class _DuneProfilePageState extends State<DuneProfilePage> {
                         AppRoutes.recaps,
                       ),
                       _link(
+                        DuneIcons.kalender,
+                        'Kalender'.tr,
+                        'Hari tercatat, runtun, dan tandai hari kosong'.tr,
+                        AppRoutes.calendar,
+                      ),
+                      _link(
                         DuneIcons.deteksi,
                         'Deteksi otomatis'.tr,
                         'Baca notifikasi pembayaran (Android)'.tr,

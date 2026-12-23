@@ -158,6 +158,15 @@ class _ProfilePageState extends State<ProfilePage> {
                 onTap: () => Get.toNamed(AppRoutes.recaps),
               ),
               SettingsTile(
+                icon: LucideIcons.calendarDays,
+                title: 'Kalender'.tr,
+                subtitle: 'Hari tercatat, runtun, dan tandai hari kosong'.tr,
+                iconBackground: AppColors.paper2,
+                iconColor: AppColors.ink,
+                trailing: _chevron,
+                onTap: () => Get.toNamed(AppRoutes.calendar),
+              ),
+              SettingsTile(
                 icon: LucideIcons.scanEye,
                 title: 'Deteksi otomatis'.tr,
                 subtitle: 'Baca notifikasi pembayaran (Android)'.tr,

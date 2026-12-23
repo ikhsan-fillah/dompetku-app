@@ -22,6 +22,9 @@ import '../../features/recap/pages/recaps_page.dart';
 import '../../features/drafts/controllers/draft_controller.dart';
 import '../../features/drafts/pages/drafts_page.dart';
 import '../../features/drafts/repositories/draft_repository.dart';
+import '../../features/calendar/controllers/calendar_controller.dart';
+import '../../features/calendar/data/no_spend_repository.dart';
+import '../../features/calendar/pages/calendar_page.dart';
 import '../../features/recurring/controllers/recurring_controller.dart';
 import '../../features/recurring/controllers/recurring_form_controller.dart';
 import '../../features/recurring/pages/recurring_page.dart';
@@ -161,6 +164,19 @@ class AppPages {
       name: AppRoutes.goals,
       page: () => const GoalsPage(),
       middlewares: [FinancialRouteGuard()],
+    ),
+    GetPage(
+      name: AppRoutes.calendar,
+      page: () => const CalendarPage(),
+      middlewares: [FinancialRouteGuard()],
+      binding: BindingsBuilder(() {
+        Get.put(
+          CalendarController(
+            Get.find<TransactionRepository>(),
+            NoSpendRepositoryImpl(Get.find<AppDatabase>()),
+          ),
+        );
+      }),
     ),
     GetPage(
       name: AppRoutes.recaps,

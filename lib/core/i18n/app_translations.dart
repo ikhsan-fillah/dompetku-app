@@ -4,6 +4,7 @@ import 'default_category_names.dart';
 import 'en/en_auth.dart';
 import 'en/en_automation.dart';
 import 'en/en_budget.dart';
+import 'en/en_calendar.dart';
 import 'en/en_category.dart';
 import 'en/en_common.dart';
 import 'en/en_data.dart';
@@ -28,6 +29,7 @@ final Map<String, String> englishStrings = {
   ...enProfile,
   ...enGoals,
   ...enData,
+  ...enCalendar,
 };
 
 final Map<String, String> _english = {

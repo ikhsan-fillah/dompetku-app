@@ -264,64 +264,86 @@ class _Shortcuts extends StatelessWidget {
     ('Tabungan', DuneIcons.tabungan, AppRoutes.goals),
     ('Berulang', DuneIcons.berulang, AppRoutes.recurring),
     ('Rekap', DuneIcons.rekap, AppRoutes.recaps),
+    ('Kalender', DuneIcons.kalender, AppRoutes.calendar),
   ];
 
   @override
   Widget build(BuildContext context) {
-    final tokens = DuneTokens.of(context);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    // Lima pintasan sebaris; saat teks diperbesar jadi tiga per baris.
+    final perRow = MediaQuery.textScalerOf(context).scale(10) > 11.5 ? 3 : 5;
+    return Column(
       children: [
-        for (final (label, icon, route) in _items)
-          Expanded(
-            child: Semantics(
-              button: true,
-              label: label.tr,
-              excludeSemantics: true,
-              onTap: () => Get.toNamed(route),
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => Get.toNamed(route),
-                child: Column(
-                  children: [
-                    Container(
-                      width: 58,
-                      height: 58,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(color: tokens.panelRim),
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [tokens.glassTop, tokens.panelBottom],
-                        ),
-                      ),
-                      child: Icon(
-                        icon,
-                        size: 24,
-                        color: tokens.isDay
-                            ? tokens.accent
-                            : const Color(0xFFF2C48A),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      label.tr,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: DuneText.body(
-                        context,
-                        size: 12.5,
-                        height: 1.3,
-                        weight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
+        for (var start = 0; start < _items.length; start += perRow) ...[
+          if (start > 0) const SizedBox(height: 14),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = 0; i < perRow; i++)
+                Expanded(
+                  child: start + i < _items.length
+                      ? _Shortcut(item: _items[start + i])
+                      : const SizedBox.shrink(),
+                ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _Shortcut extends StatelessWidget {
+  const _Shortcut({required this.item});
+
+  final (String, IconData, String) item;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = DuneTokens.of(context);
+    final (label, icon, route) = item;
+    return Semantics(
+      button: true,
+      label: label.tr,
+      excludeSemantics: true,
+      onTap: () => Get.toNamed(route),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => Get.toNamed(route),
+        child: Column(
+          children: [
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: tokens.panelRim),
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [tokens.glassTop, tokens.panelBottom],
                 ),
               ),
+              child: Icon(
+                icon,
+                size: 23,
+                color: tokens.isDay ? tokens.accent : const Color(0xFFF2C48A),
+              ),
             ),
-          ),
-      ],
+            const SizedBox(height: 8),
+            Text(
+              label.tr,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: DuneText.body(
+                context,
+                size: 12,
+                height: 1.3,
+                weight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

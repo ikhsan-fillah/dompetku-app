@@ -17,6 +17,7 @@ abstract class AppRoutes {
   static const autoDetect = '/auto-detect';
   static const recaps = '/recaps';
   static const goals = '/goals';
+  static const calendar = '/calendar';
   static const backup = '/backup';
   static const theme = '/theme';
   static const profileCover = '/profile-cover';
