@@ -11,6 +11,10 @@ abstract interface class MedalRepository {
   /// Menyimpan [keys] yang belum ada dan mengembalikan yang benar-benar baru.
   /// `earned_at` yang sudah ada tidak pernah diubah.
   Future<List<MedalKey>> award(Set<MedalKey> keys, DateTime at);
+
+  /// Draf yang dibuang, dan draf notifikasi pembayaran yang dikonfirmasi
+  /// (bukan buatan sendiri dan bukan dari transaksi berulang).
+  Future<({int dismissed, int confirmedFromNotifications})> draftStats();
 }
 
 class MedalRepositoryImpl implements MedalRepository {
@@ -50,5 +54,26 @@ class MedalRepositoryImpl implements MedalRepository {
       }
       return fresh;
     });
+  }
+
+  @override
+  Future<({int dismissed, int confirmedFromNotifications})> draftStats() async {
+    final database = await _appDatabase.database;
+    final dismissed = Sqflite.firstIntValue(
+      await database.rawQuery(
+        "SELECT COUNT(*) FROM ${DatabaseTables.drafts} WHERE status = 'dismissed'",
+      ),
+    );
+    final confirmed = Sqflite.firstIntValue(
+      await database.rawQuery(
+        "SELECT COUNT(*) FROM ${DatabaseTables.drafts} "
+        "WHERE status = 'confirmed' AND recurring_rule_id IS NULL "
+        "AND source NOT IN ('Manual', 'Recurring')",
+      ),
+    );
+    return (
+      dismissed: dismissed ?? 0,
+      confirmedFromNotifications: confirmed ?? 0,
+    );
   }
 }

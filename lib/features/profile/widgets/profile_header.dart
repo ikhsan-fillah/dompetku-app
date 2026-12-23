@@ -154,6 +154,15 @@ class _ProfileHeaderState extends State<ProfileHeader> {
               color: AppColors.paper.withValues(alpha: 0.75),
             ),
           ),
+          if (widget.controller.sinceLabel case final since?)
+            Text(
+              since,
+              key: const Key('profile-since'),
+              style: AppText.body(
+                size: 12,
+                color: AppColors.paper.withValues(alpha: 0.75),
+              ),
+            ),
         ],
       ],
     );

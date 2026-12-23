@@ -9,6 +9,8 @@ class SharedPrefsService {
   static const _kAppearance = 'tampilan';
   static const _kLastPayment = 'metodeTerakhir';
   static const _kHideBalance = 'sembunyikanSaldo';
+  static const _kRecapsOpened = 'rekapDibuka';
+  static const _kNewMedals = 'medaliBaru';
   static const _kProfileCovers = 'sampulProfil';
   static const _kDisplayName = 'displayName';
   static const _kAutoLockSeconds = 'autoLockSeconds';
@@ -95,6 +97,31 @@ class SharedPrefsService {
   Future<void> setLastPayment(String value) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_kLastPayment, value);
+  }
+
+  /// Bulan (`yyyy-MM`) yang rekap bulanannya sudah dibuka, untuk medali.
+  Future<Set<String>> getRecapsOpened() async {
+    final prefs = await SharedPreferences.getInstance();
+    return (prefs.getStringList(_kRecapsOpened) ?? const []).toSet();
+  }
+
+  Future<void> addRecapOpened(String month) async {
+    final prefs = await SharedPreferences.getInstance();
+    final current = (prefs.getStringList(_kRecapsOpened) ?? const []).toSet();
+    if (current.add(month)) {
+      await prefs.setStringList(_kRecapsOpened, current.toList());
+    }
+  }
+
+  /// Medali yang baru didapat dan belum dilihat di halaman Medali.
+  Future<Set<String>> getNewMedals() async {
+    final prefs = await SharedPreferences.getInstance();
+    return (prefs.getStringList(_kNewMedals) ?? const []).toSet();
+  }
+
+  Future<void> setNewMedals(Set<String> keys) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_kNewMedals, keys.toList());
   }
 
   Future<bool> getHideBalance() async {

@@ -158,6 +158,15 @@ class _ProfilePageState extends State<ProfilePage> {
                 onTap: () => Get.toNamed(AppRoutes.recaps),
               ),
               SettingsTile(
+                icon: LucideIcons.medal,
+                title: 'Medali'.tr,
+                subtitle: 'Penanda kebiasaan baik yang sudah kamu raih'.tr,
+                iconBackground: AppColors.paper2,
+                iconColor: AppColors.ink,
+                trailing: _chevron,
+                onTap: () => Get.toNamed(AppRoutes.medals),
+              ),
+              SettingsTile(
                 icon: LucideIcons.calendarDays,
                 title: 'Kalender'.tr,
                 subtitle: 'Hari tercatat, runtun, dan tandai hari kosong'.tr,

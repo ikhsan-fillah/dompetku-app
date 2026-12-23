@@ -7,6 +7,8 @@ import 'package:dompetku_app/features/auth/controllers/auth_controller.dart';
 import 'package:dompetku_app/features/auth/models/app_session_model.dart';
 import 'package:dompetku_app/features/auth/repositories/session_repository.dart';
 import 'package:dompetku_app/features/profile/controllers/profile_controller.dart';
+import 'package:dompetku_app/features/transaction/repositories/transaction_repository.dart';
+import 'package:dompetku_app/core/utils/date_range.dart';
 import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -395,4 +397,38 @@ void main() {
     expect(controller.language.value, 'id');
     expect(appliedLanguages, ['id']);
   });
+
+  test(
+    'sinceLabel: kosong sebelum ada transaksi, lalu "Mencatat sejak"',
+    () async {
+      final preferences = _FakeSharedPrefsService();
+      final empty = ProfileController(
+        preferences,
+        transactions: _SinceTransactions(null),
+      );
+      await empty.loadTransactionCount();
+      expect(empty.sinceLabel, isNull);
+
+      final filled = ProfileController(
+        preferences,
+        transactions: _SinceTransactions(DateTime(2026, 5, 14)),
+      );
+      await filled.loadTransactionCount();
+      expect(filled.sinceLabel, 'Mencatat sejak Mei 2026');
+    },
+  );
+}
+
+class _SinceTransactions implements TransactionRepository {
+  _SinceTransactions(this.first);
+  final DateTime? first;
+
+  @override
+  Future<int> count({DateRange? range}) async => first == null ? 0 : 3;
+
+  @override
+  Future<DateTime?> firstTransactionDate() async => first;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

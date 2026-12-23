@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../widgets/recap_palette.dart';
+import '../../medals/services/medal_watcher.dart';
 import '../../calendar/services/spending_calendar_service.dart';
 import 'package:get/get.dart';
 
@@ -76,6 +79,10 @@ class MonthlyRecapPage extends StatelessWidget {
               ),
             ),
           );
+        }
+        if (Get.isRegistered<MedalWatcher>()) {
+          // Membuka rekap dua bulan berurutan memberi medali.
+          unawaited(Get.find<MedalWatcher>().recapOpened(year, month));
         }
         return StoryFrame(
           footer: 'Tally · ${recapMonthNames[month - 1]} $year',

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../core/services/data_refresh_service.dart';
 import '../../features/transaction/repositories/transaction_repository.dart';
 import 'package:get/get.dart';
@@ -22,7 +24,11 @@ import '../../features/recap/pages/recaps_page.dart';
 import '../../features/drafts/controllers/draft_controller.dart';
 import '../../features/drafts/pages/drafts_page.dart';
 import '../../features/drafts/repositories/draft_repository.dart';
+import '../../features/goals/data/goal_repository.dart';
 import '../../features/calendar/controllers/calendar_controller.dart';
+import '../../features/medals/data/medal_repository.dart';
+import '../../features/medals/pages/medals_page.dart';
+import '../../features/medals/services/medal_watcher.dart';
 import '../../features/calendar/data/no_spend_repository.dart';
 import '../../features/calendar/pages/calendar_page.dart';
 import '../../features/recurring/controllers/recurring_controller.dart';
@@ -77,6 +83,26 @@ class AppPages {
               Get.find<DraftNotificationService>().refresh();
             }
           }, time: const Duration(seconds: 2));
+        }
+        if (!Get.isRegistered<MedalWatcher>()) {
+          final db = Get.find<AppDatabase>();
+          Get.put<MedalRepository>(MedalRepositoryImpl(db), permanent: true);
+          Get.put(
+            MedalWatcher(
+              medals: Get.find<MedalRepository>(),
+              transactions: Get.find<TransactionRepository>(),
+              budgets: Get.find<BudgetRepository>(),
+              categories: Get.find<CategoryRepository>(),
+              goals: Get.find<GoalRepository>(),
+              rules: () => Get.find<RecurringRepositoryImpl>().getAll(),
+              noSpend: Get.find<NoSpendRepository>(),
+              drafts: Get.find<DraftRepository>(),
+              prefs: Get.find<SharedPrefsService>(),
+            ),
+            permanent: true,
+          );
+          // Pemeriksaan pertama setelah aplikasi dibuka.
+          unawaited(Get.find<MedalWatcher>().check());
         }
         Get.put(MainShellController());
         Get.lazyPut(
@@ -177,6 +203,11 @@ class AppPages {
           ),
         );
       }),
+    ),
+    GetPage(
+      name: AppRoutes.medals,
+      page: () => const MedalsPage(),
+      middlewares: [FinancialRouteGuard()],
     ),
     GetPage(
       name: AppRoutes.recaps,

@@ -57,6 +57,9 @@ class ProfileController extends GetxController {
 
   /// Jumlah semua transaksi tercatat; null sebelum dimuat atau bila gagal.
   final transactionCount = Rxn<int>();
+
+  /// Tanggal transaksi terawal, untuk "Mencatat sejak"; null bila belum ada.
+  final recordingSince = Rxn<DateTime>();
   final autoLockSeconds = 0.obs;
   final savingBiometric = false.obs;
   final savingAutoLock = false.obs;
@@ -128,6 +131,16 @@ class ProfileController extends GetxController {
     }
   }
 
+  /// "Mencatat sejak Mei 2026"; kosong bila belum ada transaksi.
+  String? get sinceLabel {
+    final since = recordingSince.value?.toLocal();
+    if (since == null) return null;
+    return 'Mencatat sejak @month @year'.trParams({
+      'month': AppLanguage.monthLong(since.month),
+      'year': '${since.year}',
+    });
+  }
+
   Future<void> loadTransactionCount() async {
     final repository = _transactions;
     if (repository == null) return;
@@ -135,6 +148,11 @@ class ProfileController extends GetxController {
       transactionCount.value = await repository.count();
     } catch (_) {
       transactionCount.value = null;
+    }
+    try {
+      recordingSince.value = await repository.firstTransactionDate();
+    } catch (_) {
+      recordingSince.value = null;
     }
   }
 

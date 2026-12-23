@@ -198,6 +198,12 @@ class _DuneProfilePageState extends State<DuneProfilePage> {
                         AppRoutes.recaps,
                       ),
                       _link(
+                        DuneIcons.medali,
+                        'Medali'.tr,
+                        'Penanda kebiasaan baik yang sudah kamu raih'.tr,
+                        AppRoutes.medals,
+                      ),
+                      _link(
                         DuneIcons.kalender,
                         'Kalender'.tr,
                         'Hari tercatat, runtun, dan tandai hari kosong'.tr,
@@ -403,6 +409,16 @@ class _Cover extends StatelessWidget {
                               }),
                         style: DuneText.body(context, color: tokens.textSoft),
                       ),
+                      if (controller.sinceLabel case final since?)
+                        Text(
+                          since,
+                          key: const Key('profile-since'),
+                          style: DuneText.body(
+                            context,
+                            size: 12.5,
+                            color: tokens.textMuted,
+                          ),
+                        ),
                     ],
                   );
                 }),

@@ -10,6 +10,7 @@ import 'en/en_common.dart';
 import 'en/en_data.dart';
 import 'en/en_goals.dart';
 import 'en/en_home.dart';
+import 'en/en_medals.dart';
 import 'en/en_profile.dart';
 import 'en/en_recap.dart';
 import 'en/en_report.dart';
@@ -30,6 +31,7 @@ final Map<String, String> englishStrings = {
   ...enGoals,
   ...enData,
   ...enCalendar,
+  ...enMedals,
 };
 
 final Map<String, String> _english = {

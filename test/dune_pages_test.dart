@@ -32,9 +32,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class _Transactions implements TransactionRepository {
   @override
-  dynamic noSuchMethod(Invocation invocation) => invocation.memberName == #count
-      ? Future<int>.value(128)
-      : throw UnimplementedError('${invocation.memberName}');
+  dynamic noSuchMethod(Invocation invocation) =>
+      switch (invocation.memberName) {
+        #count => Future<int>.value(128),
+        #firstTransactionDate => Future<DateTime?>.value(DateTime(2026, 5, 14)),
+        _ => throw UnimplementedError('${invocation.memberName}'),
+      };
 }
 
 class _Categories implements CategoryRepository {
