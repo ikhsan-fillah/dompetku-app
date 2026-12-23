@@ -5,6 +5,9 @@ class DatabaseTables {
   static const recurringRules = 'recurring_rules';
   static const drafts = 'drafts';
   static const savingsGoals = 'savings_goals';
+  static const goalEntries = 'goal_entries';
+  static const noSpendDays = 'no_spend_days';
+  static const medals = 'medals';
 
   const DatabaseTables._();
 }
@@ -26,6 +29,7 @@ class DatabaseColumns {
   static const categoryId = 'category_id';
   static const merchantOrSource = 'merchant_or_source';
   static const paymentMethod = 'payment_method';
+  static const paymentProvider = 'payment_provider';
   static const note = 'note';
   static const receiptPath = 'receipt_path';
   static const amountLimit = 'amount_limit';

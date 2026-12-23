@@ -6,6 +6,7 @@ import 'package:sqflite/sqflite.dart';
 import '../../../core/constant/app_constant.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/database/database_constants.dart';
+import '../../../core/database/migrations.dart';
 
 /// Isi berkas cadangan yang sudah dibaca, ditampilkan sebelum dipulihkan.
 class BackupPreview {
@@ -55,6 +56,9 @@ class BackupService {
     DatabaseTables.recurringRules,
     DatabaseTables.drafts,
     DatabaseTables.savingsGoals,
+    DatabaseTables.goalEntries,
+    DatabaseTables.noSpendDays,
+    DatabaseTables.medals,
   ];
 
   /// Jumlah baris per tabel saat ini.
@@ -152,6 +156,8 @@ class BackupService {
         }
         await batch.commit(noResult: true);
       }
+      // Cadangan sebelum v6 belum punya riwayat tabungan.
+      await Migrations.fillOpeningEntries(txn);
     });
   }
 }
