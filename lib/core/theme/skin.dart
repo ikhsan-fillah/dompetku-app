@@ -32,6 +32,12 @@ class Skin {
   /// Latar wadah segmen dan pilihan terpilih.
   Color get well => _dune?.panelTop ?? AppColors.paper2;
 
+  /// Warna teks di atas isian [ink] (chip terpilih).
+  Color get onInk => _dune?.background ?? AppColors.paper;
+
+  Color get accent => _dune?.accent ?? AppColors.accent;
+  Color get accentSoft => _dune?.panelTop ?? AppColors.accentSoft;
+
   /// Pengeluaran biasa.
   Color get spend => _dune?.accent ?? AppColors.spend;
 
@@ -44,24 +50,52 @@ class Skin {
     double size = 13,
     FontWeight? weight,
     Color? color,
-  }) => _dune == null
-      ? AppText.body(
-          size: size,
-          weight: weight ?? FontWeight.w400,
-          color: color ?? AppColors.ink,
-        )
-      : DuneText.body(
-          context,
-          size: size,
-          weight: weight ?? FontWeight.w500,
-          color: color,
-        );
+    double? height,
+    double? letterSpacing,
+  }) {
+    final style = _dune == null
+        ? AppText.body(
+            size: size,
+            weight: weight ?? FontWeight.w400,
+            color: color ?? AppColors.ink,
+            height: height,
+            letterSpacing: letterSpacing,
+          )
+        : DuneText.body(
+            context,
+            size: size,
+            weight: weight ?? FontWeight.w500,
+            color: color,
+            height: height ?? 1.45,
+          );
+    return _dune != null && letterSpacing != null
+        ? style.copyWith(letterSpacing: letterSpacing)
+        : style;
+  }
 
   /// Judul dan angka besar.
   TextStyle display(BuildContext context, {double size = 19, Color? color}) =>
       _dune == null
       ? AppText.display(size: size, color: color ?? AppColors.ink)
       : DuneText.amount(context, size: size, color: color);
+
+  /// Angka dan nominal kecil.
+  TextStyle mono(
+    BuildContext context, {
+    double size = 12.5,
+    FontWeight? weight,
+    Color? color,
+  }) => _dune == null
+      ? AppText.mono(
+          size: size,
+          weight: weight ?? FontWeight.w500,
+          color: color ?? AppColors.ink,
+        )
+      : DuneText.amount(
+          context,
+          size: size,
+          color: color,
+        ).copyWith(letterSpacing: 0, fontWeight: weight ?? FontWeight.w500);
 
   /// Judul kecil di atas bagian, huruf kapital.
   TextStyle label(BuildContext context) => _dune == null

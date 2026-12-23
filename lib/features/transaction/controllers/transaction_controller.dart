@@ -6,6 +6,8 @@ import '../../../core/services/data_refresh_service.dart';
 import '../../../core/state/resource_state.dart';
 import '../../../core/utils/date_range.dart';
 import '../../../core/utils/validator.dart';
+import '../../budget/repositories/budget_repository.dart';
+import '../../budget/services/daily_allowance_service.dart';
 import '../../category/models/category_model.dart';
 import '../../category/repositories/category_repository.dart';
 import '../models/transaction_model.dart';
@@ -13,11 +15,19 @@ import '../repositories/transaction_repository.dart';
 import '../services/transaction_list_service.dart';
 
 class TransactionController extends GetxController {
-  TransactionController(this._repository, {CategoryRepository? categories})
-    : _categories = categories;
+  TransactionController(
+    this._repository, {
+    CategoryRepository? categories,
+    BudgetRepository? budgets,
+    DateTime Function()? clock,
+  }) : _categories = categories,
+       _budgets = budgets,
+       _clock = clock ?? DateTime.now;
 
   final TransactionRepository _repository;
   final CategoryRepository? _categories;
+  final BudgetRepository? _budgets;
+  final DateTime Function() _clock;
   final _listService = const TransactionListService();
 
   final range = Rxn<DateRange>();
@@ -26,6 +36,9 @@ class TransactionController extends GetxController {
   final filter = TransactionTypeFilter.all.obs;
   final sort = TransactionSort.terbaru.obs;
   final query = ''.obs;
+
+  /// Jatah belanja hari ini; null bila tidak ada anggaran aktif.
+  final allowance = Rxn<DailyAllowance>();
 
   /// Saringan dari lembar "Urutkan & saring".
   final categoryIds = <int>{}.obs;
@@ -155,7 +168,50 @@ class TransactionController extends GetxController {
     return null;
   }
 
+  BudgetRepository? get _budgetRepository =>
+      _budgets ??
+      (Get.isRegistered<BudgetRepository>()
+          ? Get.find<BudgetRepository>()
+          : null);
+
+  /// Menghitung jatah hari ini. Gagal membaca tidak boleh mengganggu daftar.
+  Future<void> _loadAllowance() async {
+    final repository = _budgetRepository;
+    if (repository == null) return;
+    try {
+      final now = _clock();
+      final today = DateTime(now.year, now.month, now.day);
+      final budgets = await repository.getAll();
+      DateTime? earliest;
+      for (final budget in budgets) {
+        if (budget.isArchived || budget.endDate.isBefore(today)) continue;
+        final start = DateTime(
+          budget.startDate.year,
+          budget.startDate.month,
+          budget.startDate.day,
+        );
+        if (start.isAfter(today)) continue;
+        if (earliest == null || start.isBefore(earliest)) earliest = start;
+      }
+      if (earliest == null) {
+        allowance.value = null;
+        return;
+      }
+      final spent = await _repository.getAll(
+        range: DateRange(start: earliest, end: today),
+      );
+      allowance.value = DailyAllowanceService.compute(
+        budgets: budgets,
+        expenses: spent,
+        now: now,
+      );
+    } catch (_) {
+      allowance.value = null;
+    }
+  }
+
   Future<void> load({DateRange? selectedRange, bool silent = false}) async {
+    unawaited(_loadAllowance());
     if (selectedRange != null) {
       DateRange.validateHistory(selectedRange);
       range.value = selectedRange;

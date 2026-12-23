@@ -2,7 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../core/services/appearance_service.dart';
+import '../../../core/constant/domain_enums.dart';
 import '../../../core/state/resource_state.dart';
+import '../../../core/theme/dune/dune_icons.dart';
+import '../../../core/theme/dune/dune_theme.dart';
+import '../../../core/theme/dune/dune_tokens.dart';
+import '../../../core/theme/duotone_icon.dart';
+import '../../../core/widgets/dune/dune_button.dart';
+import '../../../core/widgets/dune/dune_list.dart';
+import '../../../core/widgets/dune/dune_page.dart';
+import '../../../core/widgets/dune/dune_surface.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text.dart';
@@ -53,7 +63,194 @@ class _CategoryDetailPageState extends State<CategoryDetailPage> {
   String _dateLabel(DateTime date) => DateLabel.day(date);
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => AppearanceBuilder(
+    builder: (context, appearance) => appearance.isDune
+        ? DuneScope(
+            isDay: appearance == Appearance.duneDay,
+            child: Builder(builder: _duneBody),
+          )
+        : _classicBody(context),
+  );
+
+  Widget _duneBody(BuildContext context) {
+    final tokens = DuneTokens.of(context);
+    return Obx(() {
+      final category = controller.category.value;
+      final current = controller.state.value;
+      final sortNewest =
+          controller.sort.value == CategoryTransactionSort.newest;
+      return DunePage(
+        title: category?.displayName ?? 'Detail kategori'.tr,
+        action: DuneChip(
+          label: sortNewest ? 'Terbaru'.tr : 'Terlama'.tr,
+          icon: DuneIcons.filter,
+          onTap: () => controller.setSort(
+            sortNewest
+                ? CategoryTransactionSort.oldest
+                : CategoryTransactionSort.newest,
+          ),
+        ),
+        child: switch (current.status) {
+          ResourceStatus.idle || ResourceStatus.loading => const Center(
+            child: CircularProgressIndicator(),
+          ),
+          ResourceStatus.error => Center(
+            child: DuneMessage(
+              icon: DuneIcons.peringatan,
+              title: current.message ?? 'Gagal memuat transaksi kategori.'.tr,
+              action: DuneButton(
+                label: 'Coba lagi'.tr,
+                onPressed: controller.load,
+              ),
+            ),
+          ),
+          ResourceStatus.empty => Center(
+            child: DuneMessage(
+              icon: DuneIcons.transaksi,
+              title: 'Belum ada transaksi pada kategori ini'.tr,
+              message: 'Transaksi dengan kategori ini akan tampil di sini.'.tr,
+            ),
+          ),
+          ResourceStatus.success => _duneContent(context, tokens),
+        },
+      );
+    });
+  }
+
+  Widget _duneContent(BuildContext context, DuneTokens tokens) {
+    final category = controller.category.value;
+    final summary = controller.summary.value;
+    final groups = controller.groups;
+    final color = CategoryStyle.color(category?.colorValue ?? 0xFF90A4AE);
+    return ListView.builder(
+      controller: scrollController,
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+      itemCount: groups.length + 1 + (controller.isLoadingMore.value ? 1 : 0),
+      itemBuilder: (context, index) {
+        if (index == 0) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: DunePanel(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: color.withValues(alpha: 0.15),
+                    ),
+                    child: DuotoneIconView(
+                      CategoryStyle.duotone(category?.iconKey ?? 'more_horiz'),
+                      color: color,
+                      size: 24,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            formatIdr(summary?.total ?? 0),
+                            style: DuneText.amount(context, size: 26),
+                          ),
+                        ),
+                        Text(
+                          '@count transaksi'.trParams({
+                            'count': '${summary?.count ?? 0}',
+                          }),
+                          style: DuneText.body(
+                            context,
+                            size: 12.5,
+                            color: tokens.textMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+        if (index == groups.length + 1) {
+          return const Padding(
+            padding: EdgeInsets.all(16),
+            child: Center(child: CircularProgressIndicator()),
+          );
+        }
+        final group = groups[index - 1];
+        return Padding(
+          padding: const EdgeInsets.only(top: 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
+                child: Text(
+                  _dateLabel(group.date),
+                  style: DuneText.body(
+                    context,
+                    size: 12.5,
+                    weight: FontWeight.w700,
+                    color: tokens.textSoft,
+                  ),
+                ),
+              ),
+              DunePanel(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                radius: 22,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(18),
+                  child: Column(
+                    children: [
+                      for (final (i, t) in group.transactions.indexed)
+                        SwipeActions(
+                          key: ValueKey('category-tx-${t.id}'),
+                          groupTag: 'category-transactions',
+                          radius: 0,
+                          onEdit: () => showTransactionSheet(context, edit: t),
+                          child: DuneRow(
+                            first: i == 0,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 10,
+                            ),
+                            onTap: () => showTransactionSheet(context, edit: t),
+                            title: t.title,
+                            subtitle: _timeAndSource(t),
+                            trailing: DuneRowAmount(
+                              formatIdr(t.amount),
+                              isIncome: t.type == TransactionType.income,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  String _timeAndSource(TransactionModel t) {
+    final at = t.transactionDate.toLocal();
+    return [
+      '${at.hour.toString().padLeft(2, '0')}:${at.minute.toString().padLeft(2, '0')}',
+      if (t.merchantOrSource?.isNotEmpty == true) t.merchantOrSource!,
+    ].join(' · ');
+  }
+
+  Widget _classicBody(BuildContext context) {
     return Scaffold(
       body: SafeArea(
         child: Column(

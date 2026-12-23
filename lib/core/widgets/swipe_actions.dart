@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_text.dart';
+import '../theme/skin.dart';
 import '../utils/haptics.dart';
 
 /// Geser kartu ke kiri untuk **Edit** dan **Hapus**. Satu pola untuk semua
@@ -38,6 +39,7 @@ class SwipeActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final skin = Skin.of(context);
     return LayoutBuilder(
       builder: (context, box) {
         final count = onDelete == null ? 1 : 2;
@@ -53,8 +55,8 @@ class SwipeActions extends StatelessWidget {
               _SwipeButton(
                 label: 'Edit'.tr,
                 icon: LucideIcons.pencil,
-                background: AppColors.accentSoft,
-                foreground: AppColors.accent,
+                background: skin.accentSoft,
+                foreground: skin.accent,
                 radius: onDelete == null
                     ? BorderRadius.horizontal(right: Radius.circular(radius))
                     : BorderRadius.zero,
@@ -64,8 +66,10 @@ class SwipeActions extends StatelessWidget {
                 _SwipeButton(
                   label: 'Hapus'.tr,
                   icon: LucideIcons.trash2,
-                  background: AppColors.spend,
-                  foreground: AppColors.card,
+                  background: skin.isDune ? skin.alert : AppColors.spend,
+                  foreground: skin.isDune
+                      ? const Color(0xFF1A0F08)
+                      : AppColors.card,
                   radius: BorderRadius.horizontal(
                     right: Radius.circular(radius),
                   ),

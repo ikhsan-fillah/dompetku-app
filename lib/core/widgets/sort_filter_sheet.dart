@@ -7,9 +7,10 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
-import '../theme/app_text.dart';
+import '../theme/dune/dune_tokens.dart';
+import '../theme/skin.dart';
+import 'dune/dune_sheet.dart';
 import '../utils/date_label.dart';
 import '../utils/formatter.dart';
 import 'app_button.dart';
@@ -71,11 +72,8 @@ Future<SortFilterValue<T>?> showSortFilterSheet<T>(
   bool showAmount = true,
   bool showDate = true,
   Future<int?> Function(SortFilterValue<T> value)? countFor,
-}) => showModalBottomSheet<SortFilterValue<T>>(
-  context: context,
-  isScrollControlled: true,
-  useSafeArea: true,
-  builder: (_) => _SortFilterBody<T>(
+}) {
+  final body = _SortFilterBody<T>(
     initial: value,
     defaultSort: defaultSort,
     sortOptions: sortOptions,
@@ -84,8 +82,24 @@ Future<SortFilterValue<T>?> showSortFilterSheet<T>(
     showAmount: showAmount,
     showDate: showDate,
     countFor: countFor,
-  ),
-);
+  );
+  if (DuneTokens.maybeOf(context) == null) {
+    return showModalBottomSheet<SortFilterValue<T>>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => body,
+    );
+  }
+  return showModalBottomSheet<SortFilterValue<T>>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.transparent,
+    barrierColor: const Color(0xA6100A06),
+    builder: (_) => DuneSheetSurface(child: body),
+  );
+}
 
 class _SortFilterBody<T> extends StatefulWidget {
   const _SortFilterBody({
@@ -192,6 +206,7 @@ class _SortFilterBodyState<T> extends State<_SortFilterBody<T>> {
 
   @override
   Widget build(BuildContext context) {
+    final skin = Skin.of(context);
     final expense = [
       for (final c in widget.categories)
         if (!c.isIncome) c,
@@ -211,18 +226,19 @@ class _SortFilterBodyState<T> extends State<_SortFilterBody<T>> {
               Expanded(
                 child: Text(
                   'Urutkan & saring'.tr,
-                  style: AppText.display(size: 21),
+                  style: skin.display(context, size: 21),
                 ),
               ),
               TextButton(
                 onPressed: _reset,
-                style: TextButton.styleFrom(foregroundColor: AppColors.spend),
+                style: TextButton.styleFrom(foregroundColor: skin.spend),
                 child: Text(
                   'Reset'.tr,
-                  style: AppText.body(
+                  style: skin.body(
+                    context,
                     size: 12.5,
                     weight: FontWeight.w700,
-                    color: AppColors.spend,
+                    color: skin.spend,
                   ),
                 ),
               ),
@@ -252,10 +268,11 @@ class _SortFilterBodyState<T> extends State<_SortFilterBody<T>> {
                     padding: const EdgeInsets.only(bottom: 6),
                     child: Text(
                       title,
-                      style: AppText.body(
+                      style: skin.body(
+                        context,
                         size: 11.5,
                         weight: FontWeight.w700,
-                        color: AppColors.ink2,
+                        color: skin.ink2,
                       ),
                     ),
                   ),
@@ -289,9 +306,9 @@ class _SortFilterBodyState<T> extends State<_SortFilterBody<T>> {
                     onChanged: () => _changed(() {}),
                   ),
                 ),
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 8),
-                  child: Text('–', style: TextStyle(color: AppColors.mut)),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Text('–', style: TextStyle(color: skin.mut)),
                 ),
                 Expanded(
                   child: _AmountField(
@@ -307,10 +324,10 @@ class _SortFilterBodyState<T> extends State<_SortFilterBody<T>> {
           if (widget.showDate) ...[
             _Label('TANGGAL'.tr),
             Material(
-              color: AppColors.card,
+              color: skin.card,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(AppRadius.field),
-                side: const BorderSide(color: AppColors.line),
+                side: BorderSide(color: skin.line),
               ),
               child: InkWell(
                 borderRadius: BorderRadius.circular(AppRadius.field),
@@ -326,12 +343,10 @@ class _SortFilterBodyState<T> extends State<_SortFilterBody<T>> {
                               : _range!.start == _range!.end
                               ? DateLabel.day(_range!.start)
                               : '${DateLabel.day(_range!.start)} – ${DateLabel.day(_range!.end)}',
-                          style: AppText.mono(
+                          style: skin.mono(
+                            context,
                             size: 12.5,
-                            color: _range == null
-                                ? AppColors.mut
-                                : AppColors.ink,
-                            letterSpacing: 0,
+                            color: _range == null ? skin.mut : skin.ink,
                           ),
                         ),
                       ),
@@ -341,24 +356,20 @@ class _SortFilterBodyState<T> extends State<_SortFilterBody<T>> {
                             'count':
                                 '${_range!.end.difference(_range!.start).inDays + 1}',
                           }),
-                          style: AppText.body(size: 11, color: AppColors.mut),
+                          style: skin.body(context, size: 11, color: skin.mut),
                         ),
                         IconButton(
                           tooltip: 'Hapus tanggal'.tr,
                           onPressed: () => _changed(() => _range = null),
-                          icon: const Icon(
-                            LucideIcons.x,
-                            size: 16,
-                            color: AppColors.mut,
-                          ),
+                          icon: Icon(LucideIcons.x, size: 16, color: skin.mut),
                         ),
                       ] else
-                        const Padding(
-                          padding: EdgeInsets.all(8),
+                        Padding(
+                          padding: const EdgeInsets.all(8),
                           child: Icon(
                             LucideIcons.calendar,
                             size: 16,
-                            color: AppColors.ink2,
+                            color: skin.ink2,
                           ),
                         ),
                     ],
@@ -386,18 +397,22 @@ class _Label extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 14, bottom: 8),
-    child: Text(
-      text,
-      style: AppText.body(
-        size: 10.5,
-        weight: FontWeight.w700,
-        color: AppColors.mut,
-        letterSpacing: 0.8,
+  Widget build(BuildContext context) {
+    final skin = Skin.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 14, bottom: 8),
+      child: Text(
+        text,
+        style: skin.body(
+          context,
+          size: 10.5,
+          weight: FontWeight.w700,
+          color: skin.mut,
+          letterSpacing: .8,
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// Satu baris yang digeser ke samping; menembus padding lembar sampai tepi.
@@ -408,19 +423,21 @@ class _Slider extends StatelessWidget {
   final double spacing;
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    scrollDirection: Axis.horizontal,
-    clipBehavior: Clip.none,
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (var i = 0; i < children.length; i++) ...[
-          if (i > 0) SizedBox(width: spacing),
-          children[i],
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      clipBehavior: Clip.none,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0) SizedBox(width: spacing),
+            children[i],
+          ],
         ],
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }
 
 class _Pill extends StatelessWidget {
@@ -435,32 +452,36 @@ class _Pill extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    selected: selected,
-    child: InkWell(
-      borderRadius: BorderRadius.circular(999),
-      onTap: () {
-        if (!selected) AppHaptics.sel();
-        onTap();
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: selected ? AppColors.ink : AppColors.paper2,
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: Text(
-          label,
-          style: AppText.body(
-            size: 12,
-            weight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected ? AppColors.paper : AppColors.ink2,
+  Widget build(BuildContext context) {
+    final skin = Skin.of(context);
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(999),
+        onTap: () {
+          if (!selected) AppHaptics.sel();
+          onTap();
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: selected ? skin.ink : skin.well,
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Text(
+            label,
+            style: skin.body(
+              context,
+              size: 12,
+              weight: selected ? FontWeight.w700 : FontWeight.w500,
+              color: selected ? skin.onInk : skin.ink2,
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _CategoryChoice extends StatelessWidget {
@@ -475,77 +496,81 @@ class _CategoryChoice extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Tooltip(
-    message: category.name,
-    child: Semantics(
-      button: true,
-      selected: selected,
-      label: category.name,
-      excludeSemantics: true,
-      child: InkWell(
-        key: ValueKey('filter-category-${category.id}'),
-        borderRadius: BorderRadius.circular(14),
-        onTap: onTap,
-        child: SizedBox(
-          width: 68,
-          child: Column(
-            children: [
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(2),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: selected ? AppColors.ink : Colors.transparent,
-                        width: 2,
-                      ),
-                    ),
-                    child: CategoryIconBox.category(
-                      iconKey: category.iconKey,
-                      color: category.color,
-                      size: 42,
-                    ),
-                  ),
-                  if (selected)
-                    Positioned(
-                      right: -4,
-                      top: -4,
-                      child: Container(
-                        width: 17,
-                        height: 17,
-                        decoration: const BoxDecoration(
-                          color: AppColors.ink,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          LucideIcons.check,
-                          size: 11,
-                          color: AppColors.paper,
+  Widget build(BuildContext context) {
+    final skin = Skin.of(context);
+    return Tooltip(
+      message: category.name,
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: category.name,
+        excludeSemantics: true,
+        child: InkWell(
+          key: ValueKey('filter-category-${category.id}'),
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: SizedBox(
+            width: 68,
+            child: Column(
+              children: [
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(2),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: selected ? skin.ink : Colors.transparent,
+                          width: 2,
                         ),
                       ),
+                      child: CategoryIconBox.category(
+                        iconKey: category.iconKey,
+                        color: category.color,
+                        size: 42,
+                      ),
                     ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                category.name,
-                maxLines: 2,
-                textAlign: TextAlign.center,
-                style: AppText.body(
-                  size: 10.5,
-                  weight: selected ? FontWeight.w700 : FontWeight.w500,
-                  color: selected ? AppColors.ink : AppColors.ink2,
-                  height: 1.2,
+                    if (selected)
+                      Positioned(
+                        right: -4,
+                        top: -4,
+                        child: Container(
+                          width: 17,
+                          height: 17,
+                          decoration: BoxDecoration(
+                            color: skin.ink,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            LucideIcons.check,
+                            size: 11,
+                            color: skin.onInk,
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
-              ),
-            ],
+                const SizedBox(height: 4),
+                Text(
+                  category.name,
+                  maxLines: 2,
+                  textAlign: TextAlign.center,
+                  style: skin.body(
+                    context,
+                    size: 10.5,
+                    weight: selected ? FontWeight.w700 : FontWeight.w500,
+                    color: selected ? skin.ink : skin.ink2,
+                    height: 1.2,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _AmountField extends StatelessWidget {
@@ -562,6 +587,7 @@ class _AmountField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final skin = Skin.of(context);
     OutlineInputBorder border(Color color) => OutlineInputBorder(
       borderRadius: BorderRadius.circular(AppRadius.field),
       borderSide: BorderSide(color: color),
@@ -571,17 +597,17 @@ class _AmountField extends StatelessWidget {
       keyboardType: TextInputType.number,
       inputFormatters: [FilteringTextInputFormatter.digitsOnly, _Grouping()],
       onChanged: (_) => onChanged(),
-      style: AppText.mono(size: 12.5, letterSpacing: 0),
+      style: skin.mono(context, size: 12.5),
       decoration: InputDecoration(
         hintText: hint,
         prefixText: 'Rp ',
         isDense: true,
         filled: true,
-        fillColor: AppColors.card,
-        hintStyle: AppText.body(size: 12, color: AppColors.mut),
-        enabledBorder: border(AppColors.line),
-        focusedBorder: border(AppColors.ink),
-        border: border(AppColors.line),
+        fillColor: skin.card,
+        hintStyle: skin.body(context, size: 12, color: skin.mut),
+        enabledBorder: border(skin.line),
+        focusedBorder: border(skin.ink),
+        border: border(skin.line),
       ),
     );
   }

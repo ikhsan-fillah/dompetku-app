@@ -17,6 +17,7 @@ import '../../home/pages/dune_home_page.dart';
 import '../../home/pages/home_page.dart';
 import '../../profile/pages/dune_profile_page.dart';
 import '../../profile/pages/profile_page.dart';
+import '../../transaction/pages/dune_transaction_list_page.dart';
 import '../../transaction/pages/transaction_list_page.dart';
 import '../../transaction/widgets/transaction_form_sheet.dart';
 import '../controllers/main_shell_controller.dart';
@@ -25,13 +26,14 @@ class MainShellPage extends GetView<MainShellController> {
   const MainShellPage({super.key});
 
   static const _homeTab = 0;
+  static const _transactionTab = 1;
   static const _profileTab = 3;
 
   Widget _classicTab(int index) => SafeArea(
     bottom: false,
     child: switch (index) {
       _homeTab => const HomePage(),
-      1 => const TransactionListPage(),
+      _transactionTab => const TransactionListPage(),
       2 => const BudgetPage(),
       _ => const ProfilePage(),
     },
@@ -70,6 +72,7 @@ class MainShellPage extends GetView<MainShellController> {
                     tab: tab,
                     page: switch (tab) {
                       _homeTab => const DuneHomePage(),
+                      _transactionTab => const DuneTransactionListPage(),
                       _profileTab => const DuneProfilePage(),
                       // Belum punya versi Dune.
                       _ => null,
