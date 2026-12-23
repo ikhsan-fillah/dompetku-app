@@ -76,7 +76,10 @@ class DuneGlass extends StatelessWidget {
       child: ClipRRect(
         borderRadius: shape,
         child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          filter: ImageFilter.blur(
+            sigmaX: tokens.glassBlur,
+            sigmaY: tokens.glassBlur,
+          ),
           child: CustomPaint(
             foregroundPainter: _RimPainter(
               color: tokens.glassRim,
@@ -84,10 +87,12 @@ class DuneGlass extends StatelessWidget {
             ),
             child: DecoratedBox(
               decoration: BoxDecoration(
+                color: tokens.glassBase,
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [tokens.glassTop, tokens.glassBottom],
+                  stops: const [0, 0.3, 0.66, 1],
+                  colors: tokens.glassFill,
                 ),
               ),
               child: Padding(padding: padding, child: child),

@@ -21,6 +21,9 @@ class DuneTokens extends ThemeExtension<DuneTokens> {
     required this.glassTop,
     required this.glassBottom,
     required this.glassRim,
+    required this.glassBase,
+    required this.glassFill,
+    required this.glassBlur,
     required this.shadow,
   });
 
@@ -41,7 +44,16 @@ class DuneTokens extends ThemeExtension<DuneTokens> {
     glassTop: Color(0x21FFE2BA),
     glassBottom: Color(0x47140C08),
     glassRim: Color(0x6BFFF4E2),
-    shadow: Color(0xD9000000),
+    // Kaca baru di kanvas: dasar rgba(31,18,11,.58) di bawah kilap amber.
+    glassBase: Color(0x941F120B),
+    glassFill: [
+      Color(0x26FFE2BA),
+      Color(0x12FFE2BA),
+      Color(0x0FC8AA8C),
+      Color(0x1F140C08),
+    ],
+    glassBlur: 20,
+    shadow: Color(0xE6000000),
   );
 
   static const day = DuneTokens(
@@ -62,7 +74,15 @@ class DuneTokens extends ThemeExtension<DuneTokens> {
     glassTop: Color(0x9EFFFAF0),
     glassBottom: Color(0x61FFF6E6),
     glassRim: Color(0xFFFFFFFF),
-    shadow: Color(0x4D603A16),
+    glassBase: Color(0x00000000),
+    glassFill: [
+      Color(0xDBFFFFFF),
+      Color(0x99FFFCF6),
+      Color(0x80FDF3E2),
+      Color(0xB3FFFCF6),
+    ],
+    glassBlur: 11,
+    shadow: Color(0x8C543010),
   );
 
   static DuneTokens of(BuildContext context) {
@@ -101,6 +121,15 @@ class DuneTokens extends ThemeExtension<DuneTokens> {
   final Color glassTop;
   final Color glassBottom;
   final Color glassRim;
+
+  /// Dasar kaca di bawah [glassFill]; bening di Siang.
+  final Color glassBase;
+
+  /// Empat warna kilap kaca dari atas ke bawah, pada posisi 0, .3, .66, 1.
+  final List<Color> glassFill;
+
+  /// Sigma blur latar kaca.
+  final double glassBlur;
   final Color shadow;
 
   @override
@@ -127,6 +156,12 @@ class DuneTokens extends ThemeExtension<DuneTokens> {
       glassTop: mix(glassTop, other.glassTop),
       glassBottom: mix(glassBottom, other.glassBottom),
       glassRim: mix(glassRim, other.glassRim),
+      glassBase: mix(glassBase, other.glassBase),
+      glassFill: [
+        for (var i = 0; i < glassFill.length; i++)
+          mix(glassFill[i], other.glassFill[i]),
+      ],
+      glassBlur: glassBlur + (other.glassBlur - glassBlur) * t,
       shadow: mix(shadow, other.shadow),
     );
   }
