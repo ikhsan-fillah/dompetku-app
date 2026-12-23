@@ -188,6 +188,35 @@ void main() {
     expect(find.text('128 transaksi tercatat'), findsOneWidget);
   });
 
+  testWidgets('Profil Dune: jam pengingat punya pilihan cepat dan jam bebas', (
+    tester,
+  ) async {
+    await setUpApp(Appearance.duneNight);
+    Get.find<MainShellController>().select(3);
+    await show(tester, const MainShellPage());
+    await tester.ensureVisible(find.text('21.00').first);
+    await tester.pump();
+    await tester.tap(find.text('21.00').first);
+    await tester.pumpAndSettle();
+    expect(find.text('19.00'), findsOneWidget);
+    expect(find.byKey(const Key('reminder-hour')), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('reminder-hour')), '25');
+    await tester.pump();
+    expect(find.text('Jam 00-23, menit 00-59.'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('reminder-hour')), '18');
+    await tester.enterText(find.byKey(const Key('reminder-minute')), '45');
+    await tester.pump();
+    await tester.ensureVisible(find.text('Simpan'));
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+    expect(
+      Get.find<ProfileController>().dailyReminderMinutes.value,
+      18 * 60 + 45,
+    );
+  });
+
   testWidgets('Beranda Dune saat memuat dan saat gagal', (tester) async {
     await setUpApp(Appearance.duneDay);
     dashboard.state.value = const ResourceState.loading();

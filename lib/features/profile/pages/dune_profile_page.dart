@@ -100,32 +100,7 @@ class _DuneProfilePageState extends State<DuneProfilePage> {
     final picked = await showDuneSheet<int>(
       context,
       title: 'Jam pengingat'.tr,
-      builder: (context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Muncul hanya bila hari itu belum ada transaksi.'.tr,
-            style: DuneText.body(
-              context,
-              size: 14,
-              color: DuneTokens.of(context).textSoft,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            children: [
-              // 17.00 sampai 23.00 tiap 30 menit, sama dengan Profil klasik.
-              for (var m = 17 * 60; m <= 23 * 60; m += 30)
-                DuneChip(
-                  label: _clock(m),
-                  selected: m == current,
-                  onTap: () => Navigator.of(context).pop(m),
-                ),
-            ],
-          ),
-        ],
-      ),
+      builder: (context) => _ReminderTimeBody(initial: current),
     );
     if (picked != null && picked != current) {
       await _controller.setDailyReminderMinutes(picked);
@@ -486,4 +461,147 @@ class _NameFormState extends State<_NameForm> {
       DuneButton(label: 'Simpan nama'.tr, onPressed: _save),
     ],
   );
+}
+
+/// Isi lembar jam pengingat: tiga pilihan cepat, kolom jam : menit, Simpan.
+/// Isiannya sama dengan lembar di Profil klasik.
+class _ReminderTimeBody extends StatefulWidget {
+  const _ReminderTimeBody({required this.initial});
+
+  final int initial;
+
+  @override
+  State<_ReminderTimeBody> createState() => _ReminderTimeBodyState();
+}
+
+class _ReminderTimeBodyState extends State<_ReminderTimeBody> {
+  static const _quick = [19 * 60, 20 * 60, 21 * 60];
+
+  late final _hour = TextEditingController(
+    text: (widget.initial ~/ 60).toString().padLeft(2, '0'),
+  );
+  late final _minute = TextEditingController(
+    text: (widget.initial % 60).toString().padLeft(2, '0'),
+  );
+
+  @override
+  void dispose() {
+    _hour.dispose();
+    _minute.dispose();
+    super.dispose();
+  }
+
+  int? get _value {
+    final h = int.tryParse(_hour.text);
+    final m = int.tryParse(_minute.text);
+    if (h == null || m == null || h > 23 || m > 59) return null;
+    return h * 60 + m;
+  }
+
+  void _setQuick(int minutes) => setState(() {
+    _hour.text = (minutes ~/ 60).toString().padLeft(2, '0');
+    _minute.text = (minutes % 60).toString().padLeft(2, '0');
+  });
+
+  static String _clock(int minutes) =>
+      '${(minutes ~/ 60).toString().padLeft(2, '0')}.'
+      '${(minutes % 60).toString().padLeft(2, '0')}';
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = DuneTokens.of(context);
+    final value = _value;
+    OutlineInputBorder border(Color color) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(16),
+      borderSide: BorderSide(color: color),
+    );
+    Widget field(Key key, TextEditingController controller, String hint) =>
+        SizedBox(
+          width: 80,
+          child: TextField(
+            key: key,
+            controller: controller,
+            keyboardType: TextInputType.number,
+            textAlign: TextAlign.center,
+            maxLength: 2,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            onChanged: (_) => setState(() {}),
+            style: DuneText.amount(context, size: 26),
+            decoration: InputDecoration(
+              counterText: '',
+              hintText: hint,
+              hintStyle: DuneText.body(
+                context,
+                size: 12,
+                color: tokens.textSoft,
+              ),
+              filled: true,
+              fillColor: tokens.glassTop,
+              contentPadding: const EdgeInsets.symmetric(vertical: 12),
+              enabledBorder: border(tokens.controlRim),
+              focusedBorder: border(const Color(0xFFE8862F)),
+              border: border(tokens.controlRim),
+            ),
+          ),
+        );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          'Muncul hanya bila hari itu belum ada transaksi.'.tr,
+          style: DuneText.body(context, size: 14, color: tokens.textSoft),
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final m in _quick)
+              DuneChip(
+                label: _clock(m),
+                selected: value == m,
+                onTap: () => _setQuick(m),
+              ),
+          ],
+        ),
+        const SizedBox(height: 18),
+        Text(
+          'Atau atur sendiri'.tr,
+          style: DuneText.body(context, size: 13, color: tokens.textSoft),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            field(const Key('reminder-hour'), _hour, 'Jam'.tr),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              child: Text(':', style: DuneText.amount(context, size: 28)),
+            ),
+            field(const Key('reminder-minute'), _minute, 'Menit'.tr),
+          ],
+        ),
+        if (value == null) ...[
+          const SizedBox(height: 8),
+          Center(
+            child: Text(
+              'Jam 00-23, menit 00-59.'.tr,
+              style: DuneText.body(
+                context,
+                size: 12,
+                color: const Color(0xFFE88A6C),
+              ),
+            ),
+          ),
+        ],
+        const SizedBox(height: 20),
+        DuneButton(
+          label: 'Simpan'.tr,
+          onPressed: value == null
+              ? null
+              : () => Navigator.of(context).pop(value),
+        ),
+      ],
+    );
+  }
 }

@@ -63,6 +63,10 @@ const Map<String, String> enData = {
       'At @time if nothing was recorded that day',
   'Mati': 'Off',
   'Jam pengingat': 'Reminder time',
+  'Atau atur sendiri': 'Or set your own',
+  'Jam': 'Hour',
+  'Menit': 'Minute',
+  'Jam 00-23, menit 00-59.': 'Hour 00-23, minute 00-59.',
   'Muncul hanya bila hari itu belum ada transaksi.':
       'Only shows when there are no transactions that day.',
   'Gagal menyimpan pengingat.': 'Failed to save the reminder.',
