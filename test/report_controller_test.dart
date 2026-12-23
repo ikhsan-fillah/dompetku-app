@@ -52,6 +52,9 @@ class _FakeTransactionRepository implements TransactionRepository {
 }
 
 class _FakeCategoryRepository implements CategoryRepository {
+  @override
+  Future<Map<int, int>> transactionCounts() async => const {};
+
   _FakeCategoryRepository(this.items);
 
   List<CategoryModel> items;

@@ -11,6 +11,7 @@ import 'package:dompetku_app/features/transaction/repositories/transaction_repos
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _Drafts implements DraftRepository {
   final rows = <DraftModel>[];
@@ -103,12 +104,16 @@ CategoryModel _category(int id, String name, TransactionType type) =>
     );
 
 class _Settings extends AutoDetectSettings {
-  _Settings(this.saveAuto);
+  _Settings(this.saveAuto, {this.off = const {}});
 
   final bool saveAuto;
+  final Set<String> off;
 
   @override
   Future<bool> getSaveAuto() async => saveAuto;
+
+  @override
+  Future<Set<String>> getOffSources() async => off;
 }
 
 /// Draf yang gagal disimpan pada percobaan pertama.
@@ -127,6 +132,7 @@ class _FlakyDrafts extends _Drafts {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  settingsTests();
 
   const channel = MethodChannel('tally/notification_access');
   const bri = 'id.co.bri.brimo';
@@ -150,20 +156,23 @@ void main() {
     'postTime': at.millisecondsSinceEpoch,
   };
 
-  AutoDetectService build({bool saveAuto = false, List<CategoryModel>? cats}) =>
-      AutoDetectService(
-        drafts,
-        settings: _Settings(saveAuto),
-        transactions: transactions,
-        categories: _Categories(
-          cats ??
-              [
-                _category(1, 'Shopping', TransactionType.expense),
-                _category(2, 'Other', TransactionType.expense),
-                _category(3, 'Other', TransactionType.income),
-              ],
-        ),
-      );
+  AutoDetectService build({
+    bool saveAuto = false,
+    List<CategoryModel>? cats,
+    Set<String> off = const {},
+  }) => AutoDetectService(
+    drafts,
+    settings: _Settings(saveAuto, off: off),
+    transactions: transactions,
+    categories: _Categories(
+      cats ??
+          [
+            _category(1, 'Shopping', TransactionType.expense),
+            _category(2, 'Other', TransactionType.expense),
+            _category(3, 'Other', TransactionType.income),
+          ],
+    ),
+  );
 
   setUp(() {
     drafts = _Drafts();
@@ -191,6 +200,35 @@ void main() {
     expect(draft.kind, TransactionType.expense);
     expect(transactions.saved, isEmpty);
     expect(Get.find<DataRefreshService>().version.value, before + 1);
+  });
+
+  test('sumber yang dimatikan tidak membuat draf, yang lain tetap', () async {
+    service = build(off: {'BRImo'});
+    mockPending([
+      event(briText, DateTime(2026, 10, 20, 16, 57)),
+      event(
+        'Pembayaran berhasil Rp 15.000 ke Warung Kopi',
+        DateTime(2026, 10, 20, 17),
+        pkg: 'com.gojek.gopay',
+      ),
+    ]);
+
+    await service.drainPending();
+
+    expect(drafts.inserted.map((d) => d.source), ['GoPay']);
+  });
+
+  test('GoPay satu sakelar untuk dua paketnya', () async {
+    service = build(off: {'GoPay'});
+    const text = 'Pembayaran berhasil Rp 15.000 ke Warung Kopi';
+    mockPending([
+      event(text, DateTime(2026, 10, 20, 17), pkg: 'com.gojek.gopay'),
+      event(text, DateTime(2026, 10, 21, 17), pkg: 'com.gojek.app'),
+    ]);
+
+    await service.drainPending();
+
+    expect(drafts.inserted, isEmpty);
   });
 
   test('antrean kosong tidak menghasilkan draft', () async {
@@ -388,6 +426,30 @@ void main() {
       await service.drainPending();
 
       expect(transactions.saved, hasLength(1));
+    });
+  });
+}
+
+void settingsTests() {
+  group('AutoDetectSettings sumber mati', () {
+    setUp(() => SharedPreferences.setMockInitialValues({}));
+
+    test('semua sumber menyala secara bawaan', () async {
+      expect(await AutoDetectSettings().getOffSources(), isEmpty);
+    });
+
+    test('mematikan dan menyalakan satu sumber', () async {
+      final settings = AutoDetectSettings();
+      await settings.setSourceEnabled('GoPay', false);
+      await settings.setSourceEnabled('BRImo', false);
+      expect(await settings.getOffSources(), {'GoPay', 'BRImo'});
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('deteksiMati'), 'BRImo,GoPay');
+
+      await settings.setSourceEnabled('GoPay', true);
+      expect(await settings.getOffSources(), {'BRImo'});
+      await settings.setSourceEnabled('BRImo', true);
+      expect(prefs.containsKey('deteksiMati'), isFalse);
     });
   });
 }

@@ -186,6 +186,7 @@ class AutoDetectService {
 
     final parsed = _parser.parse(packageName, text);
     if (parsed == null) return;
+    if ((await _settings.getOffSources()).contains(parsed.source)) return;
 
     final detectedAt = DateTime.fromMillisecondsSinceEpoch(
       postTime,

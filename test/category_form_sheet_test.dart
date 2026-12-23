@@ -11,6 +11,9 @@ import 'package:get/get.dart';
 final _now = DateTime(2026, 9, 29, 12);
 
 class _FakeCategoryRepository implements CategoryRepository {
+  @override
+  Future<Map<int, int>> transactionCounts() async => const {};
+
   _FakeCategoryRepository([List<CategoryModel>? initial])
     : items = [...?initial];
 

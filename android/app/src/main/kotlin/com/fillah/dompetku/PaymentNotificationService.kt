@@ -63,6 +63,12 @@ class PaymentNotificationService : NotificationListenerService() {
             NotificationDiagnostics.outcome(context, "bukan transaksi")
             return
         }
+        // Sumber yang dimatikan pengguna di Deteksi: tidak dicatat, tidak
+        // diantrekan, dan tidak diberitahukan ke Flutter.
+        if (isSourceOff(context, payment.source)) {
+            NotificationDiagnostics.outcome(context, "dimatikan")
+            return
+        }
         // Jalur utama: tulis draf langsung ke database, tanpa menunggu app.
         // Cadangan: bila database tidak bisa dipakai, simpan teks ke antrean
         // supaya Dart mengambilnya saat app aktif.
@@ -81,6 +87,16 @@ class PaymentNotificationService : NotificationListenerService() {
     }
 
     companion object {
+        /// Daftar sumber yang dimatikan disimpan Flutter di
+        /// `FlutterSharedPreferences` dengan kunci `flutter.deteksiMati`
+        /// (nama sumber dipisah koma).
+        fun isSourceOff(context: Context, source: String): Boolean {
+            val raw = context
+                .getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+                .getString("flutter.deteksiMati", "") ?: ""
+            return raw.split(",").any { it.trim() == source }
+        }
+
         /// Apakah pengguna sudah memberi akses notifikasi ke layanan ini.
         fun isAccessEnabled(context: Context): Boolean =
             android.provider.Settings.Secure.getString(

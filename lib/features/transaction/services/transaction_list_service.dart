@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
 import '../../../core/constant/domain_enums.dart';
+import '../../../core/utils/date_range.dart';
 import '../../category/models/category_model.dart';
 import '../../dashboard/models/dashboard_view_models.dart';
 import '../models/transaction_model.dart';
@@ -14,6 +15,64 @@ enum TransactionSort {
   namaAZ,
   namaZA,
   kategoriAZ,
+}
+
+/// Saringan tambahan daftar transaksi. Antar jenis digabung dengan "dan",
+/// di dalam satu jenis dengan "atau". Jenis kosong berarti tidak menyaring.
+class TransactionFilter {
+  const TransactionFilter({
+    this.methods = const {},
+    this.providers = const {},
+    this.categoryIds = const {},
+    this.minAmount,
+    this.maxAmount,
+    this.range,
+  });
+
+  /// Metode dan penyedia adalah satu jenis ("Metode"): lolos bila metodenya
+  /// ada di [methods] atau penyedianya ada di [providers].
+  final Set<PaymentMethod> methods;
+  final Set<String> providers;
+  final Set<int> categoryIds;
+
+  /// Batas nominal, keduanya termasuk. Sama besar tetap menemukan nominal itu.
+  final int? minAmount;
+  final int? maxAmount;
+
+  /// Rentang tanggal, kedua ujung termasuk.
+  final DateRange? range;
+
+  static const none = TransactionFilter();
+
+  bool get isEmpty =>
+      methods.isEmpty &&
+      providers.isEmpty &&
+      categoryIds.isEmpty &&
+      minAmount == null &&
+      maxAmount == null &&
+      range == null;
+
+  bool matches(TransactionModel t) {
+    if (methods.isNotEmpty || providers.isNotEmpty) {
+      final provider = t.paymentProvider;
+      final ok =
+          (t.paymentMethod != null && methods.contains(t.paymentMethod)) ||
+          (provider != null && providers.contains(provider));
+      if (!ok) return false;
+    }
+    if (categoryIds.isNotEmpty && !categoryIds.contains(t.categoryId)) {
+      return false;
+    }
+    final min = minAmount;
+    if (min != null && t.amount < min) return false;
+    final max = maxAmount;
+    if (max != null && t.amount > max) return false;
+    final range = this.range;
+    if (range != null && !range.contains(t.transactionDate.toLocal())) {
+      return false;
+    }
+    return true;
+  }
 }
 
 class TransactionDayGroup {
@@ -51,6 +110,7 @@ class TransactionListService {
     TransactionTypeFilter filter = TransactionTypeFilter.all,
     String query = '',
     TransactionSort sort = TransactionSort.terbaru,
+    TransactionFilter advanced = TransactionFilter.none,
   }) {
     final byId = {
       for (final category in categories)
@@ -65,6 +125,7 @@ class TransactionListService {
         TransactionTypeFilter.income => item.type == TransactionType.income,
       };
       if (!typeOk) return false;
+      if (!advanced.matches(item)) return false;
       if (needle.isEmpty) return true;
       final haystack = [
         item.title,

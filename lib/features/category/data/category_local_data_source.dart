@@ -19,6 +19,16 @@ class CategoryLocalDataSource {
     return rows.map(CategoryModel.fromMap).toList();
   }
 
+  Future<Map<int, int>> transactionCounts() async {
+    final database = await _appDatabase.database;
+    final rows = await database.rawQuery(
+      'SELECT ${DatabaseColumns.categoryId} AS id, COUNT(*) AS c '
+      'FROM ${DatabaseTables.transactions} '
+      'GROUP BY ${DatabaseColumns.categoryId}',
+    );
+    return {for (final row in rows) row['id'] as int: row['c'] as int};
+  }
+
   Future<CategoryModel?> getById(int id) async {
     final database = await _appDatabase.database;
     final rows = await database.query(

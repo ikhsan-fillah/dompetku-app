@@ -8,4 +8,8 @@ abstract interface class CategoryRepository {
   Future<void> archive(int id);
   Future<void> delete(int id);
   Future<void> reorder(List<int> orderedIds);
+
+  /// Jumlah transaksi per id kategori. Kategori tanpa transaksi tidak ada di
+  /// hasil.
+  Future<Map<int, int>> transactionCounts();
 }
