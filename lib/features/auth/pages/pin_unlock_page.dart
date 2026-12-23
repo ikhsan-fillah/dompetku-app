@@ -4,8 +4,8 @@ import 'package:get/get.dart';
 import '../../../app/routes/app_routes.dart';
 import '../../../core/constant/app_constant.dart';
 import '../../../core/services/local_data_reset_service.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text.dart';
+import '../../../core/theme/skin.dart';
+import '../../../core/widgets/auth_scaffold.dart';
 import '../controllers/auth_controller.dart';
 import '../widgets/pin_pad.dart';
 import '../../../core/widgets/app_button.dart';
@@ -109,65 +109,66 @@ class _PinUnlockPageState extends State<PinUnlockPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.paper,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
+    return AuthFrame(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Masukkan PIN kamu'.tr,
+              textAlign: TextAlign.center,
+              style: Skin.of(context).display(context, size: 26),
+            ),
+            const SizedBox(height: 32),
+            if (_error != null) ...[
               Text(
-                'Masukkan PIN kamu'.tr,
+                _error!,
                 textAlign: TextAlign.center,
-                style: AppText.display(size: 26),
-              ),
-              const SizedBox(height: 32),
-              if (_error != null) ...[
-                Text(
-                  _error!,
-                  textAlign: TextAlign.center,
-                  style: AppText.body(
-                    size: 12.5,
-                    weight: FontWeight.w700,
-                    color: AppColors.spend,
-                  ),
-                ),
-                const SizedBox(height: 12),
-              ],
-              PinPad(
-                value: _value,
-                length: _length,
-                onDigit: _onDigit,
-                onDelete: _onDelete,
-              ),
-              const Spacer(),
-              TextButton(
-                onPressed: _forgotPin,
-                child: Text(
-                  'Lupa PIN?'.tr,
-                  style: AppText.body(size: 13, color: AppColors.mut),
+                style: Skin.of(context).body(
+                  context,
+                  size: 12.5,
+                  weight: FontWeight.w700,
+                  color: Skin.of(context).alert,
                 ),
               ),
-              FutureBuilder<bool>(
-                future: _auth.canUseBiometric(),
-                builder: (context, snapshot) {
-                  if (snapshot.data != true) return const SizedBox.shrink();
-                  return TextButton(
-                    onPressed: () => Get.offAllNamed(AppRoutes.biometricUnlock),
-                    child: Text(
-                      'Pakai biometrik'.tr,
-                      style: AppText.body(
-                        size: 13,
-                        weight: FontWeight.w700,
-                        color: AppColors.ink,
-                      ),
-                    ),
-                  );
-                },
-              ),
+              const SizedBox(height: 12),
             ],
-          ),
+            PinPad(
+              value: _value,
+              length: _length,
+              onDigit: _onDigit,
+              onDelete: _onDelete,
+            ),
+            const Spacer(),
+            TextButton(
+              onPressed: _forgotPin,
+              child: Text(
+                'Lupa PIN?'.tr,
+                style: Skin.of(
+                  context,
+                ).body(context, size: 13, color: Skin.of(context).mut),
+              ),
+            ),
+            FutureBuilder<bool>(
+              future: _auth.canUseBiometric(),
+              builder: (context, snapshot) {
+                if (snapshot.data != true) return const SizedBox.shrink();
+                return TextButton(
+                  onPressed: () => Get.offAllNamed(AppRoutes.biometricUnlock),
+                  child: Text(
+                    'Pakai biometrik'.tr,
+                    style: Skin.of(context).body(
+                      context,
+                      size: 13,
+                      weight: FontWeight.w700,
+                      color: Skin.of(context).ink,
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
         ),
       ),
     );

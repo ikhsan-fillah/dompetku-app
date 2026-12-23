@@ -3,8 +3,8 @@ import 'package:get/get.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/services/pin_service.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text.dart';
+import '../../../core/theme/skin.dart';
+import '../../../core/widgets/auth_scaffold.dart';
 import '../widgets/pin_pad.dart';
 
 /// Create PIN dua langkah: masukkan 6 digit, lalu konfirmasi.
@@ -71,49 +71,49 @@ class _PinCreatePageState extends State<PinCreatePage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.paper,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
+    return AuthFrame(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              _confirming ? 'Konfirmasi PIN kamu'.tr : 'Buat PIN'.tr,
+              textAlign: TextAlign.center,
+              style: Skin.of(context).display(context, size: 26),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Cadangan opsional saat biometrik tidak tersedia. Jika kamu lupa PIN, datamu tidak bisa dibuka. Kamu hanya bisa menghapusnya.'
+                  .tr,
+              textAlign: TextAlign.center,
+              style: Skin.of(
+                context,
+              ).body(context, size: 13, color: Skin.of(context).mut),
+            ),
+            const SizedBox(height: 32),
+            if (_error != null) ...[
               Text(
-                _confirming ? 'Konfirmasi PIN kamu'.tr : 'Buat PIN'.tr,
+                _error!,
                 textAlign: TextAlign.center,
-                style: AppText.display(size: 26),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Cadangan opsional saat biometrik tidak tersedia. Jika kamu lupa PIN, datamu tidak bisa dibuka. Kamu hanya bisa menghapusnya.'
-                    .tr,
-                textAlign: TextAlign.center,
-                style: AppText.body(size: 13, color: AppColors.mut),
-              ),
-              const SizedBox(height: 32),
-              if (_error != null) ...[
-                Text(
-                  _error!,
-                  textAlign: TextAlign.center,
-                  style: AppText.body(
-                    size: 12.5,
-                    weight: FontWeight.w700,
-                    color: AppColors.spend,
-                  ),
+                style: Skin.of(context).body(
+                  context,
+                  size: 12.5,
+                  weight: FontWeight.w700,
+                  color: Skin.of(context).alert,
                 ),
-                const SizedBox(height: 12),
-              ],
-              PinPad(
-                value: _value,
-                length: _length,
-                onDigit: _onDigit,
-                onDelete: _onDelete,
               ),
-              const Spacer(),
-              const Icon(LucideIcons.lock, size: 16, color: AppColors.mut),
+              const SizedBox(height: 12),
             ],
-          ),
+            PinPad(
+              value: _value,
+              length: _length,
+              onDigit: _onDigit,
+              onDelete: _onDelete,
+            ),
+            const Spacer(),
+            Icon(LucideIcons.lock, size: 16, color: Skin.of(context).mut),
+          ],
         ),
       ),
     );

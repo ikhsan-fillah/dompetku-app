@@ -2,17 +2,22 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../theme/app_colors.dart';
-import '../theme/app_text.dart';
+import '../theme/skin.dart';
 import 'app_button.dart';
 
 class AppLoadingView extends StatelessWidget {
   const AppLoadingView({super.key});
 
   @override
-  Widget build(BuildContext context) => const Center(
-    child: CircularProgressIndicator(color: AppColors.ink, strokeWidth: 2),
-  );
+  Widget build(BuildContext context) {
+    final skin = Skin.of(context);
+    return Center(
+      child: CircularProgressIndicator(
+        color: skin.isDune ? skin.accent : skin.ink,
+        strokeWidth: 2,
+      ),
+    );
+  }
 }
 
 class AppEmptyView extends StatefulWidget {
@@ -64,6 +69,8 @@ class _AppEmptyViewState extends State<AppEmptyView>
   Widget build(BuildContext context) {
     final title = widget.title;
     final action = widget.action;
+    final skin = Skin.of(context);
+    final stroke = skin.isDune ? skin.accent : skin.ink;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -76,6 +83,7 @@ class _AppEmptyViewState extends State<AppEmptyView>
               animation: _draw,
               builder: (context, child) => CustomPaint(
                 foregroundPainter: _DrawnOutlinePainter(
+                  color: stroke,
                   progress: Curves.easeInOut.transform(
                     (_draw.value / 0.75).clamp(0.0, 1.0),
                   ),
@@ -86,14 +94,14 @@ class _AppEmptyViewState extends State<AppEmptyView>
                 width: 64,
                 height: 64,
                 decoration: BoxDecoration(
-                  color: AppColors.paper2,
+                  color: skin.well,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: AnimatedBuilder(
                   animation: _draw,
                   builder: (context, _) => Opacity(
                     opacity: ((_draw.value - 0.5) / 0.5).clamp(0.0, 1.0),
-                    child: Icon(widget.icon, color: AppColors.ink, size: 28),
+                    child: Icon(widget.icon, color: stroke, size: 28),
                   ),
                 ),
               ),
@@ -103,14 +111,14 @@ class _AppEmptyViewState extends State<AppEmptyView>
               Text(
                 title,
                 textAlign: TextAlign.center,
-                style: AppText.body(size: 14, weight: FontWeight.w700),
+                style: skin.body(context, size: 14, weight: FontWeight.w700),
               ),
               const SizedBox(height: 4),
             ],
             Text(
               widget.message,
               textAlign: TextAlign.center,
-              style: AppText.body(size: 12.5, color: AppColors.ink2),
+              style: skin.body(context, size: 12.5, color: skin.ink2),
             ),
             if (action != null) ...[const SizedBox(height: 14), action],
           ],
@@ -122,9 +130,10 @@ class _AppEmptyViewState extends State<AppEmptyView>
 
 /// Menggambar garis tepi kotak ikon sebesar [progress] (0..1) panjangnya.
 class _DrawnOutlinePainter extends CustomPainter {
-  const _DrawnOutlinePainter({required this.progress});
+  const _DrawnOutlinePainter({required this.progress, required this.color});
 
   final double progress;
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -137,14 +146,15 @@ class _DrawnOutlinePainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5
       ..strokeCap = StrokeCap.round
-      ..color = AppColors.ink;
+      ..color = color;
     for (final metric in path.computeMetrics()) {
       canvas.drawPath(metric.extractPath(0, metric.length * progress), paint);
     }
   }
 
   @override
-  bool shouldRepaint(_DrawnOutlinePainter old) => old.progress != progress;
+  bool shouldRepaint(_DrawnOutlinePainter old) =>
+      old.progress != progress || old.color != color;
 }
 
 class AppErrorView extends StatelessWidget {

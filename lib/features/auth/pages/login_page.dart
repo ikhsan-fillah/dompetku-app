@@ -4,6 +4,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../app/routes/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/dune/dune_icons.dart';
+import '../../../core/theme/skin.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/auth_scaffold.dart';
@@ -42,6 +44,7 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) => AuthScaffold(
     icon: LucideIcons.wallet,
+    duneIcon: DuneIcons.dompet,
     kicker: 'MULAI'.tr,
     step: '01 / 02',
     title: 'Mulai kelola uangmu'.tr,
@@ -68,7 +71,12 @@ class _LoginPageState extends State<LoginPage> {
         ),
         const SizedBox(height: 20),
         if (error != null) ...[
-          Text(error!, style: AppText.body(size: 12, color: AppColors.spend)),
+          Text(
+            error!,
+            style: Skin.of(
+              context,
+            ).body(context, size: 12, color: Skin.of(context).alert),
+          ),
           const SizedBox(height: 12),
         ],
         AppButton(
@@ -151,10 +159,16 @@ class _SampleLedger extends StatelessWidget {
                   color: AppColors.paper.withValues(alpha: 0.7),
                 ),
               ),
-              const Spacer(),
-              Text(
-                'Rp 4.485.000',
-                style: AppText.display(size: 26, color: AppColors.paper),
+              const SizedBox(width: 8),
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    'Rp 4.485.000',
+                    style: AppText.display(size: 26, color: AppColors.paper),
+                  ),
+                ),
               ),
             ],
           ),
@@ -171,24 +185,31 @@ class _FeatureRow extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Container(
-        width: 28,
-        height: 28,
-        decoration: BoxDecoration(
-          color: AppColors.paper2,
-          borderRadius: BorderRadius.circular(6),
+  Widget build(BuildContext context) {
+    final skin = Skin.of(context);
+    return Row(
+      children: [
+        Container(
+          width: 28,
+          height: 28,
+          decoration: BoxDecoration(
+            color: skin.well,
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: Icon(
+            icon,
+            size: 16,
+            color: skin.isDune ? skin.accent : skin.ink,
+          ),
         ),
-        child: Icon(icon, size: 16, color: AppColors.ink),
-      ),
-      const SizedBox(width: 12),
-      Expanded(
-        child: Text(
-          text,
-          style: AppText.body(size: 12.5, color: AppColors.ink2),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            text,
+            style: skin.body(context, size: 12.5, color: skin.ink2),
+          ),
         ),
-      ),
-    ],
-  );
+      ],
+    );
+  }
 }

@@ -1,9 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../services/appearance_service.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_text.dart';
+import '../theme/dune/dune_assets.dart';
+import '../theme/dune/dune_icons.dart';
+import '../theme/dune/dune_theme.dart';
+import '../theme/dune/dune_tokens.dart';
+import '../theme/skin.dart';
+import 'dune/dune_page.dart';
+import 'dune/dune_surface.dart';
 
 class AuthScaffold extends StatelessWidget {
   const AuthScaffold({
@@ -18,9 +26,13 @@ class AuthScaffold extends StatelessWidget {
     this.dark = true,
     this.sheet = true,
     this.failed = false,
+    this.duneIcon,
   });
 
   final IconData icon;
+
+  /// Ikon piringan di tema Dune; bawaannya gembok Dune.
+  final IconData? duneIcon;
   final String title;
   final String description;
   final Widget child;
@@ -32,7 +44,127 @@ class AuthScaffold extends StatelessWidget {
   final bool failed;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => AppearanceBuilder(
+    builder: (context, appearance) => appearance.isDune
+        ? DuneScope(
+            isDay: appearance == Appearance.duneDay,
+            child: Builder(builder: _dune),
+          )
+        : _classic(context),
+  );
+
+  /// Dune: pemandangan bulan terbit di belakang, piringan ikon di tengah, dan
+  /// lembar kaca di bawah supaya tombol ada di jangkauan jempol.
+  Widget _dune(BuildContext context) {
+    final skin = Skin.of(context);
+    final tokens = DuneTokens.of(context);
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: tokens.isDay
+          ? SystemUiOverlayStyle.dark
+          : SystemUiOverlayStyle.light,
+      child: Scaffold(
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            const DuneBackdrop(art: DuneArt.moonrise),
+            SafeArea(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (kicker != null)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(22, 14, 22, 0),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(kicker!, style: skin.label(context)),
+                          if (step != null)
+                            Text(step!, style: skin.label(context)),
+                        ],
+                      ),
+                    ),
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, box) => SingleChildScrollView(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(minHeight: box.maxHeight),
+                          child: IntrinsicHeight(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Expanded(
+                                  child: Center(
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 16,
+                                      ),
+                                      child: AuthOrb(
+                                        icon: icon,
+                                        failed: failed,
+                                        duneIcon: duneIcon ?? DuneIcons.kunci,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    16,
+                                    0,
+                                    16,
+                                    16,
+                                  ),
+                                  child: DunePanel(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      20,
+                                      22,
+                                      20,
+                                      22,
+                                    ),
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        Text(
+                                          title,
+                                          style: DuneText.title(
+                                            context,
+                                            size: 24,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 10),
+                                        Text(
+                                          description,
+                                          style: skin.body(
+                                            context,
+                                            size: 12.5,
+                                            color: skin.ink2,
+                                            height: 1.5,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 20),
+                                        child,
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _classic(BuildContext context) {
     final heroWidget = hero ?? AuthOrb(icon: icon, dark: dark, failed: failed);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
@@ -51,7 +183,9 @@ class AuthScaffold extends StatelessWidget {
                         children: [
                           Expanded(
                             child: Center(
-                              child: Padding(
+                              // Bisa digulir bila hero lebih tinggi dari sisa
+                              // layar (layar pendek atau teks besar).
+                              child: SingleChildScrollView(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 22,
                                 ),
@@ -154,14 +288,42 @@ class AuthOrb extends StatelessWidget {
     required this.icon,
     this.dark = true,
     this.failed = false,
+    this.duneIcon,
   });
 
   final IconData icon;
   final bool dark;
   final bool failed;
 
+  /// Di tema Dune ikon Lucide diganti ikon Dune ini.
+  final IconData? duneIcon;
+
   @override
   Widget build(BuildContext context) {
+    final skin = Skin.of(context);
+    if (skin.isDune) {
+      final disc = failed ? skin.alert : skin.accent;
+      return Container(
+        width: 124,
+        height: 124,
+        decoration: BoxDecoration(
+          color: disc.withValues(alpha: 0.18),
+          shape: BoxShape.circle,
+        ),
+        alignment: Alignment.center,
+        child: Container(
+          width: 104,
+          height: 104,
+          decoration: BoxDecoration(color: disc, shape: BoxShape.circle),
+          alignment: Alignment.center,
+          child: Icon(
+            duneIcon ?? icon,
+            size: 48,
+            color: failed ? Colors.white : skin.onInk,
+          ),
+        ),
+      );
+    }
     final Color disc;
     final Color glyph;
     final Color ring;
@@ -192,4 +354,40 @@ class AuthOrb extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Kerangka halaman kunci (PIN dan buka kunci): pemandangan bulan terbit di
+/// Dune, kertas polos di tampilan klasik.
+class AuthFrame extends StatelessWidget {
+  const AuthFrame({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AppearanceBuilder(
+    builder: (context, appearance) => appearance.isDune
+        ? DuneScope(
+            isDay: appearance == Appearance.duneDay,
+            child: Builder(
+              builder: (context) => AnnotatedRegion<SystemUiOverlayStyle>(
+                value: appearance == Appearance.duneDay
+                    ? SystemUiOverlayStyle.dark
+                    : SystemUiOverlayStyle.light,
+                child: Scaffold(
+                  body: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      const DuneBackdrop(art: DuneArt.moonrise),
+                      SafeArea(child: child),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          )
+        : Scaffold(
+            backgroundColor: AppColors.paper,
+            body: SafeArea(child: child),
+          ),
+  );
 }

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text.dart';
+import '../../../core/theme/skin.dart';
 
 /// Indikator 6 titik dan keypad angka (1–9, 0, hapus). Tidak ada tombol 000.
 class PinPad extends StatelessWidget {
@@ -33,8 +32,8 @@ class PinPad extends StatelessWidget {
               margin: const EdgeInsets.symmetric(horizontal: 6),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: filled ? AppColors.ink : Colors.transparent,
-                border: Border.all(color: AppColors.ink, width: 1.4),
+                color: filled ? Skin.of(context).pick : Colors.transparent,
+                border: Border.all(color: Skin.of(context).pick, width: 1.4),
               ),
             );
           }),
@@ -47,41 +46,47 @@ class PinPad extends StatelessWidget {
         ])
           Row(
             children: [
-              for (final digit in row) _key(digit, () => onDigit(digit)),
+              for (final digit in row)
+                _key(context, digit, () => onDigit(digit)),
             ],
           ),
         Row(
           children: [
             const Expanded(child: SizedBox(height: 56)),
-            _key('0', () => onDigit('0')),
-            _iconKey(Icons.backspace_outlined, onDelete),
+            _key(context, '0', () => onDigit('0')),
+            _iconKey(context, Icons.backspace_outlined, onDelete),
           ],
         ),
       ],
     );
   }
 
-  Widget _key(String label, VoidCallback onTap) {
+  Widget _key(BuildContext context, String label, VoidCallback onTap) {
     return Expanded(
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: onTap,
         child: SizedBox(
           height: 56,
-          child: Center(child: Text(label, style: AppText.display(size: 24))),
+          child: Center(
+            child: Text(
+              label,
+              style: Skin.of(context).display(context, size: 24),
+            ),
+          ),
         ),
       ),
     );
   }
 
-  Widget _iconKey(IconData icon, VoidCallback onTap) {
+  Widget _iconKey(BuildContext context, IconData icon, VoidCallback onTap) {
     return Expanded(
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: onTap,
         child: SizedBox(
           height: 56,
-          child: Center(child: Icon(icon, color: AppColors.ink2)),
+          child: Center(child: Icon(icon, color: Skin.of(context).ink2)),
         ),
       ),
     );

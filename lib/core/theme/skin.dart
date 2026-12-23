@@ -53,6 +53,10 @@ class Skin {
   Color get onInk => _dune?.background ?? AppColors.paper;
 
   Color get accent => _dune?.accent ?? AppColors.accent;
+
+  /// Isian benda yang dipilih atau menyala (bulatan PIN, piringan tombol):
+  /// tinta di klasik, amber di Dune. Teks di atasnya memakai [onInk].
+  Color get pick => _dune?.accent ?? AppColors.ink;
   Color get accentSoft => _dune?.panelTop ?? AppColors.accentSoft;
 
   /// Pengeluaran biasa.
