@@ -63,13 +63,21 @@ formulir transaksi masih klasik saat Dune dipilih.
 | 17 | `autodetect/pages/auto_detect_page.dart` | `desertBlur` | Satu sakelar "Simpan otomatis", tanpa sakelar per aplikasi |
 | 18 | `auth/pages/biometric_unlock_page.dart`, `pin_unlock_page.dart` | `moonrise` | |
 
-## Ada di repo, belum digambar
+## Digambar 23 Desember 2026, belum dikerjakan
 
-Memakai komponen di atas, dikerjakan setelah halaman yang sudah ada desainnya:
-`login_page`, `pin_create_page`, `biometric_setup_page`, `category_detail_page`,
-`category_form_sheet`, `budget_form_page`, `budget_archive_page`, `goal_sheets`,
-`recurring_add_sheet`, `recaps_page`, `period_picker_sheet`,
-`sort_filter_sheet`, `app_date_picker`, dan keadaan memuat/kosong/galat.
+Dikerjakan setelah halaman di tabel di atas: `login_page`, `pin_create_page`,
+`biometric_setup_page`, `category_detail_page`, `category_form_sheet`,
+`budget_form_page`, `budget_archive_page`, `goal_sheets`, `recurring_add_sheet`,
+`recaps_page`, `period_picker_sheet`, `sort_filter_sheet`, `app_date_picker`,
+dan keadaan memuat, kosong, dan galat. Gambarnya ada di kanvas, halaman Dune
+Malam dan Dune Siang.
+
+Aturan antar tema: tata letak, gambar, ikon, gerak, dan rupa angka boleh berbeda
+total; data, isian form, dan tombol yang tersedia harus sama. Ikon garis pengganti
+emoji tujuan tabungan hanya rupa, datanya tetap emoji.
+
+Kontras kaca di desain sudah diperkuat (dasar lebih pekat, tepi lebih tegas).
+`DuneGlass` dan `DunePanel` masih memakai nilai lama dan perlu disamakan.
 
 ## Ditunda: hanya ada di gambar
 
