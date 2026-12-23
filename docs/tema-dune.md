@@ -1,13 +1,18 @@
 # Tema Dune: peta pengerjaan
 
 Dune adalah tema pilihan (Profil > Tema). Bawaannya tetap Tally klasik.
-**Source code menjadi acuan fitur.** Gambar desain hanya mengatur rupa; fitur
-yang ada di gambar tetapi tidak ada di repo ditunda (lihat bagian akhir).
+**Prototipe dan kanvas menjadi acuan (keputusan 23 Desember 2026).** Komponen
+yang ada di desain tetapi belum ada di app ditambahkan ke app; daftar, aturan
+hitung, dan urutan kerjanya ada di
+[`docs/rencana-widget-dune.md`](rencana-widget-dune.md). Fitur app yang tidak
+tergambar di desain tetap dipertahankan.
 
 ## Aturan
 
 1. Halaman Dune adalah berkas tampilan terpisah dan memakai controller yang sama
-   dengan halaman klasik. Tidak ada logika atau query baru.
+   dengan halaman klasik. Hitungan dan query baru ditulis di service atau
+   repository bersama, tidak pernah di berkas tampilan, supaya halaman klasik
+   mendapat data, isian, dan tombol yang sama.
 2. `AppearanceBuilder` memilih tampilan. Halaman Dune dibungkus `DuneScope`.
    Tema global tetap `AppTheme.light`.
 3. Lembar lama yang belum punya versi Dune dibuka dengan
@@ -79,9 +84,5 @@ emoji tujuan tabungan hanya rupa, datanya tetap emoji.
 Kontras kaca di desain sudah diperkuat (dasar lebih pekat, tepi lebih tegas).
 `DuneGlass` dan `DunePanel` masih memakai nilai lama dan perlu disamakan.
 
-## Ditunda: hanya ada di gambar
-
-Medali, halaman Kalender, kartu Rekap "30 hari tanpa putus", riwayat setoran
-tabungan, cadangan ke Google Drive, sakelar per aplikasi di Deteksi, menu FAB
-Berulang dan Transfer, daftar barang di Periksa struk, dan halaman penuh Tanda
-cacing.
+Catatan "tanpa" pada tabel di atas menggambarkan keadaan sekarang. Yang sudah
+masuk `rencana-widget-dune.md` ikut dikerjakan bersama halamannya.
