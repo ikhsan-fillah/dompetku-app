@@ -1,0 +1,194 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../../../core/constant/domain_enums.dart';
+import '../../../core/constant/payment_provider.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_text.dart';
+import '../../../core/theme/dune/dune_tokens.dart';
+
+/// Lingkaran logo aplikasi atau bank. Tanpa berkas logo, tampil huruf awal di
+/// atas cakram.
+class ProviderLogo extends StatelessWidget {
+  const ProviderLogo({
+    super.key,
+    required this.name,
+    this.asset,
+    this.size = 44,
+    this.selected = false,
+  });
+
+  final String name;
+  final String? asset;
+  final double size;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final dune = DuneTokens.maybeOf(context);
+    final ring = selected
+        ? (dune?.accent ?? AppColors.ink)
+        : (dune?.controlRim ?? AppColors.line);
+    final initial = name.trim().isEmpty ? '?' : name.trim()[0].toUpperCase();
+    final fallback = Center(
+      child: Text(
+        initial,
+        style: AppText.display(size: size * 0.42, color: AppColors.ink),
+      ),
+    );
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Colors.white,
+        border: Border.all(color: ring, width: selected ? 3 : 1),
+      ),
+      child: ClipOval(
+        child: asset == null
+            ? fallback
+            : Image.asset(
+                asset!,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => fallback,
+              ),
+      ),
+    );
+  }
+}
+
+/// Pilihan aplikasi atau bank untuk metode e-wallet dan transfer: lingkaran
+/// logo, ketuk lagi untuk melepas, dan "Lainnya" untuk nama ketikan sendiri.
+class PaymentProviderPicker extends StatelessWidget {
+  const PaymentProviderPicker({
+    super.key,
+    required this.method,
+    required this.selected,
+    required this.onSelect,
+  });
+
+  final PaymentMethod method;
+
+  /// Kunci penyedia atau nama ketikan sendiri; `null` bila belum dipilih.
+  final String? selected;
+
+  /// Dipanggil dengan kunci/nama baru, atau `null` untuk melepas pilihan.
+  final ValueChanged<String?> onSelect;
+
+  Future<void> _askCustom(BuildContext context) async {
+    final field = TextEditingController(
+      text: PaymentProvider.byKey(selected) == null ? selected : '',
+    );
+    final value = await showDialog<String>(
+      context: Navigator.of(context, rootNavigator: true).context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(
+          method == PaymentMethod.eWallet ? 'Nama e-wallet'.tr : 'Nama bank'.tr,
+        ),
+        content: TextField(
+          key: const Key('provider-custom-field'),
+          controller: field,
+          autofocus: true,
+          maxLength: 24,
+          textCapitalization: TextCapitalization.words,
+          decoration: InputDecoration(hintText: 'Contoh: Bank Kampus'.tr),
+          onSubmitted: (v) => Navigator.of(dialogContext).pop(v),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text('Batal'.tr),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(field.text),
+            child: Text('Simpan'.tr),
+          ),
+        ],
+      ),
+    );
+    field.dispose();
+    final trimmed = value?.trim();
+    if (trimmed != null && trimmed.isNotEmpty) onSelect(trimmed);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = PaymentProvider.shown(method);
+    final custom = selected != null && PaymentProvider.byKey(selected) == null
+        ? selected
+        : null;
+    Widget item({
+      required String label,
+      required Widget logo,
+      required bool isSelected,
+      required VoidCallback onTap,
+    }) => Semantics(
+      button: true,
+      selected: isSelected,
+      label: label,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: SizedBox(
+          width: 64,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              logo,
+              const SizedBox(height: 4),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppText.body(
+                  size: 11,
+                  weight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        for (final provider in shown)
+          item(
+            label: provider.name,
+            isSelected: selected == provider.key,
+            logo: ProviderLogo(
+              name: provider.name,
+              asset: provider.logoAsset,
+              selected: selected == provider.key,
+            ),
+            onTap: () =>
+                onSelect(selected == provider.key ? null : provider.key),
+          ),
+        if (custom != null)
+          item(
+            label: custom,
+            isSelected: true,
+            logo: ProviderLogo(name: custom, selected: true),
+            onTap: () => onSelect(null),
+          ),
+        item(
+          label: 'Lainnya'.tr,
+          isSelected: false,
+          logo: Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: AppColors.line),
+            ),
+            child: const Icon(LucideIcons.plus, size: 18),
+          ),
+          onTap: () => _askCustom(context),
+        ),
+      ],
+    );
+  }
+}

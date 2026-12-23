@@ -55,6 +55,21 @@ class PaymentProvider {
     };
   }
 
+  /// Berkas logo pribadi (tidak ikut repo publik). Penyedia tanpa logo, atau
+  /// bila berkasnya tidak ada, memakai huruf awal.
+  String? get logoAsset => switch (key) {
+    'jago' => 'assets/dune/pribadi/logo-bank-jago.webp',
+    'gopay' ||
+    'shopeepay' ||
+    'dana' ||
+    'ovo' ||
+    'bca' ||
+    'bri' ||
+    'bni' ||
+    'mandiri' => 'assets/dune/pribadi/logo-$key.webp',
+    _ => null,
+  };
+
   static PaymentProvider? byKey(String? key) {
     if (key == null) return null;
     for (final provider in all) {

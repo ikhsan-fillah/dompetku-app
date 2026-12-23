@@ -26,6 +26,7 @@ import '../controllers/transaction_controller.dart';
 import '../../budget/controllers/budget_controller.dart';
 import '../../../core/widgets/lift_segmented.dart';
 import '../../category/widgets/category_picker.dart';
+import 'payment_provider_picker.dart';
 
 /// Membuka sheet tambah/edit transaksi. Mengembalikan true bila tersimpan.
 enum FinancialInputMode { expense, income, budget }
@@ -119,6 +120,15 @@ Future<bool> showTransactionSheet(
   }
   return saved == true;
 }
+
+/// Metode yang bisa dipilih di form. Kartu debit, kartu kredit, dan lainnya
+/// tidak ditawarkan lagi, tetapi catatan lama yang memakainya tetap utuh.
+const _formMethods = [
+  PaymentMethod.cash,
+  PaymentMethod.eWallet,
+  PaymentMethod.qris,
+  PaymentMethod.bankTransfer,
+];
 
 String _paymentLabel(PaymentMethod method) => switch (method) {
   PaymentMethod.cash => 'Tunai'.tr,
@@ -382,6 +392,28 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
     if (ok && mounted) Navigator.of(context).pop(true);
   }
 
+  Future<void> _saveBranch(_SaveBranch branch) async {
+    final ok = branch == _SaveBranch.another
+        ? await _controller.saveAndAddAnother()
+        : await _controller.saveAsDraft();
+    if (!ok || !mounted) return;
+    if (branch == _SaveBranch.draft) {
+      Navigator.of(context).pop(false);
+      AppToast.show(title: 'Disimpan sebagai draf'.tr, kind: ToastKind.success);
+      return;
+    }
+    setState(() {
+      _amountField.clear();
+      _titleField.clear();
+      _noteField.clear();
+    });
+    AppToast.show(
+      context: context,
+      title: 'Tersimpan. Lanjut catat'.tr,
+      kind: ToastKind.success,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = _controller;
@@ -537,6 +569,52 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
                 },
               ),
             ),
+            if (!_isBudget) ...[
+              _Label('Metode pembayaran'.tr),
+              Obx(() {
+                final current = c.paymentMethod.value;
+                // Metode lama (kartu, lainnya) tetap tampil bila catatannya
+                // memakainya, supaya tidak berubah diam-diam saat diedit.
+                final methods = [
+                  ..._formMethods,
+                  if (current != null && !_formMethods.contains(current))
+                    current,
+                ];
+                return SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  clipBehavior: Clip.none,
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
+                    children: [
+                      for (final method in methods)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: AppChip(
+                            label: _paymentLabel(method),
+                            selected: current == method,
+                            onTap: () => c.choosePayment(method),
+                          ),
+                        ),
+                    ],
+                  ),
+                );
+              }),
+              Obx(() {
+                final method = c.paymentMethod.value;
+                if (method != PaymentMethod.eWallet &&
+                    method != PaymentMethod.bankTransfer) {
+                  return const SizedBox.shrink();
+                }
+                return Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: PaymentProviderPicker(
+                    method: method!,
+                    selected: c.paymentProvider.value,
+                    onSelect: (key) => c.choosePayment(method, key),
+                  ),
+                );
+              }),
+            ],
             const SizedBox(height: 4),
             Theme(
               data: Theme.of(
@@ -553,36 +631,10 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
                 subtitle: Text(
                   _isBudget
                       ? 'Nama dan catatan anggaran'.tr
-                      : 'Metode pembayaran, nama, catatan'.tr,
+                      : 'Nama dan catatan'.tr,
                   style: AppText.body(size: 10.5, color: AppColors.mut),
                 ),
                 children: [
-                  if (!_isBudget) ...[
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: _Label('Metode pembayaran'.tr),
-                    ),
-                    Obx(
-                      () => SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        clipBehavior: Clip.none,
-                        padding: const EdgeInsets.symmetric(vertical: 4),
-                        child: Row(
-                          children: [
-                            for (final method in PaymentMethod.values)
-                              Padding(
-                                padding: const EdgeInsets.only(right: 8),
-                                child: AppChip(
-                                  label: _paymentLabel(method),
-                                  selected: c.paymentMethod.value == method,
-                                  onTap: () => c.paymentMethod.value = method,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
                   const SizedBox(height: 12),
                   AppTextField(
                     controller: _titleField,
@@ -626,25 +678,60 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
               );
             }),
             const SizedBox(height: 8),
-            Obx(
-              () => AppButton(
-                label: _isBudget
-                    ? (_isEditing
-                          ? 'Simpan perubahan'.tr
-                          : 'Simpan anggaran'.tr)
-                    : (_isEditing
-                          ? 'Simpan perubahan'.tr
-                          : 'Simpan transaksi'.tr),
-                icon: LucideIcons.check,
-                loading: _isBudget
-                    ? _budgetController?.saving.value ?? false
-                    : c.saving.value,
-                onPressed: _isBudget
-                    ? _save
-                    : c.scanning.value
-                    ? null
-                    : _save,
-              ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Obx(
+                    () => AppButton(
+                      label: _isBudget
+                          ? (_isEditing
+                                ? 'Simpan perubahan'.tr
+                                : 'Simpan anggaran'.tr)
+                          : (_isEditing
+                                ? 'Simpan perubahan'.tr
+                                : 'Simpan transaksi'.tr),
+                      icon: LucideIcons.check,
+                      loading: _isBudget
+                          ? _budgetController?.saving.value ?? false
+                          : c.saving.value,
+                      onPressed: _isBudget
+                          ? _save
+                          : c.scanning.value
+                          ? null
+                          : _save,
+                    ),
+                  ),
+                ),
+                if (!_isEditing && !_isBudget) ...[
+                  const SizedBox(width: 8),
+                  PopupMenuButton<_SaveBranch>(
+                    key: const Key('save-branch'),
+                    tooltip: 'Pilihan simpan lain'.tr,
+                    position: PopupMenuPosition.over,
+                    onSelected: _saveBranch,
+                    itemBuilder: (_) => [
+                      PopupMenuItem(
+                        value: _SaveBranch.another,
+                        child: Text('Simpan dan tambah lagi'.tr),
+                      ),
+                      PopupMenuItem(
+                        value: _SaveBranch.draft,
+                        child: Text('Simpan sebagai draf'.tr),
+                      ),
+                    ],
+                    child: Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(AppRadius.button),
+                        border: Border.all(color: AppColors.line),
+                      ),
+                      child: const Icon(LucideIcons.chevronUp, size: 18),
+                    ),
+                  ),
+                ],
+              ],
             ),
             if (widget.editingTransaction != null) ...[
               const SizedBox(height: 10),
@@ -670,6 +757,8 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
     );
   }
 }
+
+enum _SaveBranch { another, draft }
 
 class _Label extends StatelessWidget {
   const _Label(this.text);
@@ -846,12 +935,15 @@ class _DateRow extends StatelessWidget {
                     color: AppColors.ink,
                   ),
                   const SizedBox(width: 6),
-                  Text(
-                    dateLabel,
-                    style: AppText.body(
-                      size: 11.5,
-                      weight: FontWeight.w600,
-                      color: AppColors.ink,
+                  Flexible(
+                    child: Text(
+                      dateLabel,
+                      textAlign: TextAlign.center,
+                      style: AppText.body(
+                        size: 11.5,
+                        weight: FontWeight.w600,
+                        color: AppColors.ink,
+                      ),
                     ),
                   ),
                 ],

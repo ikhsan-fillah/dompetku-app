@@ -199,4 +199,114 @@ void main() {
     expect(find.text('Gaji'), findsOneWidget);
     expect(find.text('Makanan'), findsNothing);
   });
+
+  testWidgets('e-wallet menampilkan pilihan logo dan menyimpan penyedianya', (
+    tester,
+  ) async {
+    final repository = await _openSheet(tester);
+    expect(find.text('GoPay'), findsNothing);
+
+    final ewallet = find.text('E-wallet');
+    await _reveal(tester, ewallet);
+    await tester.tap(ewallet);
+    await tester.pumpAndSettle();
+    expect(find.text('GoPay'), findsOneWidget);
+    expect(find.text('Lainnya'), findsOneWidget);
+
+    await tester.tap(find.text('GoPay'));
+    await tester.pumpAndSettle();
+
+    final amount = find.byType(TextField).first;
+    await _reveal(tester, amount);
+    await tester.enterText(amount, '12000');
+    await tester.pump();
+    final save = find.text('Simpan transaksi');
+    await _reveal(tester, save);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+
+    expect(repository.inserted.single.paymentMethod, PaymentMethod.eWallet);
+    expect(repository.inserted.single.paymentProvider, 'gopay');
+  });
+
+  testWidgets('pindah ke Tunai melepas penyedia yang dipilih', (tester) async {
+    await _openSheet(tester);
+    final c = Get.find<TransactionFormController>();
+    await _reveal(tester, find.text('E-wallet'));
+    await tester.tap(find.text('E-wallet'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('DANA'));
+    await tester.pumpAndSettle();
+    expect(c.paymentProvider.value, 'dana');
+
+    await tester.tap(find.text('Tunai'));
+    await tester.pumpAndSettle();
+    expect(c.paymentProvider.value, isNull);
+    expect(find.text('DANA'), findsNothing);
+  });
+
+  testWidgets('simpan dan tambah lagi mengosongkan nominal dan sheet tetap', (
+    tester,
+  ) async {
+    final repository = await _openSheet(tester);
+    final amount = find.byType(TextField).first;
+    await _reveal(tester, amount);
+    await tester.enterText(amount, '7000');
+    await tester.pump();
+
+    final branch = find.byKey(const Key('save-branch'));
+    await _reveal(tester, branch);
+    await tester.tap(branch);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Simpan dan tambah lagi'));
+    await tester.pumpAndSettle();
+
+    expect(repository.inserted.single.amount, 7000);
+    expect(find.text('Catat Keuangan'), findsOneWidget);
+    expect(find.text('7.000'), findsNothing);
+    expect(find.text('0'), findsOneWidget);
+  });
+
+  testWidgets('teks 130% tidak overflow dengan pilihan penyedia terbuka', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(360, 780));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    Get.put(
+      TransactionFormController(
+        _Transactions(),
+        _Categories(),
+        ocr: ReceiptOcrService(_NoopReceiptTextRecognizer()),
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: const TextScaler.linear(1.3)),
+          child: child!,
+        ),
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: ElevatedButton(
+                onPressed: () => showTransactionSheet(context),
+                child: const Text('Buka'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Buka'));
+    await tester.pumpAndSettle();
+    await _reveal(tester, find.text('Transfer'));
+    await tester.tap(find.text('Transfer'));
+    await tester.pumpAndSettle();
+    expect(find.text('BCA'), findsOneWidget);
+    final ex = tester.takeException();
+    expect(ex, isNull);
+  });
 }
