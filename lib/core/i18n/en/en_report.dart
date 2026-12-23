@@ -1,4 +1,9 @@
 const Map<String, String> enReport = {
+  'Batang': 'Bars',
+  'Garis': 'Line',
+  'Ketuk titik': 'Tap a point',
+  'Tidak diisi': 'Not set',
+  '@count transaksi · @percent%': '@count transactions · @percent%',
   'Laporan': 'Report',
   'Bulan sebelumnya': 'Previous month',
   'Bulan berikutnya': 'Next month',

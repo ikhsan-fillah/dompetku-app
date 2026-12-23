@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/skin.dart';
+import 'skin_card.dart';
 import '../theme/app_spacing.dart';
 
 /// Kerangka berkilau pengganti indikator putar saat data dimuat. Satu
@@ -79,12 +81,13 @@ class SkeletonBox extends StatelessWidget {
     final animation = context
         .dependOnInheritedWidgetOfExactType<_ShimmerScope>()
         ?.animation;
-    final base = onDark
-        ? AppColors.paper.withValues(alpha: 0.16)
-        : AppColors.paper2;
+    final skin = Skin.of(context);
+    final base = onDark ? AppColors.paper.withValues(alpha: 0.16) : skin.track;
     final shine = onDark
         ? AppColors.paper.withValues(alpha: 0.28)
-        : const Color(0xFFF6F1E6);
+        : (skin.isDune
+              ? skin.ink.withValues(alpha: 0.2)
+              : const Color(0xFFF6F1E6));
     Widget box(double t) => Container(
       width: width,
       height: height,
@@ -211,15 +214,7 @@ class _SkeletonCard extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(AppSpacing.card),
-    decoration: BoxDecoration(
-      color: AppColors.card,
-      borderRadius: BorderRadius.circular(AppRadius.card),
-      border: Border.all(color: AppColors.line),
-    ),
-    child: child,
-  );
+  Widget build(BuildContext context) => SkinCard(child: child);
 }
 
 class _SkeletonRows extends StatelessWidget {

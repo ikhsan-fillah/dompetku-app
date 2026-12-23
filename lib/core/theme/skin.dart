@@ -26,6 +26,23 @@ class Skin {
   Color get mut => _dune?.textMuted ?? AppColors.mut;
   Color get line => _dune?.controlRim ?? AppColors.line;
 
+  /// Garis tipis di dalam kartu (pemisah, tepi petak kecil).
+  /// Alur kosong tempat isian (jalur cincin, trek batang).
+  Color get track => _dune?.panelRim ?? AppColors.paper2;
+
+  Color get line2 => _dune?.panelRim ?? AppColors.line2;
+
+  /// Pita samar untuk pembeda (mis. pekan selang-seling di grafik).
+  Color get band => _dune == null
+      ? AppColors.paper
+      : (_dune.isDay ? const Color(0x0A000000) : const Color(0x0DFFFFFF));
+
+  /// Latar lembut bagi hijau/merah (lencana, banner perubahan).
+  Color get earnSoft =>
+      _dune == null ? AppColors.earnSoft : earn.withValues(alpha: 0.16);
+  Color get spendSoft =>
+      _dune == null ? AppColors.spendSoft : spend.withValues(alpha: 0.16);
+
   /// Latar kartu atau kolom kecil.
   Color get card => _dune?.panelTop ?? AppColors.card;
 
@@ -74,9 +91,21 @@ class Skin {
   }
 
   /// Judul dan angka besar.
-  TextStyle display(BuildContext context, {double size = 19, Color? color}) =>
-      _dune == null
-      ? AppText.display(size: size, color: color ?? AppColors.ink)
+  TextStyle display(
+    BuildContext context, {
+    double size = 19,
+    Color? color,
+    FontWeight? weight,
+    double? height,
+    double? letterSpacing,
+  }) => _dune == null
+      ? AppText.display(
+          size: size,
+          color: color ?? AppColors.ink,
+          weight: weight ?? FontWeight.w500,
+          height: height,
+          letterSpacing: letterSpacing,
+        )
       : DuneText.amount(context, size: size, color: color);
 
   /// Angka dan nominal kecil.
@@ -85,11 +114,13 @@ class Skin {
     double size = 12.5,
     FontWeight? weight,
     Color? color,
+    double? letterSpacing,
   }) => _dune == null
       ? AppText.mono(
           size: size,
           weight: weight ?? FontWeight.w500,
           color: color ?? AppColors.ink,
+          letterSpacing: letterSpacing ?? -0.02 * 12.5,
         )
       : DuneText.amount(
           context,

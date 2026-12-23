@@ -9,6 +9,7 @@ import '../../dashboard/services/financial_calculation_service.dart';
 import '../../transaction/repositories/transaction_repository.dart';
 import '../../trend/models/monthly_trend.dart';
 import '../../trend/services/monthly_trend_service.dart';
+import '../services/payment_breakdown_service.dart';
 
 class ReportData {
   const ReportData({
@@ -24,6 +25,7 @@ class ReportData {
     this.previousIncome = 0,
     this.spendingTrend,
     this.incomeTrend,
+    this.paymentGroups = const [],
     this.isEmpty = false,
   });
 
@@ -46,6 +48,9 @@ class ReportData {
 
   /// Pemasukan per hari pada bulan laporan, untuk kartu Tren pemasukan.
   final MonthlyTrend? incomeTrend;
+
+  /// Pengeluaran bulan laporan per metode pembayaran, terbesar dulu.
+  final List<PaymentGroup> paymentGroups;
 
   /// Tidak ada transaksi sama sekali pada periode. Laporan tetap tampil
   /// dengan isi kosong, bukan pesan saja.
@@ -179,6 +184,13 @@ class ReportController extends GetxController {
             transactions,
             reportMonth,
             type: TransactionType.income,
+          ),
+          paymentGroups: PaymentBreakdownService.build(
+            transactions.where(
+              (t) =>
+                  t.type == TransactionType.expense &&
+                  selectedRange.contains(t.transactionDate),
+            ),
           ),
           isEmpty: isEmpty,
           dailyAverage: _calculations.dailyAverage(transactions, selectedRange),
