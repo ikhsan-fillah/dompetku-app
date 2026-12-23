@@ -46,6 +46,10 @@ Future<bool> showTransactionSheet(
 
   /// Langsung membuka pemindaian struk begitu lembar terbuka.
   ReceiptImageSource? autoScan,
+
+  /// Metode yang sudah terpilih saat lembar terbuka (mis. Transfer dari menu
+  /// tombol tambah). Hanya untuk catatan baru.
+  PaymentMethod? paymentMethod,
 }) async {
   final requestedMode = initialMode ?? _lastInputMode;
   final controller = Get.find<TransactionFormController>();
@@ -68,6 +72,7 @@ Future<bool> showTransactionSheet(
             : TransactionType.expense,
         prefill: prefill,
       );
+      if (paymentMethod != null) controller.choosePayment(paymentMethod);
     }
   }
   if (!context.mounted) return false;

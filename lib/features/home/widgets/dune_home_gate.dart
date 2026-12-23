@@ -11,6 +11,7 @@ import '../../../core/widgets/dune/dune_mark.dart';
 import '../../../core/widgets/dune/dune_motion.dart';
 import '../../../core/widgets/dune/dune_surface.dart';
 import '../../../core/widgets/motion.dart';
+import '../../../core/widgets/privacy_amount.dart';
 import '../../dashboard/models/dashboard_summary_model.dart';
 
 /// Gerbang Beranda: mulut cacing pasir di balik kartu saldo dari kaca.
@@ -119,27 +120,40 @@ class _Balance extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Saldo periode ini'.tr,
-          style: DuneText.body(
-            context,
-            size: 13,
-            weight: FontWeight.w600,
-            color: tokens.textSoft,
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Saldo periode ini'.tr,
+                style: DuneText.body(
+                  context,
+                  size: 13,
+                  weight: FontWeight.w600,
+                  color: tokens.textSoft,
+                ),
+              ),
+            ),
+            BalanceEyeButton(color: tokens.textSoft),
+          ],
         ),
-        const SizedBox(height: 4),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: AnimatedAmount(
-            value: data.balance,
-            format: formatIdr,
-            style: DuneText.amount(
+        PrivacyBuilder(
+          builder: (context, hidden) {
+            final style = DuneText.amount(
               context,
               size: 41,
-            ).copyWith(fontWeight: FontWeight.w700),
-          ),
+            ).copyWith(fontWeight: FontWeight.w700);
+            return FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: hidden
+                  ? HiddenAmountText(style: style)
+                  : AnimatedAmount(
+                      value: data.balance,
+                      format: formatIdr,
+                      style: style,
+                    ),
+            );
+          },
         ),
         const SizedBox(height: 4),
         Text(
@@ -220,15 +234,26 @@ class _Flow extends StatelessWidget {
               FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
-                child: AnimatedAmount(
-                  value: amount,
-                  format: formatIdr,
-                  style: DuneText.amount(context, size: 14, color: color)
-                      .copyWith(
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0,
-                        height: 1.3,
-                      ),
+                child: PrivacyBuilder(
+                  builder: (context, hidden) {
+                    final style =
+                        DuneText.amount(
+                          context,
+                          size: 14,
+                          color: color,
+                        ).copyWith(
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0,
+                          height: 1.3,
+                        );
+                    return hidden
+                        ? HiddenAmountText(style: style)
+                        : AnimatedAmount(
+                            value: amount,
+                            format: formatIdr,
+                            style: style,
+                          );
+                  },
                 ),
               ),
             ],

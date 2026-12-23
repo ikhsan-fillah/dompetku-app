@@ -13,6 +13,7 @@ import 'core/i18n/app_language.dart';
 import 'core/i18n/app_translations.dart';
 import 'core/services/app_version.dart';
 import 'core/services/appearance_service.dart';
+import 'core/services/balance_privacy_service.dart';
 import 'core/services/data_refresh_service.dart';
 import 'core/services/shared_prefs_service.dart';
 import 'core/theme/app_theme.dart';
@@ -38,6 +39,9 @@ Future<void> main() async {
   await appearance.load();
   Get.put(appearance, permanent: true);
   Get.put(ProfileCoverService(SharedPrefsService()), permanent: true);
+  final privacy = BalancePrivacyService(SharedPrefsService());
+  await privacy.load();
+  Get.put(privacy, permanent: true);
   runApp(MyApp(language: language));
 }
 

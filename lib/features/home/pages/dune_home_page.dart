@@ -25,6 +25,7 @@ import '../../profile/controllers/profile_controller.dart';
 import '../../recap/widgets/recap_home_line.dart';
 import '../../shell/controllers/main_shell_controller.dart';
 import '../widgets/dune_home_gate.dart';
+import '../widgets/over_limit_banner.dart';
 import '../widgets/period_picker_sheet.dart';
 
 /// Beranda tema Dune. Data dan urutannya sama dengan HomePage klasik.
@@ -112,6 +113,7 @@ class DuneHomePage extends StatelessWidget {
                   const SizedBox(height: 18),
                   const _Shortcuts(),
                   const SizedBox(height: 18),
+                  const OverLimitBanner(),
                   const RecapHomeLine(),
                   if (emptyPeriod && state.data != null)
                     Padding(

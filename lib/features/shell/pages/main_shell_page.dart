@@ -3,6 +3,8 @@ import 'package:get/get.dart';
 
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../app/routes/app_routes.dart';
+import '../../../core/constant/domain_enums.dart';
 import '../../../core/services/appearance_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/dune/dune_theme.dart';
@@ -52,6 +54,20 @@ class MainShellPage extends GetView<MainShellController> {
         label: 'Input Manual'.tr,
         icon: LucideIcons.pencil,
         onSelected: () => showTransactionSheet(context),
+      ),
+      FabMenuItem(
+        label: 'Transfer'.tr,
+        icon: LucideIcons.arrowLeftRight,
+        onSelected: () => showTransactionSheet(
+          context,
+          paymentMethod: PaymentMethod.bankTransfer,
+        ),
+      ),
+      FabMenuItem(
+        label: 'Berulang'.tr,
+        icon: LucideIcons.repeat,
+        onSelected: () =>
+            Get.toNamed(AppRoutes.recurring, arguments: {'openAdd': true}),
       ),
     ];
     return AppearanceBuilder(

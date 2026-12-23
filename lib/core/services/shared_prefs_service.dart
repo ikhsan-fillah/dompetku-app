@@ -8,6 +8,7 @@ class SharedPrefsService {
   static const _kThemeMode = 'themeMode';
   static const _kAppearance = 'tampilan';
   static const _kLastPayment = 'metodeTerakhir';
+  static const _kHideBalance = 'sembunyikanSaldo';
   static const _kProfileCovers = 'sampulProfil';
   static const _kDisplayName = 'displayName';
   static const _kAutoLockSeconds = 'autoLockSeconds';
@@ -94,6 +95,16 @@ class SharedPrefsService {
   Future<void> setLastPayment(String value) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_kLastPayment, value);
+  }
+
+  Future<bool> getHideBalance() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_kHideBalance) ?? false;
+  }
+
+  Future<void> setHideBalance(bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_kHideBalance, value);
   }
 
   Future<void> setAppearance(String value) async {

@@ -10,6 +10,7 @@ import '../../../core/theme/app_text.dart';
 import '../../../core/utils/formatter.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_state_view.dart';
+import '../../../core/widgets/privacy_amount.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../dashboard/controllers/dashboard_controller.dart';
 import '../../recap/widgets/recap_home_line.dart';
@@ -20,6 +21,7 @@ import '../../shell/controllers/main_shell_controller.dart';
 import '../widgets/category_cards_grid.dart';
 import '../widgets/home_app_bar.dart';
 import '../widgets/insight_banner.dart';
+import '../widgets/over_limit_banner.dart';
 import '../widgets/recent_transactions_card.dart';
 import '../../../core/widgets/app_skeleton.dart';
 import '../../../core/widgets/motion.dart';
@@ -137,6 +139,7 @@ class HomePage extends StatelessWidget {
                 if (data != null) FadeSlideIn(child: _BalanceCard(data: data)),
                 if (data != null)
                   const FadeSlideIn(index: 1, child: HomeShortcuts()),
+                const OverLimitBanner(),
                 const DraftsBanner(),
                 const RecapHomeLine(),
                 if (!controller.hasTransactionsInPeriod.value &&
@@ -208,29 +211,42 @@ class _BalanceCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Saldo periode ini'.tr.toUpperCase(),
-            style: AppText.body(
-              size: 11.5,
-              weight: FontWeight.w700,
-              color: AppColors.paper.withValues(alpha: 0.7),
-              letterSpacing: 0.6,
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Saldo periode ini'.tr.toUpperCase(),
+                  style: AppText.body(
+                    size: 11.5,
+                    weight: FontWeight.w700,
+                    color: AppColors.paper.withValues(alpha: 0.7),
+                    letterSpacing: 0.6,
+                  ),
+                ),
+              ),
+              BalanceEyeButton(color: AppColors.paper.withValues(alpha: 0.8)),
+            ],
           ),
-          const SizedBox(height: 4),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: AnimatedAmount(
-              value: summary.balance,
-              format: formatIdrPlain,
-              style: AppText.display(
+          PrivacyBuilder(
+            builder: (context, hidden) {
+              final style = AppText.display(
                 size: 38,
                 color: AppColors.paper,
                 height: 1.05,
                 letterSpacing: -0.38,
-              ),
-            ),
+              );
+              return FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: hidden
+                    ? HiddenAmountText(style: style)
+                    : AnimatedAmount(
+                        value: summary.balance,
+                        format: formatIdrPlain,
+                        style: style,
+                      ),
+              );
+            },
           ),
           const SizedBox(height: 14),
           Container(
@@ -316,9 +332,16 @@ class _MiniPill extends StatelessWidget {
               FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
-                child: RollingText(
-                  formatIdr(amount),
-                  style: AppText.mono(size: 12.5, color: AppColors.paper),
+                child: PrivacyBuilder(
+                  builder: (context, hidden) {
+                    final style = AppText.mono(
+                      size: 12.5,
+                      color: AppColors.paper,
+                    );
+                    return hidden
+                        ? HiddenAmountText(style: style)
+                        : RollingText(formatIdr(amount), style: style);
+                  },
                 ),
               ),
             ],

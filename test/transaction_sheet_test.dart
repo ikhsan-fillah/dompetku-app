@@ -380,4 +380,46 @@ void main() {
       );
     }
   }
+
+  testWidgets('metode awal dari menu tombol tambah langsung terpilih', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(500, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final repository = _Transactions();
+    Get.put(
+      TransactionFormController(
+        repository,
+        _Categories(),
+        ocr: ReceiptOcrService(_NoopReceiptTextRecognizer()),
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: ElevatedButton(
+                onPressed: () => showTransactionSheet(
+                  context,
+                  paymentMethod: PaymentMethod.bankTransfer,
+                ),
+                child: const Text('Buka'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Buka'));
+    await tester.pumpAndSettle();
+
+    expect(
+      Get.find<TransactionFormController>().paymentMethod.value,
+      PaymentMethod.bankTransfer,
+    );
+    await _reveal(tester, find.text('BCA'));
+    expect(find.text('BCA'), findsOneWidget);
+  });
 }

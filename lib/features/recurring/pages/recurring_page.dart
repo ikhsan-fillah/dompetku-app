@@ -18,8 +18,27 @@ import '../../../core/widgets/swipe_actions.dart';
 import '../../../core/widgets/app_toast.dart';
 
 /// Daftar recurring: item aktif/nonaktif lewat sakelar. Nonaktif tidak dihapus.
-class RecurringPage extends StatelessWidget {
+class RecurringPage extends StatefulWidget {
   const RecurringPage({super.key});
+
+  @override
+  State<RecurringPage> createState() => _RecurringPageState();
+}
+
+class _RecurringPageState extends State<RecurringPage> {
+  @override
+  void initState() {
+    super.initState();
+    // Dari menu tombol tambah: langsung buka lembar tambah.
+    final args = Get.arguments;
+    if (args is Map && args['openAdd'] == true) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (!mounted) return;
+        final saved = await showRecurringAddSheet(context);
+        if (saved && mounted) await Get.find<RecurringController>().load();
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

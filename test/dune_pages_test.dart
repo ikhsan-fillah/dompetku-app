@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:dompetku_app/core/services/appearance_service.dart';
+import 'package:dompetku_app/core/services/balance_privacy_service.dart';
 import 'package:dompetku_app/core/services/shared_prefs_service.dart';
 import 'package:dompetku_app/core/state/resource_state.dart';
 import 'package:dompetku_app/core/theme/app_theme.dart';
@@ -187,6 +188,28 @@ void main() {
     expect(find.byType(DuneHomePage), findsNothing);
     expect(find.text('128 transaksi tercatat'), findsOneWidget);
   });
+
+  for (final appearance in [Appearance.classic, Appearance.duneNight]) {
+    testWidgets('Beranda ${appearance.name}: ikon mata menyembunyikan saldo', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      await setUpApp(appearance);
+      Get.put(BalancePrivacyService(SharedPrefsService()));
+      await show(tester, const MainShellPage());
+      expect(find.textContaining('3.420.000'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Sembunyikan saldo'));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.textContaining('3.420.000'), findsNothing);
+      expect(find.text(BalancePrivacyService.mask), findsWidgets);
+      expect(find.byTooltip('Tampilkan saldo'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Tampilkan saldo'));
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.textContaining('3.420.000'), findsOneWidget);
+    });
+  }
 
   testWidgets('Profil Dune: jam pengingat punya pilihan cepat dan jam bebas', (
     tester,
