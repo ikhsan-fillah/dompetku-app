@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../theme/app_colors.dart';
+import '../../theme/app_spacing.dart';
 import '../../theme/dune/dune_theme.dart';
 import '../../theme/dune/dune_tokens.dart';
 
@@ -16,6 +18,52 @@ Future<T?> showDuneSheet<T>(
   barrierColor: const Color(0xA6100A06),
   builder: (context) => _SheetFrame(title: title, child: builder(context)),
 );
+
+/// Lembar bawah yang mengikuti tema pemanggil: kaca Dune bila dipanggil dari
+/// halaman Dune, lembar biasa di tampilan klasik. Ruang keyboard diatur di
+/// sini, jadi [child] tidak perlu mengurusnya. Dipakai lembar yang dipakai
+/// kedua tema.
+Future<T?> showSkinSheet<T>(
+  BuildContext context,
+  WidgetBuilder child, {
+  bool dragHandle = false,
+}) {
+  final dune = DuneTokens.maybeOf(context) != null ? Theme.of(context) : null;
+  Widget padded(BuildContext sheetContext) => Padding(
+    padding: EdgeInsets.only(
+      bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
+    ),
+    child: child(sheetContext),
+  );
+  if (dune == null) {
+    return showModalBottomSheet<T>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: dragHandle,
+      backgroundColor: AppColors.card,
+      elevation: 0,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppRadius.sheet),
+        ),
+        side: BorderSide(color: AppColors.line),
+      ),
+      builder: padded,
+    );
+  }
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.transparent,
+    barrierColor: const Color(0xA6100A06),
+    builder: (sheetContext) => Theme(
+      data: dune,
+      child: DuneSheetSurface(child: padded(sheetContext)),
+    ),
+  );
+}
 
 /// Konteks dengan tema klasik, untuk membuka lembar lama yang belum punya
 /// versi Dune. Tanpa ini teks gelapnya bercampur dengan warna Dune.

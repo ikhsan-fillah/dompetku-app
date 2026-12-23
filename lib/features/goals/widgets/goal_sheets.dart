@@ -4,7 +4,6 @@ import 'package:get/get.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/theme/dune/dune_tokens.dart';
 import '../../../core/theme/skin.dart';
 import '../../../core/utils/date_label.dart';
 import '../../../core/utils/formatter.dart';
@@ -18,46 +17,15 @@ import '../models/savings_goal.dart';
 
 const _emojis = ['💻', '🏝️', '🛡️', '🏠', '🚗', '🎓', '💍', '📱', '✈️', '🎁'];
 
-/// Lembar bawah yang mengikuti tema pemanggil: kaca Dune di dalam [DuneScope],
-/// lembar biasa di tampilan klasik. Ruang keyboard diatur di sini.
-Future<T?> _showSheet<T>(
-  BuildContext context,
-  Widget Function(BuildContext) child,
-) {
-  final dune = DuneTokens.maybeOf(context) != null ? Theme.of(context) : null;
-  Widget padded(BuildContext sheetContext) => Padding(
-    padding: EdgeInsets.only(
-      bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
-    ),
-    child: child(sheetContext),
-  );
-  if (dune == null) {
-    return showModalBottomSheet<T>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: padded,
-    );
-  }
-  return showModalBottomSheet<T>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: Colors.transparent,
-    barrierColor: const Color(0xA6100A06),
-    builder: (sheetContext) => Theme(
-      data: dune,
-      child: DuneSheetSurface(child: padded(sheetContext)),
-    ),
-  );
-}
-
 /// Lembar tambah/ubah tujuan tabungan.
 Future<bool> showGoalFormSheet(
   BuildContext context, {
   SavingsGoal? goal,
 }) async {
-  final saved = await _showSheet<bool>(context, (_) => _GoalForm(goal: goal));
+  final saved = await showSkinSheet<bool>(
+    context,
+    (_) => _GoalForm(goal: goal),
+  );
   return saved == true;
 }
 
@@ -66,9 +34,10 @@ Future<void> showGoalDepositSheet(
   BuildContext context,
   SavingsGoal goal,
 ) async {
-  final reached = await _showSheet<bool>(
+  final reached = await showSkinSheet<bool>(
     context,
     (_) => _DepositForm(goal: goal),
+    dragHandle: true,
   );
   if (reached == true && context.mounted) {
     await showGoalReachedDialog(context, goal);

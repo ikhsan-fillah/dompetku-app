@@ -18,6 +18,17 @@ import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_title_bar.dart';
 import '../../category/models/category_model.dart';
 import '../../category/widgets/category_picker.dart';
+import '../../../core/services/appearance_service.dart';
+import '../../../core/theme/dune/dune_icons.dart';
+import '../../../core/theme/dune/dune_theme.dart';
+import '../../../core/theme/dune/dune_tokens.dart';
+import '../../../core/theme/skin.dart';
+import '../../../core/widgets/app_chip.dart';
+import '../../../core/widgets/dune/dune_button.dart';
+import '../../../core/widgets/dune/dune_list.dart';
+import '../../../core/widgets/dune/dune_page.dart';
+import '../../../core/widgets/dune/dune_sheet.dart';
+import '../../../core/widgets/dune/dune_surface.dart';
 import '../controllers/draft_controller.dart';
 import '../models/draft_model.dart';
 import '../../../core/widgets/app_toast.dart';
@@ -32,25 +43,10 @@ Future<void> openEditDraft(
 ) async {
   final categories = await controller.expenseCategories(kind: draft.kind);
   if (!context.mounted) return;
-  final result = await showModalBottomSheet<_DraftEdit>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    showDragHandle: true,
-    backgroundColor: AppColors.card,
-    elevation: 0,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(
-        top: Radius.circular(AppRadius.sheet),
-      ),
-      side: BorderSide(color: AppColors.line),
-    ),
-    builder: (sheetContext) => Padding(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
-      ),
-      child: _EditDraftSheet(draft: draft, categories: categories),
-    ),
+  final result = await showSkinSheet<_DraftEdit>(
+    context,
+    (_) => _EditDraftSheet(draft: draft, categories: categories),
+    dragHandle: true,
   );
   if (result == null || !context.mounted) return;
   final saved = await controller.editAndConfirm(
@@ -131,7 +127,80 @@ class _DraftsPageState extends State<DraftsPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => AppearanceBuilder(
+    builder: (context, appearance) => appearance.isDune
+        ? DuneScope(
+            isDay: appearance == Appearance.duneDay,
+            child: Builder(builder: _duneBody),
+          )
+        : _classicBody(context),
+  );
+
+  Widget _duneBody(BuildContext context) {
+    final controller = Get.find<DraftController>();
+    final tokens = DuneTokens.of(context);
+    return DunePage(
+      title: 'Draf'.tr,
+      child: Obx(() {
+        final state = controller.state.value;
+        switch (state.status) {
+          case ResourceStatus.idle:
+          case ResourceStatus.loading:
+            return const Center(child: CircularProgressIndicator());
+          case ResourceStatus.error:
+            return Center(
+              child: DuneMessage(
+                icon: DuneIcons.peringatan,
+                title: state.message ?? 'Gagal memuat draf.'.tr,
+                action: DuneButton(
+                  label: 'Coba lagi'.tr,
+                  onPressed: controller.load,
+                ),
+              ),
+            );
+          case ResourceStatus.empty:
+            return Center(
+              child: DuneMessage(
+                icon: DuneIcons.draf,
+                title: 'Belum ada draf'.tr,
+                message:
+                    'Belum ada draf. Pembayaran yang terdeteksi akan muncul di sini.'
+                        .tr,
+              ),
+            );
+          case ResourceStatus.success:
+            final items = state.data ?? const <DraftModel>[];
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+              children: [
+                if (items.length > 1) ...[
+                  DuneButton(
+                    label: 'Konfirmasi semua'.tr,
+                    icon: DuneIcons.centang,
+                    kind: DuneButtonKind.ghost,
+                    onPressed: () => _confirmAll(context, controller),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                _DraftStack(drafts: items, controller: controller),
+                const SizedBox(height: 12),
+                Text(
+                  'Teks notifikasi mentah tidak pernah disimpan.'.tr,
+                  textAlign: TextAlign.center,
+                  style: DuneText.body(
+                    context,
+                    size: 12,
+                    color: tokens.textMuted,
+                  ),
+                ),
+              ],
+            );
+        }
+      }),
+    );
+  }
+
+  Widget _classicBody(BuildContext context) {
     final controller = Get.find<DraftController>();
     return Scaffold(
       backgroundColor: AppColors.paper,
@@ -213,19 +282,67 @@ class _DraftsPageState extends State<DraftsPage> {
   }
 }
 
+/// Waktu notifikasi terbaca; tanggal ini yang dipakai transaksinya.
+String _draftWhen(DraftModel draft) {
+  final at = draft.detectedAt.toLocal();
+  final time =
+      '${at.hour.toString().padLeft(2, '0')}.'
+      '${at.minute.toString().padLeft(2, '0')}';
+  return '${DateLabel.relativeDay(at)} · $time';
+}
+
+/// Lembar pilih kategori (ikon + nama). Mengembalikan id, atau null bila
+/// dibatalkan. Dipakai kartu draf, rantai konfirmasi, dan chip kategori.
+Future<int?> pickDraftCategory(
+  BuildContext context,
+  DraftController controller,
+  DraftModel draft,
+) async {
+  final categories = await controller.expenseCategories(kind: draft.kind);
+  if (!context.mounted) return null;
+  return showSkinSheet<int>(context, (sheetContext) {
+    final skin = Skin.of(sheetContext);
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.page,
+        0,
+        AppSpacing.page,
+        AppSpacing.page,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Pilih kategori'.tr,
+            style: skin.display(sheetContext, size: 22),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '@amount · @when'.trParams({
+              'amount': formatIdr(draft.amount),
+              'when': _draftWhen(draft),
+            }),
+            style: skin.body(sheetContext, size: 12.5, color: skin.mut),
+          ),
+          const SizedBox(height: 16),
+          CategoryPicker(
+            options: categories,
+            selected: draft.categoryId,
+            wrap: true,
+            onSelect: (id) => Navigator.of(sheetContext).pop(id),
+          ),
+        ],
+      ),
+    );
+  }, dragHandle: true);
+}
+
 class _DraftCard extends StatelessWidget {
   const _DraftCard({required this.draft});
 
   final DraftModel draft;
 
-  /// Waktu notifikasi terbaca; tanggal ini yang dipakai transaksinya.
-  String get _when {
-    final at = draft.detectedAt.toLocal();
-    final time =
-        '${at.hour.toString().padLeft(2, '0')}.'
-        '${at.minute.toString().padLeft(2, '0')}';
-    return '${DateLabel.relativeDay(at)} · $time';
-  }
+  String get _when => _draftWhen(draft);
 
   void _showError(BuildContext context, String message) {
     AppToast.show(context: context, title: message, kind: ToastKind.error);
@@ -238,7 +355,7 @@ class _DraftCard extends StatelessWidget {
     DraftController controller,
   ) async {
     if (draft.categoryId != null) return draft;
-    final categoryId = await _pickCategory(context, controller);
+    final categoryId = await pickDraftCategory(context, controller, draft);
     return categoryId == null ? null : draft.copyWith(categoryId: categoryId);
   }
 
@@ -263,103 +380,112 @@ class _DraftCard extends StatelessWidget {
   Future<void> _edit(BuildContext context, DraftController controller) =>
       openEditDraft(context, controller, draft);
 
-  /// Lembar pilih kategori (ikon + nama), sama dengan lembar lain di app.
-  Future<int?> _pickCategory(
-    BuildContext context,
-    DraftController controller,
-  ) async {
-    final categories = await controller.expenseCategories(kind: draft.kind);
-    if (!context.mounted) return null;
-    return showModalBottomSheet<int>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      backgroundColor: AppColors.card,
-      elevation: 0,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(AppRadius.sheet),
-        ),
-        side: BorderSide(color: AppColors.line),
-      ),
-      builder: (sheetContext) => SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.page,
-          0,
-          AppSpacing.page,
-          AppSpacing.page,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Pilih kategori'.tr, style: AppText.display(size: 22)),
-            const SizedBox(height: 4),
-            Text(
-              '@amount · @when'.trParams({
-                'amount': formatIdr(draft.amount),
-                'when': _when,
-              }),
-              style: AppText.body(size: 12.5, color: AppColors.mut),
-            ),
-            const SizedBox(height: 16),
-            CategoryPicker(
-              options: categories,
-              selected: null,
-              wrap: true,
-              onSelect: (id) => Navigator.of(sheetContext).pop(id),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  /// Chip kategori di kartu: ketuk untuk mengganti tanpa membuka Edit.
+  Widget _categoryChip(BuildContext context, DraftController controller) =>
+      Obx(() {
+        final category = controller.categoryOf(draft);
+        final label = category?.displayName ?? 'Belum berkategori'.tr;
+        Future<void> change() async {
+          final id = await pickDraftCategory(context, controller, draft);
+          if (id == null || id == draft.categoryId) return;
+          final ok = await controller.changeCategory(draft, id);
+          if (!ok && context.mounted) {
+            _showError(
+              context,
+              controller.error.value ?? 'Gagal menyimpan perubahan.'.tr,
+            );
+          }
+        }
+
+        final skin = Skin.of(context);
+        return Align(
+          alignment: Alignment.centerLeft,
+          child: skin.isDune
+              ? DuneChip(
+                  key: const Key('draft-category'),
+                  label: label,
+                  icon: DuneIcons.kategori,
+                  selected: category == null,
+                  onTap: change,
+                )
+              : AppChip(
+                  key: const Key('draft-category'),
+                  label: label,
+                  selected: category == null,
+                  onTap: change,
+                ),
+        );
+      });
 
   @override
   Widget build(BuildContext context) {
     final controller = Get.find<DraftController>();
-    final sign = draft.kind == TransactionType.income ? '+' : '−';
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.line),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+    final skin = Skin.of(context);
+    final income = draft.kind == TransactionType.income;
+    final sign = income ? '+' : '−';
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                draft.source.tr,
+                style: skin.body(context, size: 11, color: skin.mut),
+              ),
+            ),
+            Icon(LucideIcons.clock, size: 12, color: skin.mut),
+            const SizedBox(width: 4),
+            Text(_when, style: skin.mono(context, size: 11, color: skin.mut)),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Text(
+          '$sign ${formatIdr(draft.amount)}',
+          style: skin.isDune
+              ? DuneText.amount(
+                  context,
+                  size: 24,
+                  color: income ? DuneTokens.of(context).earn : null,
+                )
+              : AppText.mono(size: 14, color: AppColors.ink),
+        ),
+        if (draft.merchant != null) ...[
+          const SizedBox(height: 2),
+          Text(draft.merchant!, style: skin.body(context, size: 13)),
+        ],
+        const SizedBox(height: 8),
+        _categoryChip(context, controller),
+        const SizedBox(height: 6),
+        if (skin.isDune) ...[
+          DuneButton(
+            label: 'Konfirmasi'.tr,
+            icon: DuneIcons.centang,
+            onPressed: () => _confirm(context, controller),
+          ),
+          const SizedBox(height: 8),
           Row(
             children: [
               Expanded(
-                child: Text(
-                  draft.source.tr,
-                  style: AppText.body(size: 11, color: AppColors.mut),
+                child: DuneButton(
+                  label: 'Edit'.tr,
+                  icon: DuneIcons.ubah,
+                  kind: DuneButtonKind.ghost,
+                  onPressed: () => _edit(context, controller),
                 ),
               ),
-              const Icon(LucideIcons.clock, size: 12, color: AppColors.mut),
-              const SizedBox(width: 4),
-              Text(
-                _when,
-                style: AppText.mono(
-                  size: 11,
-                  color: AppColors.mut,
-                  letterSpacing: 0,
+              const SizedBox(width: 8),
+              Expanded(
+                child: DuneButton(
+                  label: 'Abaikan'.tr,
+                  icon: DuneIcons.tutup,
+                  kind: DuneButtonKind.ghost,
+                  onPressed: () => dismissDraftWithUndo(controller, draft),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 4),
-          Text(
-            '$sign ${formatIdr(draft.amount)}',
-            style: AppText.mono(size: 14, color: AppColors.ink),
-          ),
-          if (draft.merchant != null) ...[
-            const SizedBox(height: 2),
-            Text(draft.merchant!, style: AppText.body(size: 13)),
-          ],
-          const SizedBox(height: 6),
+        ] else
           // Semua tombol berlatar dan setinggi tombol app bar: aksi utama
           // hitam, aksi pendamping abu kertas.
           Row(
@@ -389,8 +515,23 @@ class _DraftCard extends StatelessWidget {
               ),
             ],
           ),
-        ],
+      ],
+    );
+    if (skin.isDune) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: DunePanel(child: content),
+      );
+    }
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.line),
       ),
+      child: content,
     );
   }
 }
@@ -439,6 +580,7 @@ class _EditDraftSheetState extends State<_EditDraftSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final skin = Skin.of(context);
     final value = _value;
     final categoryId = _categoryId;
     final valid = value != null && value > 0 && categoryId != null;
@@ -453,7 +595,7 @@ class _EditDraftSheetState extends State<_EditDraftSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Ubah draf'.tr, style: AppText.display(size: 22)),
+          Text('Ubah draf'.tr, style: skin.display(context, size: 22)),
           const SizedBox(height: 18),
           TextField(
             controller: _name,
@@ -473,10 +615,11 @@ class _EditDraftSheetState extends State<_EditDraftSheet> {
           const SizedBox(height: 18),
           Text(
             'Kategori'.tr,
-            style: AppText.body(
+            style: skin.body(
+              context,
               size: 12,
               weight: FontWeight.w700,
-              color: AppColors.ink2,
+              color: skin.ink2,
             ),
           ),
           const SizedBox(height: 8),
@@ -634,7 +777,13 @@ class _DraftStackState extends State<_DraftStack> {
                       'total': '$n',
                     }),
                     textAlign: TextAlign.end,
-                    style: AppText.monoLabel(),
+                    style: Skin.of(context).isDune
+                        ? DuneText.body(
+                            context,
+                            size: 12,
+                            color: DuneTokens.of(context).textMuted,
+                          )
+                        : AppText.monoLabel(),
                   ),
                 ),
               ),
@@ -662,9 +811,11 @@ class _DraftStackState extends State<_DraftStack> {
                           onTap: () => setState(() => _front = front + 1),
                           child: DecoratedBox(
                             decoration: BoxDecoration(
-                              color: AppColors.card,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: AppColors.line),
+                              color: Skin.of(context).card,
+                              borderRadius: BorderRadius.circular(
+                                Skin.of(context).isDune ? 24 : 10,
+                              ),
+                              border: Border.all(color: Skin.of(context).line),
                             ),
                             child: const SizedBox.expand(),
                           ),
@@ -842,11 +993,11 @@ class _SwipeableDraftCardState extends State<_SwipeableDraftCard>
                             vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.card,
+                            color: Skin.of(context).card,
                             border: Border.all(
                               color: confirming
-                                  ? AppColors.earn
-                                  : AppColors.ink2,
+                                  ? Skin.of(context).earn
+                                  : Skin.of(context).ink2,
                               width: 2,
                             ),
                             borderRadius: BorderRadius.circular(6),
@@ -856,8 +1007,8 @@ class _SwipeableDraftCardState extends State<_SwipeableDraftCard>
                                 .toUpperCase(),
                             style: AppText.monoLabel(
                               color: confirming
-                                  ? AppColors.earn
-                                  : AppColors.ink2,
+                                  ? Skin.of(context).earn
+                                  : Skin.of(context).ink2,
                               size: 12,
                             ),
                           ),

@@ -24,6 +24,47 @@ class DraftController extends GetxController {
   final state = const ResourceState<List<DraftModel>>.idle().obs;
   final error = Rxn<String>();
 
+  /// Kategori menurut id, untuk menampilkan namanya di kartu draf.
+  final categoryById = <int, CategoryModel>{}.obs;
+
+  /// Selalu membaca [categoryById], supaya aman dipakai di dalam Obx.
+  CategoryModel? categoryOf(DraftModel draft) {
+    // Tanpa kategori pun peta tetap dibaca, supaya Obx punya yang diamati.
+    final known = categoryById.length;
+    final id = draft.categoryId;
+    return id == null || known == 0 ? null : categoryById[id];
+  }
+
+  Future<void> _loadCategories() async {
+    final repo =
+        _categories ??
+        (Get.isRegistered<CategoryRepository>()
+            ? Get.find<CategoryRepository>()
+            : null);
+    if (repo == null) return;
+    try {
+      final all = await repo.getAll(includeArchived: true);
+      categoryById.assignAll({
+        for (final category in all)
+          if (category.id != null) category.id!: category,
+      });
+    } catch (_) {
+      // Tanpa nama kategori kartu tetap bisa dipakai.
+    }
+  }
+
+  /// Mengganti kategori draf langsung dari kartunya, tanpa mengonfirmasi.
+  Future<bool> changeCategory(DraftModel draft, int categoryId) async {
+    try {
+      await _drafts.update(draft.copyWith(categoryId: categoryId));
+      await load();
+      return true;
+    } catch (_) {
+      error.value = 'Gagal menyimpan perubahan.'.tr;
+      return false;
+    }
+  }
+
   @override
   void onInit() {
     super.onInit();
@@ -37,6 +78,7 @@ class DraftController extends GetxController {
       state.value = const ResourceState.loading();
     }
     try {
+      await _loadCategories();
       final items = await _drafts.getPending();
       state.value = items.isEmpty
           ? const ResourceState.empty()

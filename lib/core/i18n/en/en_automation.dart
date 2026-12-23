@@ -5,6 +5,8 @@ const Map<String, String> enAutomation = {
   'Gagal mengonfirmasi. Coba lagi.': 'Failed to confirm. Try again.',
   'Gagal menyimpan perubahan.': 'Failed to save changes.',
   'Gagal mengabaikan. Coba lagi.': 'Failed to dismiss. Try again.',
+  'Belum ada draf': 'No drafts yet',
+  'Belum berkategori': 'No category yet',
   'Belum ada draf. Pembayaran yang terdeteksi akan muncul di sini.':
       'No drafts right now. Detected payments will show up here.',
   'Konfirmasi semua': 'Confirm all',
