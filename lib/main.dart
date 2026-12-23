@@ -112,8 +112,18 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       initialRoute: AppRoutes.splash,
       getPages: AppPages.pages,
       // Kartu yang digeser menutup sendiri saat kartu lain dibuka.
-      builder: (context, child) =>
-          SlidableAutoCloseBehavior(child: child ?? const SizedBox()),
+      // Ikon bilah status gelap untuk semua halaman klasik. Halaman Dune
+      // memasang gayanya sendiri di bawahnya (DuneScope), jadi ikon putih dari
+      // halaman Dune tidak tertinggal saat kembali ke klasik.
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: const SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: Brightness.dark,
+          statusBarBrightness: Brightness.light,
+          systemStatusBarContrastEnforced: false,
+        ),
+        child: SlidableAutoCloseBehavior(child: child ?? const SizedBox()),
+      ),
     );
   }
 }

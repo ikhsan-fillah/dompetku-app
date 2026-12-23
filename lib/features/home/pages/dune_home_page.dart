@@ -88,6 +88,8 @@ class DuneHomePage extends StatelessWidget {
   Widget build(BuildContext context) {
     final controller = Get.find<DashboardController>();
     return Scaffold(
+      // Beranda tidak punya isian teks; keyboard dari sheet tidak menggeser latar.
+      resizeToAvoidBottomInset: false,
       body: Stack(
         fit: StackFit.expand,
         children: [

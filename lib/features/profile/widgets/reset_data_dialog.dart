@@ -95,11 +95,13 @@ Future<void> confirmResetAllData(
   if (confirmed != true) return;
 
   final reset = await controller.resetAllData();
-  if (!context.mounted) return;
+  // Pindah ke masuk tidak butuh context: setelah reset, tema kembali ke klasik
+  // dan halaman Dune pemanggil sudah terlepas sebelum baris ini jalan.
   if (reset) {
     Get.offAllNamed(AppRoutes.login);
     return;
   }
+  if (!context.mounted) return;
   AppToast.show(
     context: context,
     title:

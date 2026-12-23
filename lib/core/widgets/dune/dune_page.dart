@@ -27,7 +27,15 @@ class DunePage extends StatelessWidget {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          DuneBackdrop(art: art),
+          // Ukuran penuh layar, bukan ukuran badan Scaffold: saat keyboard
+          // terbuka latar tetap diam dan hanya isi yang naik.
+          Positioned(
+            top: 0,
+            left: 0,
+            width: MediaQuery.sizeOf(context).width,
+            height: MediaQuery.sizeOf(context).height,
+            child: DuneBackdrop(art: art),
+          ),
           SafeArea(
             bottom: false,
             child: Column(

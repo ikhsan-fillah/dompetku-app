@@ -35,9 +35,11 @@ class DuneCover extends StatelessWidget {
             photo.file,
             fit: BoxFit.cover,
             alignment: alignment,
+            // Ukuran dekode tetap (zoom terbesar) supaya menggeser atau
+            // memperbesar sampul tidak memicu dekode ulang foto.
             cacheWidth:
                 (box.maxWidth *
-                        frame.zoom *
+                        CoverFrame.maxZoom *
                         MediaQuery.devicePixelRatioOf(context))
                     .ceil()
                     .clamp(1, 1600),

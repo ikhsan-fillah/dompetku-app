@@ -2,6 +2,7 @@ import 'package:dompetku_app/core/i18n/app_translations.dart';
 import 'package:dompetku_app/core/services/appearance_service.dart';
 import 'package:dompetku_app/core/services/shared_prefs_service.dart';
 import 'package:dompetku_app/core/theme/app_theme.dart';
+import 'package:dompetku_app/core/theme/dune/dune_theme.dart';
 import 'package:dompetku_app/core/widgets/dune/dune_page.dart';
 import 'package:dompetku_app/features/profile/pages/theme_page.dart';
 import 'package:flutter/material.dart';
@@ -83,4 +84,33 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('keyboard terbuka tidak menggeser atau memampatkan latar Dune', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    Future<Size> backdrop(double keyboard) async {
+      tester.view.viewInsets = FakeViewPadding(bottom: keyboard * 3);
+      await tester.pumpWidget(
+        GetMaterialApp(
+          translations: AppTranslations(),
+          locale: const Locale('id', 'ID'),
+          theme: AppTheme.light,
+          home: const DuneScope(
+            isDay: false,
+            child: DunePage(title: 'Uji', child: SizedBox()),
+          ),
+        ),
+      );
+      await tester.pump();
+      return tester.getSize(find.byType(DuneBackdrop));
+    }
+
+    final closed = await backdrop(0);
+    final open = await backdrop(300);
+    expect(open, closed);
+    tester.view.resetViewInsets();
+  });
 }
