@@ -173,7 +173,7 @@ class AppPages {
         Get.put(
           CalendarController(
             Get.find<TransactionRepository>(),
-            NoSpendRepositoryImpl(Get.find<AppDatabase>()),
+            Get.find<NoSpendRepository>(),
           ),
         );
       }),

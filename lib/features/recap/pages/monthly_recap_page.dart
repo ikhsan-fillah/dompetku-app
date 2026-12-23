@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../widgets/recap_palette.dart';
+import '../../calendar/services/spending_calendar_service.dart';
 import 'package:get/get.dart';
 
 import '../../../core/theme/app_colors.dart';
@@ -28,20 +31,20 @@ class MonthlyRecapPage extends StatelessWidget {
       future: loadRecapData(),
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
-          return const Scaffold(
-            backgroundColor: AppColors.ink,
+          return Scaffold(
+            backgroundColor: RecapPalette.ink,
             body: Center(
-              child: CircularProgressIndicator(color: AppColors.paper),
+              child: CircularProgressIndicator(color: RecapPalette.paper),
             ),
           );
         }
         if (snapshot.hasError || !snapshot.hasData) {
           return Scaffold(
-            backgroundColor: AppColors.ink,
+            backgroundColor: RecapPalette.ink,
             body: Center(
               child: Text(
                 'Gagal memuat rekap.'.tr,
-                style: AppText.body(color: AppColors.paper),
+                style: AppText.body(color: RecapPalette.paper),
               ),
             ),
           );
@@ -56,7 +59,7 @@ class MonthlyRecapPage extends StatelessWidget {
         );
         if (!recap.hasData) {
           return Scaffold(
-            backgroundColor: AppColors.ink,
+            backgroundColor: RecapPalette.ink,
             body: SafeArea(
               child: Column(
                 children: [
@@ -65,7 +68,7 @@ class MonthlyRecapPage extends StatelessWidget {
                     child: Center(
                       child: Text(
                         'Belum ada transaksi di bulan ini.'.tr,
-                        style: AppText.body(color: AppColors.paper),
+                        style: AppText.body(color: RecapPalette.paper),
                       ),
                     ),
                   ),
@@ -91,12 +94,22 @@ class MonthlyRecapPage extends StatelessWidget {
     final paper2 = StoryColors.paper2;
     final spend = StoryColors.spend;
     final earn = StoryColors.earn;
+    final streakDays = SpendingCalendarService.completeMonthDays(
+      month: DateTime(year, month),
+      recorded: SpendingCalendarService.recordedDays(
+        data.transactions,
+        data.noSpend,
+      ),
+      now: DateTime.now(),
+    );
+    final count =
+        8 + (recap.dailyLimit != null ? 1 : 0) + (streakDays != null ? 1 : 0);
 
     return [
       StoryCard(
         background: ink.bg,
         foreground: ink.fg,
-        child: _Cover(recap: recap, name: name, short: short),
+        child: _Cover(recap: recap, name: name, short: short, cards: count),
       ),
       StoryCard(
         background: paper.bg,
@@ -140,6 +153,12 @@ class MonthlyRecapPage extends StatelessWidget {
         foreground: paper2.fg,
         child: _BudgetCard(recap: recap, data: data),
       ),
+      if (streakDays != null)
+        StoryCard(
+          background: paper.bg,
+          foreground: paper.fg,
+          child: _Streak(days: streakDays, name: name),
+        ),
       StoryCard(
         background: earn.bg,
         foreground: earn.fg,
@@ -150,15 +169,21 @@ class MonthlyRecapPage extends StatelessWidget {
 }
 
 class _Cover extends StatelessWidget {
-  const _Cover({required this.recap, required this.name, required this.short});
+  const _Cover({
+    required this.recap,
+    required this.name,
+    required this.short,
+    required this.cards,
+  });
 
   final MonthlyRecap recap;
   final String name;
   final String short;
+  final int cards;
 
   @override
   Widget build(BuildContext context) {
-    final fg = AppColors.paper;
+    final fg = RecapPalette.paper;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -179,13 +204,17 @@ class _Cover extends StatelessWidget {
               ),
             ],
           ),
-          style: AppText.display(size: 52, color: fg, height: 1.05),
+          style: AppText.display(size: 44, color: fg, height: 1.05),
         ),
         const SizedBox(height: 14),
         Text(
           recap.isSoFar
-              ? '8 kartu · bulan ini masih berjalan.'.tr
-              : '8 kartu · ketuk untuk lanjut.'.tr,
+              ? '@count kartu · bulan ini masih berjalan.'.trParams({
+                  'count': '$cards',
+                })
+              : '@count kartu · ketuk untuk lanjut.'.trParams({
+                  'count': '$cards',
+                }),
           style: AppText.body(size: 14, color: fg.withValues(alpha: 0.8)),
         ),
         const SizedBox(height: 28),
@@ -209,7 +238,7 @@ class _Total extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = AppColors.ink;
+    final fg = RecapPalette.ink;
     final prev = recap.previousSpent;
     final prevName = recapMonthNames[(month + 10) % 12];
     final perDay = formatIdr(recap.dailyAverage);
@@ -219,7 +248,7 @@ class _Total extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        StoryLabel('Kamu mengeluarkan'.tr, color: AppColors.mut),
+        StoryLabel('Kamu mengeluarkan'.tr, color: RecapPalette.mut),
         const SizedBox(height: 8),
         CountUpText(
           value: recap.spent,
@@ -251,7 +280,7 @@ class _Total extends StatelessWidget {
                         }),
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
-                    color: diff >= 0 ? AppColors.spend : AppColors.earn,
+                    color: diff >= 0 ? RecapPalette.spend : RecapPalette.earn,
                   ),
                 ),
                 TextSpan(text: ' dari @prev.'.trParams({'prev': prevName})),
@@ -264,7 +293,7 @@ class _Total extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
-              color: diff >= 0 ? AppColors.spendSoft : AppColors.earnSoft,
+              color: diff >= 0 ? RecapPalette.spendSoft : RecapPalette.earnSoft,
               borderRadius: BorderRadius.circular(20),
             ),
             child: Text(
@@ -276,7 +305,7 @@ class _Total extends StatelessWidget {
               style: AppText.body(
                 size: 12,
                 weight: FontWeight.w700,
-                color: diff >= 0 ? AppColors.spend : AppColors.earn,
+                color: diff >= 0 ? RecapPalette.spend : RecapPalette.earn,
               ),
             ),
           ),
@@ -287,7 +316,7 @@ class _Total extends StatelessWidget {
             label: prevName,
             value: prev,
             max: _max(prev, recap.spent),
-            color: AppColors.mut,
+            color: RecapPalette.mut,
           ),
           const SizedBox(height: 14),
         ],
@@ -295,7 +324,7 @@ class _Total extends StatelessWidget {
           label: recapMonthNames[month - 1],
           value: recap.spent,
           max: _max(prev ?? 0, recap.spent),
-          color: AppColors.ink,
+          color: RecapPalette.ink,
         ),
       ],
     );
@@ -326,14 +355,14 @@ class _Bar extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            StoryLabel(label, color: AppColors.mut),
+            StoryLabel(label, color: RecapPalette.mut),
             Text(formatIdr(value), style: AppText.mono(size: 12)),
           ],
         ),
         const SizedBox(height: 5),
         Container(
           height: 14,
-          color: AppColors.paper2,
+          color: RecapPalette.paper2,
           alignment: Alignment.centerLeft,
           child: FractionallySizedBox(
             widthFactor: ratio,
@@ -358,7 +387,7 @@ class _Heatmap extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = AppColors.ink;
+    final fg = RecapPalette.ink;
     final days = recap.daysInMonth;
     final maxDay = recap.dailySpend.fold<int>(0, (a, b) => b > a ? b : a);
     final heaviest = recap.heaviestDay;
@@ -372,7 +401,7 @@ class _Heatmap extends StatelessWidget {
       children: [
         StoryLabel(
           'Setiap hari di @name'.trParams({'name': name}),
-          color: AppColors.mut,
+          color: RecapPalette.mut,
         ),
         const SizedBox(height: 6),
         Text(
@@ -397,20 +426,20 @@ class _Heatmap extends StatelessWidget {
         const SizedBox(height: 12),
         Row(
           children: [
-            StoryLabel('Sedikit'.tr, color: AppColors.mut),
+            StoryLabel('Sedikit'.tr, color: RecapPalette.mut),
             const SizedBox(width: 6),
             for (final a in [0.14, 0.34, 0.6, 0.92]) ...[
               Container(
                 width: 14,
                 height: 14,
                 decoration: BoxDecoration(
-                  color: AppColors.ink.withValues(alpha: a),
+                  color: RecapPalette.ink.withValues(alpha: a),
                   borderRadius: BorderRadius.circular(3),
                 ),
               ),
               const SizedBox(width: 4),
             ],
-            StoryLabel('Banyak'.tr, color: AppColors.mut),
+            StoryLabel('Banyak'.tr, color: RecapPalette.mut),
           ],
         ),
         const SizedBox(height: 18),
@@ -449,7 +478,7 @@ class _Heatmap extends StatelessWidget {
       return Center(
         child: Text(
           '$day',
-          style: AppText.mono(size: 11, color: AppColors.line),
+          style: AppText.mono(size: 11, color: RecapPalette.line),
         ),
       );
     }
@@ -465,10 +494,10 @@ class _Heatmap extends StatelessWidget {
       decoration: BoxDecoration(
         color: value == 0
             ? Colors.transparent
-            : AppColors.ink.withValues(alpha: alpha),
+            : RecapPalette.ink.withValues(alpha: alpha),
         borderRadius: BorderRadius.circular(5),
         border: isHeaviest
-            ? Border.all(color: AppColors.spend, width: 2)
+            ? Border.all(color: RecapPalette.spend, width: 2)
             : null,
       ),
       alignment: Alignment.center,
@@ -476,12 +505,12 @@ class _Heatmap extends StatelessWidget {
         '$day',
         style: AppText.mono(
           size: 11,
-          color: alpha >= 0.6 ? AppColors.paper : AppColors.ink,
+          color: alpha >= 0.6 ? RecapPalette.paper : RecapPalette.ink,
         ),
       ),
     );
     if (value == 0) {
-      return DashedBox(color: AppColors.line, radius: 5, child: cell);
+      return DashedBox(color: RecapPalette.line, radius: 5, child: cell);
     }
     return cell;
   }
@@ -499,10 +528,10 @@ class _Stat extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        StoryLabel(label, color: AppColors.mut),
+        StoryLabel(label, color: RecapPalette.mut),
         Text(value, style: AppText.mono(size: 15, weight: FontWeight.w700)),
         if (sub.isNotEmpty)
-          Text(sub, style: AppText.body(size: 11, color: AppColors.mut)),
+          Text(sub, style: AppText.body(size: 11, color: RecapPalette.mut)),
       ],
     );
   }
@@ -516,7 +545,7 @@ class _TopCategory extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = AppColors.paper;
+    final fg = RecapPalette.paper;
     if (recap.topCategories.isEmpty) {
       return Center(
         child: Text(
@@ -538,12 +567,12 @@ class _TopCategory extends StatelessWidget {
           width: 56,
           height: 56,
           decoration: BoxDecoration(
-            color: AppColors.paper,
+            color: RecapPalette.paper,
             borderRadius: BorderRadius.circular(12),
           ),
           child: Icon(
             CategoryStyle.icon(data.categories[top.categoryId]?.iconKey ?? ''),
-            color: AppColors.ink,
+            color: RecapPalette.ink,
             size: 28,
           ),
         ),
@@ -566,7 +595,7 @@ class _TopCategory extends StatelessWidget {
         Container(
           height: 16,
           decoration: BoxDecoration(
-            color: AppColors.paper.withValues(alpha: 0.2),
+            color: RecapPalette.paper.withValues(alpha: 0.2),
             borderRadius: BorderRadius.circular(2),
           ),
           clipBehavior: Clip.antiAlias,
@@ -654,7 +683,7 @@ class _Receipt extends StatelessWidget {
       children: [
         StoryLabel(
           '@name, sebagai struk'.trParams({'name': name}),
-          color: AppColors.mut,
+          color: RecapPalette.mut,
         ),
         const SizedBox(height: 14),
         Container(
@@ -815,7 +844,7 @@ class _Merchants extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = AppColors.paper;
+    final fg = RecapPalette.paper;
     final top = recap.merchants.take(3).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -853,7 +882,7 @@ class _MerchantRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = AppColors.paper;
+    final fg = RecapPalette.paper;
     return Row(
       children: [
         Text(
@@ -895,12 +924,12 @@ class _BudgetCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = AppColors.ink;
+    final fg = RecapPalette.ink;
     final items = recap.budgets;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        StoryLabel('Rapor anggaran'.tr, color: AppColors.mut),
+        StoryLabel('Rapor anggaran'.tr, color: RecapPalette.mut),
         const SizedBox(height: 6),
         Text(
           'Dicap & diarsipkan.'.tr,
@@ -910,7 +939,7 @@ class _BudgetCard extends StatelessWidget {
         if (items.isEmpty)
           Text(
             'Belum ada anggaran aktif di bulan ini.'.tr,
-            style: AppText.body(size: 14, color: AppColors.mut),
+            style: AppText.body(size: 14, color: RecapPalette.mut),
           )
         else
           for (final item in items) ...[
@@ -931,10 +960,10 @@ class _BudgetRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final level = BudgetStatus.levelFor(item.percent);
     final (label, color) = switch (level) {
-      BudgetLevel.safe => ('AMAN'.tr, AppColors.earn),
-      BudgetLevel.warning => ('WASPADA'.tr, AppColors.warn),
-      BudgetLevel.critical => ('KRITIS'.tr, AppColors.crit),
-      BudgetLevel.exceeded => ('LEWAT'.tr, AppColors.spend),
+      BudgetLevel.safe => ('AMAN'.tr, RecapPalette.earn),
+      BudgetLevel.warning => ('WASPADA'.tr, RecapPalette.warn),
+      BudgetLevel.critical => ('KRITIS'.tr, RecapPalette.crit),
+      BudgetLevel.exceeded => ('LEWAT'.tr, RecapPalette.spend),
     };
     final budget = item.budget;
     return Row(
@@ -951,12 +980,46 @@ class _BudgetRow extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 '${formatIdr(item.used)} / ${formatIdr(budget.amountLimit)} · ${item.percent.round()}%',
-                style: AppText.mono(size: 11, color: AppColors.mut),
+                style: AppText.mono(size: 11, color: RecapPalette.mut),
               ),
             ],
           ),
         ),
         BudgetStamp(label: label, color: color),
+      ],
+    );
+  }
+}
+
+/// Kartu "hari tanpa putus": hanya untuk bulan lewat yang semua harinya
+/// tercatat (transaksi atau tanda tidak belanja).
+class _Streak extends StatelessWidget {
+  const _Streak({required this.days, required this.name});
+
+  final int days;
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = RecapPalette.ink;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        StoryLabel('Tanpa putus'.tr, color: RecapPalette.mut),
+        const Spacer(),
+        Text(
+          '@days hari'.trParams({'days': '$days'}),
+          style: AppText.display(size: 64, color: fg, height: 1),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          'Setiap hari di @name punya catatan atau tanda tidak belanja.'
+              .trParams({'name': name}),
+          style: AppText.body(size: 15, color: fg),
+        ),
+        const SizedBox(height: 28),
+        TallyMarks(count: days, color: RecapPalette.earn, height: 24),
+        const Spacer(),
       ],
     );
   }
@@ -978,7 +1041,7 @@ class _ClosingState extends State<_Closing> {
 
   @override
   Widget build(BuildContext context) {
-    final fg = AppColors.paper;
+    final fg = RecapPalette.paper;
     final recap = widget.recap;
     final income = recap.income;
     final kept = income == 0 ? 0 : (recap.net * 100 / income).round();
@@ -990,7 +1053,7 @@ class _ClosingState extends State<_Closing> {
           child: RepaintBoundary(
             key: _shareKey,
             child: Container(
-              color: AppColors.earn,
+              color: RecapPalette.earn,
               padding: const EdgeInsets.only(bottom: 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1081,14 +1144,18 @@ class _DailyLimit extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        StoryLabel('Batas harian'.tr, color: AppColors.mut),
+        StoryLabel('Batas harian'.tr, color: RecapPalette.mut),
         const SizedBox(height: 6),
         Text(
           '@under dari @days hari\ndi bawah garis.'.trParams({
             'under': '${recap.daysUnderLimit}',
             'days': '${recap.elapsedDays}',
           }),
-          style: AppText.display(size: 28, color: AppColors.ink, height: 1.1),
+          style: AppText.display(
+            size: 28,
+            color: RecapPalette.ink,
+            height: 1.1,
+          ),
         ),
         const SizedBox(height: 18),
         SizedBox(
@@ -1113,7 +1180,9 @@ class _DailyLimit extends StatelessWidget {
                                     2,
                                     box.maxHeight,
                                   ),
-                            color: v > limit ? AppColors.spend : AppColors.ink,
+                            color: v > limit
+                                ? RecapPalette.spend
+                                : RecapPalette.ink,
                           ),
                         ),
                     ],
@@ -1123,7 +1192,7 @@ class _DailyLimit extends StatelessWidget {
                     right: 0,
                     top: lineY,
                     child: DashedBox(
-                      color: AppColors.mut,
+                      color: RecapPalette.mut,
                       radius: 0,
                       child: const SizedBox(height: 1),
                     ),
@@ -1138,7 +1207,7 @@ class _DailyLimit extends StatelessWidget {
           'Batas @limit per hari (anggaran ÷ hari).'.trParams({
             'limit': formatIdr(limit),
           }),
-          style: AppText.body(size: 12, color: AppColors.mut),
+          style: AppText.body(size: 12, color: RecapPalette.mut),
         ),
       ],
     );

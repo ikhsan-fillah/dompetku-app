@@ -43,6 +43,7 @@ import 'package:dompetku_app/features/shell/controllers/main_shell_controller.da
 import 'package:dompetku_app/features/transaction/widgets/transaction_form_sheet.dart';
 import 'package:dompetku_app/features/goals/controllers/goals_controller.dart';
 import 'package:dompetku_app/features/goals/data/goal_repository.dart';
+import 'package:dompetku_app/features/calendar/data/no_spend_repository.dart';
 import '../../features/transaction/controllers/transaction_form_controller.dart';
 import '../../features/recurring/models/recurring_rule.dart';
 import '../../features/drafts/services/draft_notifications.dart';
@@ -283,6 +284,10 @@ class InitialBinding extends Bindings {
       fenix: true,
     );
     Get.lazyPut(() => GoalsController(Get.find<GoalRepository>()), fenix: true);
+    Get.lazyPut<NoSpendRepository>(
+      () => NoSpendRepositoryImpl(Get.find<AppDatabase>()),
+      fenix: true,
+    );
     Get.lazyPut(
       () => DashboardController(Get.find(), Get.find(), Get.find()),
       fenix: true,

@@ -2,7 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_colors.dart';
+import 'recap_palette.dart';
+
 import '../../../core/theme/app_text.dart';
 
 class StoryCard {
@@ -286,9 +287,14 @@ class _Segment extends StatelessWidget {
 }
 
 abstract final class StoryColors {
-  static const ink = (bg: AppColors.ink, fg: AppColors.paper);
-  static const paper = (bg: AppColors.paper, fg: AppColors.ink);
-  static const paper2 = (bg: AppColors.paper2, fg: AppColors.ink);
-  static const spend = (bg: AppColors.spend, fg: AppColors.paper);
-  static const earn = (bg: AppColors.earn, fg: AppColors.paper);
+  static ({Color bg, Color fg}) get ink =>
+      (bg: RecapPalette.ink, fg: RecapPalette.paper);
+  static ({Color bg, Color fg}) get paper =>
+      (bg: RecapPalette.paper, fg: RecapPalette.ink);
+  static ({Color bg, Color fg}) get paper2 =>
+      (bg: RecapPalette.paper2, fg: RecapPalette.ink);
+  static ({Color bg, Color fg}) get spend =>
+      (bg: RecapPalette.spend, fg: RecapPalette.paper);
+  static ({Color bg, Color fg}) get earn =>
+      (bg: RecapPalette.earn, fg: RecapPalette.paper);
 }

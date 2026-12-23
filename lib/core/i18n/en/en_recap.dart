@@ -7,8 +7,13 @@ const Map<String, String> enRecap = {
   'sejauh ini': 'so far',
   'Ceritamu\ndi bulan @name,\n': 'Your\n@name,\n',
   'dalam tinta.': 'in ink.',
-  '8 kartu · bulan ini masih berjalan.': '8 cards · this month is still open.',
-  '8 kartu · ketuk untuk lanjut.': '8 cards · tap to move on.',
+  '@count kartu · bulan ini masih berjalan.':
+      '@count cards · this month is still open.',
+  '@count kartu · ketuk untuk lanjut.': '@count cards · tap to move on.',
+  'Tanpa putus': 'Unbroken',
+  '@days hari': '@days days',
+  'Setiap hari di @name punya catatan atau tanda tidak belanja.':
+      'Every day in @name has a record or a no-spend mark.',
   'Satu goresan per hari': 'One stroke per day',
   'Kamu mengeluarkan': 'You spent',
   'Rata-rata @perDay per hari. Belum ada bulan sebelumnya untuk dibandingkan.':

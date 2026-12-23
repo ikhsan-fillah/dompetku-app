@@ -157,6 +157,24 @@ class SpendingCalendarService {
     return count;
   }
 
+  /// Jumlah hari bulan [month] bila bulan itu sudah lewat dan semua harinya
+  /// tercatat (transaksi atau tambalan); selain itu `null`. Dasar kartu
+  /// "hari tanpa putus" di Rekap bulanan.
+  static int? completeMonthDays({
+    required DateTime month,
+    required Set<DateTime> recorded,
+    required DateTime now,
+  }) {
+    final days = DateTime(month.year, month.month + 1, 0).day;
+    final last = DateTime(month.year, month.month, days);
+    if (!_day(now).isAfter(last)) return null;
+    final have = {for (final d in recorded) _day(d)};
+    for (var day = 1; day <= days; day++) {
+      if (!have.contains(DateTime(month.year, month.month, day))) return null;
+    }
+    return days;
+  }
+
   static DateTime _day(DateTime value) {
     final local = value.toLocal();
     return DateTime(local.year, local.month, local.day);
