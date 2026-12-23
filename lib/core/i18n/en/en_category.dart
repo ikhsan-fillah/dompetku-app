@@ -23,6 +23,7 @@ const Map<String, String> enCategory = {
   'Gagal mengubah urutan kategori.': 'Failed to reorder categories.',
   'Belum ada kategori.': 'No categories yet.',
   'Bawaan': 'Default',
+  '1 transaksi': '1 transaction',
   'Bawaan · penampung, tidak bisa dihapus':
       'Default · holds moved transactions, cannot be deleted',
   'Kustom': 'Custom',

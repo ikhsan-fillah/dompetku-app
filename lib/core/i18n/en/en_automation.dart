@@ -21,6 +21,9 @@ const Map<String, String> enAutomation = {
   '1 draf menunggumu': '1 draft waiting for you',
   '@count draf menunggumu': '@count drafts waiting for you',
   'Recurring': 'Recurring',
+  'Tagihan berikutnya': 'Next bill',
+  'Besok': 'Tomorrow',
+  '@days hari lagi': 'in @days days',
   // Transaksi berulang
   'Gagal memuat transaksi berulang.': 'Failed to load recurring transactions.',
   'Gagal menghapus transaksi berulang.':
