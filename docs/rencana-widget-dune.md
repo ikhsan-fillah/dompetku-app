@@ -10,7 +10,12 @@ sampai E memasang tampilannya per halaman, versi Dune dan versi klasik.
 [kanvas](https://claude.ai/artifact/URq1hcaczu8SMxrPwhVxUc).
 **Peta halaman:** [`tema-dune.md`](tema-dune.md).
 
-**Status:** rencana. Belum ada kode yang ditulis; menunggu aba-aba mulai.
+**Status (24 Desember 2026):** tahap A sampai E2 sudah dikerjakan di cabang
+`feat/tema-dune` dan lolos tes widget di Tally klasik, Dune Malam, dan Dune
+Siang (teks 100% dan 130%). Belum dicoba di HP. Yang belum ada: "langit menurut
+jam" di Beranda (pemetaan jam ke gambar belum diputuskan), Tanda cacing hanya
+sebagai teks di Anggaran, Rekap Dune memakai kartu lama dengan warna Dune
+(tanpa gambar aula batu per kartu), dan gerak dari paket motion belum dipasang.
 
 ## Aturan umum
 
