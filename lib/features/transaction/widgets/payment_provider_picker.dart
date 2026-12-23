@@ -5,8 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/constant/domain_enums.dart';
 import '../../../core/constant/payment_provider.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text.dart';
-import '../../../core/theme/dune/dune_tokens.dart';
+import '../../../core/theme/skin.dart';
 
 /// Lingkaran logo aplikasi atau bank. Tanpa berkas logo, tampil huruf awal di
 /// atas cakram.
@@ -26,15 +25,14 @@ class ProviderLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dune = DuneTokens.maybeOf(context);
-    final ring = selected
-        ? (dune?.accent ?? AppColors.ink)
-        : (dune?.controlRim ?? AppColors.line);
+    final skin = Skin.of(context);
+    final ring = selected ? skin.ink : skin.line;
     final initial = name.trim().isEmpty ? '?' : name.trim()[0].toUpperCase();
     final fallback = Center(
       child: Text(
         initial,
-        style: AppText.display(size: size * 0.42, color: AppColors.ink),
+        // Cakram putih di kedua tema, jadi hurufnya selalu gelap.
+        style: skin.display(context, size: size * 0.42, color: AppColors.ink),
       ),
     );
     return Container(
@@ -141,7 +139,8 @@ class PaymentProviderPicker extends StatelessWidget {
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: AppText.body(
+                style: Skin.of(context).body(
+                  context,
                   size: 11,
                   weight: isSelected ? FontWeight.w700 : FontWeight.w500,
                 ),
@@ -182,9 +181,13 @@ class PaymentProviderPicker extends StatelessWidget {
             height: 44,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(color: AppColors.line),
+              border: Border.all(color: Skin.of(context).line),
             ),
-            child: const Icon(LucideIcons.plus, size: 18),
+            child: Icon(
+              LucideIcons.plus,
+              size: 18,
+              color: Skin.of(context).ink,
+            ),
           ),
           onTap: () => _askCustom(context),
         ),

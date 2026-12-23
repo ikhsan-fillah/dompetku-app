@@ -84,6 +84,7 @@ class AppPages {
             drafts: Get.isRegistered<DraftRepository>()
                 ? Get.find<DraftRepository>()
                 : null,
+            preferences: SharedPrefsService(),
           ),
           fenix: true,
         );

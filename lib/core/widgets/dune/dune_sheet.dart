@@ -80,3 +80,50 @@ class _SheetFrame extends StatelessWidget {
     );
   }
 }
+
+/// Kulit lembar bawah Dune untuk lembar yang mengatur isinya sendiri (judul,
+/// keyboard, gulir), seperti lembar Catat: latar kaca, garis tepi, dan
+/// pegangan. Pemanggil yang mengurus ruang untuk keyboard.
+class DuneSheetSurface extends StatelessWidget {
+  const DuneSheetSurface({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = DuneTokens.of(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+        border: Border(top: BorderSide(color: tokens.panelRim)),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Color.alphaBlend(tokens.glassTop, tokens.background),
+            tokens.background,
+          ],
+        ),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 10),
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(2),
+                color: tokens.text.withValues(alpha: 0.25),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Flexible(child: child),
+          ],
+        ),
+      ),
+    );
+  }
+}

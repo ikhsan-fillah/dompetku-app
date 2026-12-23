@@ -8,9 +8,13 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/constant/domain_enums.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/theme/app_text.dart';
+import '../../../core/theme/dune/dune_theme.dart';
+import '../../../core/theme/dune/dune_tokens.dart';
+import '../../../core/services/appearance_service.dart';
+import '../../../core/theme/skin.dart';
 import '../../../core/utils/date_label.dart';
 import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/dune/dune_sheet.dart';
 import '../../../core/widgets/app_chip.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../../budget/controllers/budget_form_controller.dart';
@@ -67,37 +71,61 @@ Future<bool> showTransactionSheet(
     }
   }
   if (!context.mounted) return false;
-  final saved = await showModalBottomSheet<bool>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    showDragHandle: true,
-    backgroundColor: AppColors.card,
-    elevation: 0,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(
-        top: Radius.circular(AppRadius.sheet),
-      ),
-      side: BorderSide(color: AppColors.line),
+  // Dune bila halaman pemanggil sudah Dune, atau (dari tombol + di cangkang)
+  // bila pengguna memilih tema Dune.
+  ThemeData? dune;
+  if (DuneTokens.maybeOf(context) != null) {
+    dune = Theme.of(context);
+  } else if (Get.isRegistered<AppearanceService>()) {
+    final appearance = Get.find<AppearanceService>().current;
+    if (appearance.isDune) {
+      dune = appearance == Appearance.duneDay ? DuneTheme.day : DuneTheme.night;
+    }
+  }
+  Widget body(BuildContext sheetContext) => Padding(
+    padding: EdgeInsets.only(
+      bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
     ),
-    builder: (sheetContext) => Padding(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
-      ),
-      child: TransactionFormSheet(
-        initialMode: editBudget != null
-            ? FinancialInputMode.budget
-            : edit != null
-            ? edit.type == TransactionType.income
-                  ? FinancialInputMode.income
-                  : FinancialInputMode.expense
-            : requestedMode,
-        editingTransaction: edit,
-        editingBudget: editBudget,
-        autoScan: autoScan,
-      ),
+    child: TransactionFormSheet(
+      initialMode: editBudget != null
+          ? FinancialInputMode.budget
+          : edit != null
+          ? edit.type == TransactionType.income
+                ? FinancialInputMode.income
+                : FinancialInputMode.expense
+          : requestedMode,
+      editingTransaction: edit,
+      editingBudget: editBudget,
+      autoScan: autoScan,
     ),
   );
+  final saved = dune == null
+      ? await showModalBottomSheet<bool>(
+          context: context,
+          isScrollControlled: true,
+          useSafeArea: true,
+          showDragHandle: true,
+          backgroundColor: AppColors.card,
+          elevation: 0,
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(
+              top: Radius.circular(AppRadius.sheet),
+            ),
+            side: BorderSide(color: AppColors.line),
+          ),
+          builder: body,
+        )
+      : await showModalBottomSheet<bool>(
+          context: context,
+          isScrollControlled: true,
+          useSafeArea: true,
+          backgroundColor: Colors.transparent,
+          barrierColor: const Color(0xA6100A06),
+          builder: (sheetContext) => Theme(
+            data: dune!,
+            child: DuneSheetSurface(child: body(sheetContext)),
+          ),
+        );
   if (saved == true && edit == null && editBudget == null) {
     _lastInputMode = requestedMode;
   }
@@ -417,6 +445,7 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
   @override
   Widget build(BuildContext context) {
     final c = _controller;
+    final skin = Skin.of(context);
     return ConstrainedBox(
       constraints: BoxConstraints(
         maxHeight: MediaQuery.sizeOf(context).height * 0.94,
@@ -439,7 +468,7 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
                               ? 'Edit pemasukan'.tr
                               : 'Edit pengeluaran'.tr
                         : 'Catat Keuangan'.tr,
-                    style: AppText.display(size: 19),
+                    style: skin.display(context, size: 19),
                   ),
                 ),
                 if (!_isEditing && !_isBudget)
@@ -450,7 +479,7 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
                           ? null
                           : () => _scanReceipt(ReceiptImageSource.gallery),
                       icon: const Icon(LucideIcons.image, size: 18),
-                      color: AppColors.ink,
+                      color: skin.ink,
                     ),
                   ),
                 if (!_isEditing && !_isBudget)
@@ -467,14 +496,14 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Icon(LucideIcons.scanLine, size: 18),
-                      color: AppColors.ink,
+                      color: skin.ink,
                     ),
                   ),
                 IconButton(
                   tooltip: 'Tutup'.tr,
                   onPressed: () => Navigator.of(context).pop(false),
                   icon: const Icon(LucideIcons.x, size: 18),
-                  color: AppColors.ink,
+                  color: skin.ink,
                 ),
               ],
             ),
@@ -484,11 +513,11 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
             Obx(() {
               final color = _isBudget
                   ? (_budgetController?.error.value == null
-                        ? AppColors.ink
-                        : AppColors.spend)
+                        ? skin.ink
+                        : skin.alert)
                   : c.type.value == TransactionType.expense
-                  ? AppColors.spend
-                  : AppColors.earn;
+                  ? skin.spend
+                  : skin.earn;
               return Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,
@@ -509,18 +538,22 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
                       c.error.value = null;
                     }
                   },
-                  style: AppText.display(size: 36, color: color),
+                  style: skin.display(context, size: 36, color: color),
                   decoration: InputDecoration(
                     labelText: _isBudget
                         ? 'Batas anggaran (IDR)'.tr
                         : 'Jumlah (IDR)'.tr,
                     floatingLabelBehavior: FloatingLabelBehavior.always,
                     floatingLabelAlignment: FloatingLabelAlignment.center,
-                    labelStyle: AppText.body(size: 11, color: AppColors.mut),
+                    labelStyle: skin.body(context, size: 11, color: skin.mut),
                     hintText: '0',
-                    hintStyle: AppText.display(size: 36, color: AppColors.line),
+                    hintStyle: skin.display(
+                      context,
+                      size: 36,
+                      color: skin.line,
+                    ),
                     prefixText: 'Rp ',
-                    prefixStyle: AppText.display(size: 36, color: color),
+                    prefixStyle: skin.display(context, size: 36, color: color),
                     border: InputBorder.none,
                     enabledBorder: InputBorder.none,
                     focusedBorder: InputBorder.none,
@@ -626,13 +659,13 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
                 initiallyExpanded: _isEditing,
                 title: Text(
                   'Detail tambahan'.tr,
-                  style: AppText.body(size: 13, weight: FontWeight.w700),
+                  style: skin.body(context, size: 13, weight: FontWeight.w700),
                 ),
                 subtitle: Text(
                   _isBudget
                       ? 'Nama dan catatan anggaran'.tr
                       : 'Nama dan catatan'.tr,
-                  style: AppText.body(size: 10.5, color: AppColors.mut),
+                  style: skin.body(context, size: 10.5, color: skin.mut),
                 ),
                 children: [
                   const SizedBox(height: 12),
@@ -669,10 +702,11 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
                 padding: const EdgeInsets.only(top: 6, bottom: 2),
                 child: Text(
                   message,
-                  style: AppText.body(
+                  style: skin.body(
+                    context,
                     size: 12,
                     weight: FontWeight.w700,
-                    color: AppColors.spend,
+                    color: skin.alert,
                   ),
                 ),
               );
@@ -725,9 +759,13 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
                       height: 52,
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(AppRadius.button),
-                        border: Border.all(color: AppColors.line),
+                        border: Border.all(color: skin.line),
                       ),
-                      child: const Icon(LucideIcons.chevronUp, size: 18),
+                      child: Icon(
+                        LucideIcons.chevronUp,
+                        size: 18,
+                        color: skin.ink,
+                      ),
                     ),
                   ),
                 ],
@@ -769,7 +807,7 @@ class _Label extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(top: 12, bottom: 6),
-      child: Text(text.toUpperCase(), style: AppText.label()),
+      child: Text(text.toUpperCase(), style: Skin.of(context).label(context)),
     );
   }
 }
@@ -782,24 +820,27 @@ class _ModeToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final skin = Skin.of(context);
     return LiftSegmented<FinancialInputMode>(
       selected: mode,
       onChanged: onChanged,
+      activeLabelColor: skin.isDune ? const Color(0xFF1A0F08) : Colors.white,
+      inactiveLabelColor: skin.mut,
       segments: [
         LiftSegment(
           value: FinancialInputMode.expense,
           label: 'Pengeluaran'.tr,
-          color: AppColors.spend,
+          color: skin.spend,
         ),
         LiftSegment(
           value: FinancialInputMode.income,
           label: 'Pemasukan'.tr,
-          color: AppColors.earn,
+          color: skin.earn,
         ),
         LiftSegment(
           value: FinancialInputMode.budget,
           label: 'Anggaran'.tr,
-          color: AppColors.ink,
+          color: skin.isDune ? skin.ink : AppColors.ink,
         ),
       ],
     );
@@ -815,30 +856,34 @@ class _PeriodSegment extends StatelessWidget {
   final ValueChanged<BudgetPeriodPreset> onSelect;
 
   @override
-  Widget build(BuildContext context) => LiftSegmented<BudgetPeriodPreset>(
-    selected: selected,
-    onChanged: onSelect,
-    minHeight: 40,
-    verticalPadding: 0,
-    labelSize: 13,
-    activeLabelColor: AppColors.ink,
-    inactiveLabelColor: AppColors.ink2,
-    inactiveWeight: FontWeight.w600,
-    thumbRadius: AppRadius.field - 3,
-    thumbBorderColor: AppColors.line,
-    segments: [
-      LiftSegment(
-        value: BudgetPeriodPreset.currentMonth,
-        label: 'Bulan ini'.tr,
-        color: AppColors.card,
-      ),
-      LiftSegment(
-        value: BudgetPeriodPreset.nextMonth,
-        label: 'Bulan depan'.tr,
-        color: AppColors.card,
-      ),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final skin = Skin.of(context);
+    final thumb = skin.isDune ? skin.line : AppColors.card;
+    return LiftSegmented<BudgetPeriodPreset>(
+      selected: selected,
+      onChanged: onSelect,
+      minHeight: 40,
+      verticalPadding: 0,
+      labelSize: 13,
+      activeLabelColor: skin.ink,
+      inactiveLabelColor: skin.ink2,
+      inactiveWeight: FontWeight.w600,
+      thumbRadius: AppRadius.field - 3,
+      thumbBorderColor: skin.line,
+      segments: [
+        LiftSegment(
+          value: BudgetPeriodPreset.currentMonth,
+          label: 'Bulan ini'.tr,
+          color: thumb,
+        ),
+        LiftSegment(
+          value: BudgetPeriodPreset.nextMonth,
+          label: 'Bulan depan'.tr,
+          color: thumb,
+        ),
+      ],
+    );
+  }
 }
 
 /// Tanggal mulai dan selesai dalam satu kartu, masing-masing bisa diketuk.
@@ -856,22 +901,30 @@ class _BudgetDates extends StatelessWidget {
   final VoidCallback onPickEnd;
 
   @override
-  Widget build(BuildContext context) => Container(
-    decoration: BoxDecoration(
-      color: AppColors.card,
-      borderRadius: BorderRadius.circular(AppRadius.field),
-      border: Border.all(color: AppColors.line),
-    ),
-    child: Row(
-      children: [
-        Expanded(child: _cell('Mulai'.tr, start, onPickStart)),
-        const Icon(LucideIcons.arrowRight, size: 16, color: AppColors.mut),
-        Expanded(child: _cell('Selesai'.tr, end, onPickEnd)),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final skin = Skin.of(context);
+    return Container(
+      decoration: BoxDecoration(
+        color: skin.card,
+        borderRadius: BorderRadius.circular(AppRadius.field),
+        border: Border.all(color: skin.line),
+      ),
+      child: Row(
+        children: [
+          Expanded(child: _cell(context, 'Mulai'.tr, start, onPickStart)),
+          Icon(LucideIcons.arrowRight, size: 16, color: skin.mut),
+          Expanded(child: _cell(context, 'Selesai'.tr, end, onPickEnd)),
+        ],
+      ),
+    );
+  }
 
-  Widget _cell(String label, DateTime date, VoidCallback onTap) => Semantics(
+  Widget _cell(
+    BuildContext context,
+    String label,
+    DateTime date,
+    VoidCallback onTap,
+  ) => Semantics(
     button: true,
     label: 'Pilih tanggal, @date'.trParams({
       'date': '$label ${DateLabel.day(date)}',
@@ -884,11 +937,18 @@ class _BudgetDates extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label, style: AppText.body(size: 10.5, color: AppColors.ink2)),
+            Text(
+              label,
+              style: Skin.of(
+                context,
+              ).body(context, size: 10.5, color: Skin.of(context).ink2),
+            ),
             const SizedBox(height: 2),
             Text(
               DateLabel.day(date),
-              style: AppText.body(size: 13, weight: FontWeight.w700),
+              style: Skin.of(
+                context,
+              ).body(context, size: 13, weight: FontWeight.w700),
             ),
           ],
         ),
@@ -910,6 +970,7 @@ class _DateRow extends StatelessWidget {
     final dateLabel = date == today
         ? 'Hari ini · @date'.trParams({'date': DateLabel.day(date)})
         : DateLabel.day(date);
+    final skin = Skin.of(context);
     return Align(
       alignment: Alignment.center,
       child: Semantics(
@@ -919,7 +980,7 @@ class _DateRow extends StatelessWidget {
           color: Colors.transparent,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.chip),
-            side: const BorderSide(color: AppColors.line),
+            side: BorderSide(color: skin.line),
           ),
           child: InkWell(
             borderRadius: BorderRadius.circular(AppRadius.chip),
@@ -929,20 +990,17 @@ class _DateRow extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(
-                    LucideIcons.calendar,
-                    size: 14,
-                    color: AppColors.ink,
-                  ),
+                  Icon(LucideIcons.calendar, size: 14, color: skin.ink),
                   const SizedBox(width: 6),
                   Flexible(
                     child: Text(
                       dateLabel,
                       textAlign: TextAlign.center,
-                      style: AppText.body(
+                      style: skin.body(
+                        context,
                         size: 11.5,
                         weight: FontWeight.w600,
-                        color: AppColors.ink,
+                        color: skin.ink,
                       ),
                     ),
                   ),

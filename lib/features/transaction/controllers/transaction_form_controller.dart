@@ -1,6 +1,7 @@
 import 'package:get/get.dart';
 
 import '../../../core/constant/domain_enums.dart';
+import '../../../core/services/shared_prefs_service.dart';
 import '../../../core/utils/new_item_signal.dart';
 import '../../../core/services/data_refresh_service.dart';
 import '../../../core/utils/amount_input.dart';
@@ -34,10 +35,13 @@ class TransactionFormController extends GetxController {
     ReceiptImagePicker? imagePicker,
     required ReceiptOcrService ocr,
     DraftRepository? drafts,
+    SharedPrefsService? preferences,
   }) : _imagePicker = imagePicker ?? DeviceReceiptImagePicker(),
        _ocr = ocr,
-       _drafts = drafts;
+       _drafts = drafts,
+       _preferences = preferences;
 
+  final SharedPrefsService? _preferences;
   final TransactionRepository _transactions;
   final CategoryRepository _categories;
   final ReceiptImagePicker _imagePicker;
@@ -117,6 +121,7 @@ class TransactionFormController extends GetxController {
     _reset(initialType);
     await _loadCategories();
     _selectDefaultCategory();
+    await _restoreLastPayment();
     if (prefill == null) return;
     title.value = prefill.title;
     if (prefill.amount > 0) amountDigits.value = prefill.amount.toString();
@@ -124,6 +129,34 @@ class TransactionFormController extends GetxController {
     if (category != null && availableCategories.any((c) => c.id == category)) {
       categoryId.value = category;
     }
+  }
+
+  /// Memilih lagi metode (dan penyedia) dari catatan terakhir. Nilai yang
+  /// tidak dikenal diabaikan, jadi metode tetap Tunai.
+  Future<void> _restoreLastPayment() async {
+    try {
+      final saved = await _preferences?.getLastPayment();
+      if (saved == null) return;
+      final parts = saved.split('|');
+      final method = PaymentMethod.values
+          .where((m) => m.name == parts.first)
+          .firstOrNull;
+      if (method == null) return;
+      choosePayment(
+        method,
+        parts.length > 1 && parts[1].isNotEmpty ? parts[1] : null,
+      );
+    } catch (_) {
+      // Ingatan metode hanya kemudahan; gagal membaca tidak boleh menghalangi.
+    }
+  }
+
+  Future<void> _rememberPayment() async {
+    try {
+      await _preferences?.setLastPayment(
+        '${paymentMethod.value?.name ?? ''}|${paymentProvider.value ?? ''}',
+      );
+    } catch (_) {}
   }
 
   Future<void> startEdit(TransactionModel transaction) async {
@@ -330,6 +363,7 @@ class TransactionFormController extends GetxController {
       if (_editing == null) {
         final newId = await _transactions.insert(model);
         NewItemSignal.markTransaction(newId);
+        await _rememberPayment();
       } else {
         await _transactions.update(model);
       }

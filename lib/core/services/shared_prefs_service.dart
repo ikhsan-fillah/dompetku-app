@@ -7,6 +7,7 @@ class SharedPrefsService {
   static const _kBiometricLockedUntil = 'biometricLockedUntil';
   static const _kThemeMode = 'themeMode';
   static const _kAppearance = 'tampilan';
+  static const _kLastPayment = 'metodeTerakhir';
   static const _kProfileCovers = 'sampulProfil';
   static const _kDisplayName = 'displayName';
   static const _kAutoLockSeconds = 'autoLockSeconds';
@@ -81,6 +82,18 @@ class SharedPrefsService {
   Future<String?> getAppearance() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString(_kAppearance);
+  }
+
+  /// Metode pembayaran terakhir yang dicatat, "metode|penyedia" (penyedia boleh
+  /// kosong). Dibaca oleh form Catat supaya metode yang sama langsung terpilih.
+  Future<String?> getLastPayment() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_kLastPayment);
+  }
+
+  Future<void> setLastPayment(String value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_kLastPayment, value);
   }
 
   Future<void> setAppearance(String value) async {

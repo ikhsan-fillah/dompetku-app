@@ -1,4 +1,7 @@
 import 'package:dompetku_app/core/constant/domain_enums.dart';
+import 'package:dompetku_app/core/services/appearance_service.dart';
+import 'package:dompetku_app/core/services/shared_prefs_service.dart';
+import 'package:dompetku_app/core/theme/dune/dune_tokens.dart';
 import 'package:dompetku_app/core/theme/app_theme.dart';
 import 'package:dompetku_app/core/utils/date_range.dart';
 import 'package:dompetku_app/features/budget/controllers/budget_form_controller.dart';
@@ -13,6 +16,7 @@ import 'package:dompetku_app/features/transaction/widgets/transaction_form_sheet
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 final _now = DateTime(2026, 9, 29, 12);
 
@@ -309,4 +313,71 @@ void main() {
     final ex = tester.takeException();
     expect(ex, isNull);
   });
+
+  for (final appearance in [Appearance.duneNight, Appearance.duneDay]) {
+    for (final scale in [1.0, 1.3]) {
+      testWidgets(
+        'sheet bergaya Dune tidak meluap (${appearance.label}, teks ${(scale * 100).round()}%)',
+        (tester) async {
+          SharedPreferences.setMockInitialValues({});
+          final service = Get.put(AppearanceService(SharedPrefsService()));
+          await service.select(appearance);
+          await tester.binding.setSurfaceSize(const Size(360, 780));
+          addTearDown(() => tester.binding.setSurfaceSize(null));
+          final repository = _Transactions();
+          Get.put(
+            TransactionFormController(
+              repository,
+              _Categories(),
+              ocr: ReceiptOcrService(_NoopReceiptTextRecognizer()),
+            ),
+          );
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: AppTheme.light,
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(
+                  context,
+                ).copyWith(textScaler: TextScaler.linear(scale)),
+                child: child!,
+              ),
+              home: Builder(
+                builder: (context) => Scaffold(
+                  body: Center(
+                    child: ElevatedButton(
+                      onPressed: () => showTransactionSheet(context),
+                      child: const Text('Buka'),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.tap(find.text('Buka'));
+          await tester.pumpAndSettle();
+
+          // Isi sheet memakai tema Dune, bukan klasik.
+          final sheetContext = tester.element(find.text('Catat Keuangan'));
+          expect(DuneTokens.maybeOf(sheetContext), isNotNull);
+
+          await _reveal(tester, find.text('E-wallet'));
+          await tester.tap(find.text('E-wallet'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('GoPay'));
+          await tester.pumpAndSettle();
+          final amount = find.byType(TextField).first;
+          await _reveal(tester, amount);
+          await tester.enterText(amount, '9000');
+          await tester.pump();
+          final save = find.text('Simpan transaksi');
+          await _reveal(tester, save);
+          await tester.tap(save);
+          await tester.pumpAndSettle();
+
+          expect(tester.takeException(), isNull);
+          expect(repository.inserted.single.paymentProvider, 'gopay');
+        },
+      );
+    }
+  }
 }

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_text.dart';
+import '../theme/skin.dart';
 import '../utils/haptics.dart';
 
 /// Satu opsi pada [LiftSegmented]. [color] mewarnai thumb saat opsi ini aktif.
@@ -136,7 +137,7 @@ class _LiftSegmentedState<T> extends State<LiftSegmented<T>> {
     return Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: AppColors.paper2,
+        color: Skin.of(context).well,
         borderRadius: BorderRadius.circular(widget.containerRadius),
         border: widget.containerBorderColor == null
             ? null
