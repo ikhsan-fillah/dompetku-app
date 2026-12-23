@@ -279,6 +279,8 @@ void main() {
     await service.drainPending();
 
     expect(transactions.saved.single.amount, 24100);
+    expect(transactions.saved.single.paymentMethod, PaymentMethod.eWallet);
+    expect(transactions.saved.single.paymentProvider, 'gopay');
     expect(drafts.statuses.values, [DraftStatus.confirmed]);
   });
 

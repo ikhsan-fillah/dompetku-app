@@ -6,6 +6,8 @@ import '../../../core/services/data_refresh_service.dart';
 import '../../../core/utils/amount_input.dart';
 import '../../category/models/category_model.dart';
 import '../../category/repositories/category_repository.dart';
+import '../../drafts/models/draft_model.dart';
+import '../../drafts/repositories/draft_repository.dart';
 import '../../receipt/services/receipt_image_picker.dart';
 import '../../receipt/services/receipt_ocr_service.dart';
 import '../models/transaction_model.dart';
@@ -31,18 +33,25 @@ class TransactionFormController extends GetxController {
     this._categories, {
     ReceiptImagePicker? imagePicker,
     required ReceiptOcrService ocr,
+    DraftRepository? drafts,
   }) : _imagePicker = imagePicker ?? DeviceReceiptImagePicker(),
-       _ocr = ocr;
+       _ocr = ocr,
+       _drafts = drafts;
 
   final TransactionRepository _transactions;
   final CategoryRepository _categories;
   final ReceiptImagePicker _imagePicker;
   final ReceiptOcrService _ocr;
+  final DraftRepository? _drafts;
 
   final type = TransactionType.expense.obs;
   final amountDigits = ''.obs;
   final categoryId = Rxn<int>();
   final paymentMethod = Rxn<PaymentMethod>(PaymentMethod.cash);
+
+  /// Kunci aplikasi/bank, atau nama ketikan sendiri. Hanya berarti untuk
+  /// e-wallet dan transfer; metode lain selalu `null`.
+  final paymentProvider = RxnString();
   final date = _day(DateTime.now()).obs;
   final title = ''.obs;
   final note = ''.obs;
@@ -71,6 +80,7 @@ class TransactionFormController extends GetxController {
     amountDigits.value = '';
     categoryId.value = null;
     paymentMethod.value = PaymentMethod.cash;
+    paymentProvider.value = null;
     date.value = _day(DateTime.now());
     title.value = '';
     note.value = '';
@@ -122,6 +132,7 @@ class TransactionFormController extends GetxController {
     amountDigits.value = transaction.amount.toString();
     categoryId.value = transaction.categoryId;
     paymentMethod.value = transaction.paymentMethod;
+    paymentProvider.value = transaction.paymentProvider;
     date.value = _day(transaction.transactionDate);
     title.value = transaction.title;
     note.value = transaction.note ?? '';
@@ -133,6 +144,19 @@ class TransactionFormController extends GetxController {
     type.value = value;
     error.value = null;
     _selectDefaultCategory();
+  }
+
+  /// Memilih metode. Penyedia dikosongkan bila metodenya tidak punya
+  /// penyedia (Tunai, QRIS, Lainnya) atau bila tidak diberikan.
+  void choosePayment(PaymentMethod method, [String? provider]) {
+    paymentMethod.value = method;
+    final hasProvider =
+        method == PaymentMethod.eWallet || method == PaymentMethod.bankTransfer;
+    final trimmed = provider?.trim();
+    paymentProvider.value = hasProvider && trimmed != null && trimmed.isNotEmpty
+        ? trimmed
+        : null;
+    error.value = null;
   }
 
   void pressKey(String key) {
@@ -214,7 +238,63 @@ class TransactionFormController extends GetxController {
   }
 
   /// Menyimpan transaksi. Mengembalikan true bila berhasil.
-  Future<bool> save() async {
+  Future<bool> save() => _persist();
+
+  /// Menyimpan transaksi baru, lalu mengosongkan jumlah, nama, dan catatan.
+  /// Tanggal, jenis, dan metode tetap, untuk mencatat beberapa belanja
+  /// berturut-turut.
+  Future<bool> saveAndAddAnother() async {
+    if (isEditing) return false;
+    if (!await _persist()) return false;
+    amountDigits.value = '';
+    title.value = '';
+    note.value = '';
+    error.value = null;
+    return true;
+  }
+
+  /// Menyimpan isian sebagai draf manual, tanpa syarat kategori, supaya bisa
+  /// dilengkapi nanti di Draf.
+  Future<bool> saveAsDraft() async {
+    final drafts = _drafts;
+    final value = amount;
+    if (value == null || value <= 0) {
+      error.value = 'Nominal harus lebih dari nol.'.tr;
+      return false;
+    }
+    if (drafts == null || isEditing) return false;
+    saving.value = true;
+    try {
+      final merchant = title.value.trim();
+      final noteText = note.value.trim();
+      final at = _timestampFor(date.value);
+      await drafts.insertIfNew(
+        DraftModel(
+          source: 'Manual',
+          kind: type.value,
+          amount: value,
+          merchant: merchant.isEmpty ? null : merchant,
+          categoryId: categoryId.value,
+          paymentMethod: paymentMethod.value,
+          paymentProvider: paymentProvider.value,
+          note: noteText.isEmpty ? null : noteText,
+          detectedAt: at,
+          dedupeKey: 'manual:${DateTime.now().microsecondsSinceEpoch}',
+        ),
+      );
+      if (Get.isRegistered<DataRefreshService>()) {
+        Get.find<DataRefreshService>().bump();
+      }
+      return true;
+    } catch (_) {
+      error.value = 'Gagal menyimpan draf.'.tr;
+      return false;
+    } finally {
+      saving.value = false;
+    }
+  }
+
+  Future<bool> _persist() async {
     final value = amount;
     final problem = _validate(value);
     if (problem != null) {
@@ -241,6 +321,7 @@ class TransactionFormController extends GetxController {
         categoryId: categoryId.value!,
         merchantOrSource: _editing?.merchantOrSource,
         paymentMethod: paymentMethod.value,
+        paymentProvider: paymentProvider.value,
         note: noteText.isEmpty ? null : noteText,
         receiptPath: _editing?.receiptPath,
         createdAt: _editing?.createdAt ?? now,

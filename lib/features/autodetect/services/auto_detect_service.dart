@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import '../../../core/constant/domain_enums.dart';
+import '../../../core/constant/payment_provider.dart';
 import '../../../core/services/data_refresh_service.dart';
 import '../../category/models/category_model.dart';
 import '../../category/repositories/category_repository.dart';
@@ -138,6 +139,10 @@ class AutoDetectService {
       if (categoryId == null) return;
       final now = DateTime.now();
       final merchant = draft.merchant?.trim();
+      final payment = paymentFromSource(
+        draft.source,
+        method: draft.paymentMethod,
+      );
       await transactions.insert(
         TransactionModel(
           type: draft.kind,
@@ -148,6 +153,8 @@ class AutoDetectService {
           transactionDate: draft.detectedAt.toLocal(),
           categoryId: categoryId,
           merchantOrSource: merchant ?? draft.source,
+          paymentMethod: payment.method,
+          paymentProvider: draft.paymentProvider ?? payment.provider,
           note: 'Dicatat otomatis dari notifikasi ${draft.source}',
           createdAt: now,
           updatedAt: now,

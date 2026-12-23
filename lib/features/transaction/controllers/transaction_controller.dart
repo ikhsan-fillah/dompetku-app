@@ -318,6 +318,7 @@ class TransactionController extends GetxController {
           categoryId: transaction.categoryId,
           merchantOrSource: transaction.merchantOrSource,
           paymentMethod: transaction.paymentMethod,
+          paymentProvider: transaction.paymentProvider,
           note: transaction.note,
           receiptPath: transaction.receiptPath,
           createdAt: now,

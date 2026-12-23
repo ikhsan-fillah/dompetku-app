@@ -7,6 +7,7 @@ const Map<String, String> enTransaction = {
   'Gagal menghapus transaksi.': 'Failed to delete the transaction.',
   'Gagal memuat transaksi.': 'Failed to load transactions.',
   'Gagal menyimpan transaksi.': 'Failed to save the transaction.',
+  'Gagal menyimpan draf.': 'Failed to save the draft.',
   'Gagal menduplikasi transaksi.': 'Failed to duplicate the transaction.',
   'Tidak dapat membuka kamera atau galeri.':
       'Cannot open the camera or gallery.',

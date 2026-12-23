@@ -81,6 +81,9 @@ class AppPages {
             Get.find(),
             Get.find(),
             ocr: ReceiptOcrService(MlKitReceiptTextRecognizer()),
+            drafts: Get.isRegistered<DraftRepository>()
+                ? Get.find<DraftRepository>()
+                : null,
           ),
           fenix: true,
         );

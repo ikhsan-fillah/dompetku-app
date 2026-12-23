@@ -1,6 +1,7 @@
 import 'package:get/get.dart';
 
 import '../../../core/constant/domain_enums.dart';
+import '../../../core/constant/payment_provider.dart';
 import '../../../core/services/data_refresh_service.dart';
 import '../../../core/state/resource_state.dart';
 import '../../category/models/category_model.dart';
@@ -157,6 +158,10 @@ class DraftController extends GetxController {
   TransactionModel _toTransaction(DraftModel draft, int categoryId) {
     final now = DateTime.now();
     final merchant = draft.merchant?.trim();
+    final payment = paymentFromSource(
+      draft.source,
+      method: draft.paymentMethod,
+    );
     return TransactionModel(
       type: draft.kind,
       title: (merchant == null || merchant.isEmpty) ? draft.source : merchant,
@@ -164,6 +169,9 @@ class DraftController extends GetxController {
       transactionDate: draft.detectedAt.toLocal(),
       categoryId: categoryId,
       merchantOrSource: merchant ?? draft.source,
+      paymentMethod: payment.method,
+      paymentProvider: draft.paymentProvider ?? payment.provider,
+      note: draft.note,
       createdAt: now,
       updatedAt: now,
     );

@@ -11,6 +11,8 @@ class DraftModel {
     this.merchant,
     this.categoryId,
     this.paymentMethod,
+    this.paymentProvider,
+    this.note,
     required this.detectedAt,
     this.status = DraftStatus.pending,
     required this.dedupeKey,
@@ -25,6 +27,10 @@ class DraftModel {
   final String? merchant;
   final int? categoryId;
   final PaymentMethod? paymentMethod;
+  final String? paymentProvider;
+
+  /// Catatan draf buatan sendiri; draf notifikasi tidak punya.
+  final String? note;
   final DateTime detectedAt;
   final DraftStatus status;
   final String dedupeKey;
@@ -40,6 +46,8 @@ class DraftModel {
         merchant: merchant ?? this.merchant,
         categoryId: categoryId ?? this.categoryId,
         paymentMethod: paymentMethod,
+        paymentProvider: paymentProvider,
+        note: note,
         detectedAt: detectedAt,
         status: status,
         dedupeKey: dedupeKey,
