@@ -4,8 +4,14 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/constant/domain_enums.dart';
 import '../../../core/services/data_refresh_service.dart';
+import '../../../core/services/appearance_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
+import '../../../core/theme/dune/dune_theme.dart';
+import '../../../core/theme/skin.dart';
+import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/dune/dune_page.dart';
+import '../../../core/widgets/dune/dune_sheet.dart';
 import '../../../core/utils/date_label.dart';
 import '../../../core/utils/formatter.dart';
 import '../../../core/widgets/app_title_bar.dart';
@@ -63,7 +69,14 @@ class _ReceiptReviewPageState extends State<ReceiptReviewPage> {
   List<CategoryModel> _categories = [];
   bool _saving = false;
 
+  /// Barang hasil baca struk. Hanya diisi bila jumlahnya cocok dengan total
+  /// terbaca; daftar yang tidak cocok bisa salah baca dan tidak ditampilkan.
   late final List<ReceiptLineItem> _receiptItems;
+
+  /// Cocok dengan total yang sekarang, termasuk setelah total diubah sendiri.
+  bool get _itemsMatch =>
+      _receiptItems.isNotEmpty &&
+      _receiptItems.fold<int>(0, (sum, item) => sum + item.amount) == _total;
 
   @override
   void initState() {
@@ -73,7 +86,12 @@ class _ReceiptReviewPageState extends State<ReceiptReviewPage> {
     _merchant = widget.initialMerchant ?? parsed?.merchant ?? '';
     _date = widget.initialDate ?? parsed?.date ?? DateTime.now();
     _total = widget.initialTotal ?? parsed?.total ?? 0;
-    _receiptItems = const [];
+    _receiptItems = parsed != null && parsed.itemsMatchTotal
+        ? [
+            for (final item in parsed.items)
+              ReceiptLineItem(name: item.name, amount: item.amount),
+          ]
+        : const [];
 
     _loadCategories();
   }
@@ -168,18 +186,16 @@ class _ReceiptReviewPageState extends State<ReceiptReviewPage> {
 
   void _chooseCategory() {
     if (_categories.isEmpty) return;
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      backgroundColor: AppColors.card,
-      builder: (ctx) => SafeArea(
+    showSkinSheet<void>(context, dragHandle: true, (ctx) {
+      final skin = Skin.of(ctx);
+      return SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Pilih Kategori'.tr, style: AppText.display(size: 18)),
+              Text('Pilih Kategori'.tr, style: skin.display(ctx, size: 18)),
               const SizedBox(height: 12),
               Flexible(
                 child: ListView.builder(
@@ -189,9 +205,12 @@ class _ReceiptReviewPageState extends State<ReceiptReviewPage> {
                     final cat = _categories[index];
                     final isSelected = cat.id == _selectedCategory?.id;
                     return ListTile(
-                      title: Text(cat.name, style: AppText.body(size: 14)),
+                      title: Text(cat.name, style: skin.body(ctx, size: 14)),
                       trailing: isSelected
-                          ? const Icon(LucideIcons.check, color: AppColors.ink)
+                          ? Icon(
+                              LucideIcons.check,
+                              color: skin.isDune ? skin.accent : skin.ink,
+                            )
                           : null,
                       onTap: () {
                         setState(() => _selectedCategory = cat);
@@ -204,8 +223,8 @@ class _ReceiptReviewPageState extends State<ReceiptReviewPage> {
             ],
           ),
         ),
-      ),
-    );
+      );
+    });
   }
 
   Future<void> _confirmAndSave() async {
@@ -253,168 +272,142 @@ class _ReceiptReviewPageState extends State<ReceiptReviewPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final categoryName = _selectedCategory?.displayName ?? '-';
-
-    return Scaffold(
-      backgroundColor: AppColors.paper,
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Header Top Bar
-            AppTitleBar(title: 'Periksa struk'.tr),
-            const SizedBox(height: 8),
-
-            // Content List
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
+  Widget build(BuildContext context) => AppearanceBuilder(
+    builder: (context, appearance) => appearance.isDune
+        ? DuneScope(
+            isDay: appearance == Appearance.duneDay,
+            child: Builder(
+              builder: (context) =>
+                  DunePage(title: 'Periksa struk'.tr, child: _content(context)),
+            ),
+          )
+        : Scaffold(
+            backgroundColor: AppColors.paper,
+            body: SafeArea(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Realistic Receipt Paper Card
-                  _ReceiptPaperCard(
-                    merchant: _merchant.toUpperCase(),
-                    items: _receiptItems,
-                    total: _total,
-                    dateTimeText:
-                        '${_date.day.toString().padLeft(2, '0')}/${_date.month.toString().padLeft(2, '0')}/${_date.year} ${_date.hour.toString().padLeft(2, '0')}:${_date.minute.toString().padLeft(2, '0')}',
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Card 1: Merchant
-                  _ReviewFieldCard(
-                    label: 'Merchant'.tr,
-                    value: _merchant,
-                    statusText: 'Yakin'.tr,
-                    isSure: true,
-                    onTap: _editMerchant,
-                  ),
-                  const SizedBox(height: 10),
-
-                  // Card 2: Tanggal
-                  _ReviewFieldCard(
-                    label: 'Tanggal'.tr,
-                    value: DateLabel.day(_date),
-                    statusText: 'Yakin'.tr,
-                    isSure: true,
-                    onTap: _editDate,
-                  ),
-                  const SizedBox(height: 10),
-
-                  // Card 3: Total (Field yang kurang yakin ditandai "Periksa".tr)
-                  _ReviewFieldCard(
-                    label: 'Total'.tr,
-                    value: formatIdr(_total),
-                    statusText: _totalDoubtful ? 'Periksa'.tr : 'Yakin'.tr,
-                    isSure: !_totalDoubtful,
-                    isWarn: _totalDoubtful,
-                    onTap: _editTotal,
-                  ),
-                  const SizedBox(height: 10),
-
-                  // Card 4: Kategori Disarankan
-                  _ReviewFieldCard(
-                    label: 'Kategori disarankan'.tr,
-                    value: categoryName,
-                    actionText: 'Ubah'.tr,
-                    onTap: _chooseCategory,
-                  ),
-                  const SizedBox(height: 20),
-
-                  // Privacy disclaimer
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(
-                        LucideIcons.lock,
-                        size: 13,
-                        color: AppColors.mut,
-                      ),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          'Belum ada yang tersimpan sampai kamu menekan Konfirmasi.'
-                              .tr,
-                          textAlign: TextAlign.center,
-                          style: AppText.body(size: 11.5, color: AppColors.mut),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-
-                  // Bottom Action Buttons: Foto ulang & Konfirmasi
-                  Row(
-                    children: [
-                      Expanded(
-                        child: SizedBox(
-                          height: 48,
-                          child: FilledButton(
-                            onPressed: () {
-                              Navigator.of(context).pop();
-                              widget.onRetake?.call();
-                            },
-                            style: FilledButton.styleFrom(
-                              backgroundColor: AppColors.paper2,
-                              foregroundColor: AppColors.ink,
-                              elevation: 0,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            child: Text(
-                              'Foto ulang'.tr,
-                              style: AppText.body(
-                                size: 14,
-                                weight: FontWeight.w700,
-                                color: AppColors.ink,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: SizedBox(
-                          height: 48,
-                          child: FilledButton(
-                            onPressed: _saving ? null : _confirmAndSave,
-                            style: FilledButton.styleFrom(
-                              backgroundColor: AppColors.ink,
-                              foregroundColor: AppColors.paper,
-                              elevation: 0,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            child: _saving
-                                ? const SizedBox(
-                                    width: 20,
-                                    height: 20,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: AppColors.paper,
-                                    ),
-                                  )
-                                : Text(
-                                    'Konfirmasi'.tr,
-                                    style: AppText.body(
-                                      size: 14,
-                                      weight: FontWeight.w700,
-                                      color: AppColors.paper,
-                                    ),
-                                  ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                  AppTitleBar(title: 'Periksa struk'.tr),
+                  const SizedBox(height: 8),
+                  Expanded(child: _content(context)),
                 ],
+              ),
+            ),
+          ),
+  );
+
+  Widget _content(BuildContext context) {
+    final skin = Skin.of(context);
+    final categoryName = _selectedCategory?.displayName ?? '-';
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
+      children: [
+        // Kertas struk
+        _ReceiptPaperCard(
+          merchant: _merchant.toUpperCase(),
+          items: _itemsMatch ? _receiptItems : const [],
+          total: _total,
+          dateTimeText:
+              '${_date.day.toString().padLeft(2, '0')}/${_date.month.toString().padLeft(2, '0')}/${_date.year} ${_date.hour.toString().padLeft(2, '0')}:${_date.minute.toString().padLeft(2, '0')}',
+        ),
+        const SizedBox(height: 16),
+        _ReviewFieldCard(
+          label: 'Merchant'.tr,
+          value: _merchant,
+          statusText: 'Yakin'.tr,
+          isSure: true,
+          onTap: _editMerchant,
+        ),
+        const SizedBox(height: 10),
+        _ReviewFieldCard(
+          label: 'Tanggal'.tr,
+          value: DateLabel.day(_date),
+          statusText: 'Yakin'.tr,
+          isSure: true,
+          onTap: _editDate,
+        ),
+        const SizedBox(height: 10),
+        // Total: field yang kurang yakin ditandai "Periksa"
+        _ReviewFieldCard(
+          label: 'Total'.tr,
+          value: formatIdr(_total),
+          statusText: _totalDoubtful ? 'Periksa'.tr : 'Yakin'.tr,
+          isSure: !_totalDoubtful,
+          isWarn: _totalDoubtful,
+          onTap: _editTotal,
+        ),
+        if (_itemsMatch) ...[
+          const SizedBox(height: 8),
+          Row(
+            key: const Key('receipt-items-match'),
+            children: [
+              Icon(
+                LucideIcons.check,
+                size: 14,
+                color: skin.isDune ? skin.earn : AppColors.earn,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'Cocok dengan jumlah barang'.tr,
+                  style: skin.body(
+                    context,
+                    size: 12,
+                    weight: FontWeight.w600,
+                    color: skin.isDune ? skin.earn : AppColors.earn,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+        const SizedBox(height: 10),
+        _ReviewFieldCard(
+          label: 'Kategori disarankan'.tr,
+          value: categoryName,
+          actionText: 'Ubah'.tr,
+          onTap: _chooseCategory,
+        ),
+        const SizedBox(height: 20),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(LucideIcons.lock, size: 13, color: skin.mut),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                'Belum ada yang tersimpan sampai kamu menekan Konfirmasi.'.tr,
+                textAlign: TextAlign.center,
+                style: skin.body(context, size: 11.5, color: skin.mut),
               ),
             ),
           ],
         ),
-      ),
+        const SizedBox(height: 20),
+        Row(
+          children: [
+            Expanded(
+              child: AppButton(
+                label: 'Foto ulang'.tr,
+                kind: AppButtonKind.soft,
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  widget.onRetake?.call();
+                },
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: AppButton(
+                key: const Key('receipt-confirm'),
+                label: 'Konfirmasi'.tr,
+                loading: _saving,
+                onPressed: _saving ? null : _confirmAndSave,
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -474,31 +467,24 @@ class _ReceiptPaperCard extends StatelessWidget {
                     letterSpacing: 0.5,
                   ),
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  'Jl. Kaliurang Km 7, Sleman',
-                  textAlign: TextAlign.center,
-                  style: AppText.mono(
-                    size: 11,
-                    color: AppColors.mut,
-                    letterSpacing: 0,
-                  ),
-                ),
                 const SizedBox(height: 12),
                 const _DashedLine(),
                 const SizedBox(height: 12),
                 for (final item in items) ...[
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        item.name,
-                        style: AppText.mono(
-                          size: 11.5,
-                          color: AppColors.receiptText,
-                          letterSpacing: 0,
+                      Expanded(
+                        child: Text(
+                          item.name,
+                          style: AppText.mono(
+                            size: 11.5,
+                            color: AppColors.receiptText,
+                            letterSpacing: 0,
+                          ),
                         ),
                       ),
+                      const SizedBox(width: 8),
                       Text(
                         _formatNumber(item.amount),
                         style: AppText.mono(
@@ -616,8 +602,13 @@ class _ReviewFieldCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bgColor = isWarn ? AppColors.warnSoft : AppColors.card;
-    final borderColor = isWarn ? AppColors.warn : AppColors.line;
+    final skin = Skin.of(context);
+    final warn = skin.isDune ? skin.accent : AppColors.warn;
+    final bgColor = isWarn
+        ? (skin.isDune ? skin.accentSoft : AppColors.warnSoft)
+        : skin.card;
+    final borderColor = isWarn ? warn : skin.line;
+    final sure = skin.isDune ? skin.earn : AppColors.earn;
 
     return Material(
       color: bgColor,
@@ -638,15 +629,15 @@ class _ReviewFieldCard extends StatelessWidget {
                   children: [
                     Text(
                       label,
-                      style: AppText.body(size: 11, color: AppColors.mut),
+                      style: skin.body(context, size: 11, color: skin.mut),
                     ),
                     const SizedBox(height: 3),
                     Text(
                       value,
-                      style: AppText.body(
+                      style: skin.body(
+                        context,
                         size: 14,
                         weight: FontWeight.w700,
-                        color: AppColors.ink,
                       ),
                     ),
                   ],
@@ -659,15 +650,16 @@ class _ReviewFieldCard extends StatelessWidget {
                     Icon(
                       isWarn ? LucideIcons.bell : LucideIcons.check,
                       size: 14,
-                      color: isWarn ? AppColors.warn : AppColors.earn,
+                      color: isWarn ? warn : sure,
                     ),
                     const SizedBox(width: 4),
                     Text(
                       statusText!,
-                      style: AppText.body(
+                      style: skin.body(
+                        context,
                         size: 12,
                         weight: FontWeight.w700,
-                        color: isWarn ? AppColors.warn : AppColors.earn,
+                        color: isWarn ? warn : sure,
                       ),
                     ),
                   ],
@@ -675,11 +667,9 @@ class _ReviewFieldCard extends StatelessWidget {
               if (actionText != null)
                 Text(
                   actionText!,
-                  style: AppText.body(
-                    size: 12.5,
-                    weight: FontWeight.w700,
-                    color: AppColors.ink,
-                  ).copyWith(decoration: TextDecoration.underline),
+                  style: skin
+                      .body(context, size: 12.5, weight: FontWeight.w700)
+                      .copyWith(decoration: TextDecoration.underline),
                 ),
             ],
           ),

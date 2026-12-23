@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/services/appearance_service.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text.dart';
+import '../../../core/theme/dune/dune_theme.dart';
+import '../../../core/theme/skin.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_title_bar.dart';
+import '../../../core/widgets/dune/dune_page.dart';
+import '../../../core/widgets/skin_card.dart';
 import '../services/auto_detect_service.dart';
 import '../services/auto_detect_settings.dart';
 
@@ -18,6 +22,8 @@ class AutoDetectPage extends StatefulWidget {
 
 class _AutoDetectPageState extends State<AutoDetectPage>
     with WidgetsBindingObserver {
+  /// Nama sumber persis seperti yang ditulis parser (dipakai juga oleh Kotlin
+  /// untuk membaca sakelar mati).
   static const _apps = [
     'BCA mobile',
     'GoPay',
@@ -39,6 +45,8 @@ class _AutoDetectPageState extends State<AutoDetectPage>
   final AutoDetectSettings _settings = AutoDetectSettings();
   bool? _enabled;
   bool _saveAuto = false;
+  Set<String> _off = const {};
+  Map<String, int> _pending = const {};
 
   @override
   void initState() {
@@ -87,104 +95,187 @@ class _AutoDetectPageState extends State<AutoDetectPage>
     final enabled = await _service.isAccessEnabled();
     final saveAuto = await _settings.getSaveAuto();
     final diagnostics = await _service.diagnostics();
+    final off = await _settings.getOffSources();
+    final pending = await _service.pendingBySource();
     if (!mounted) return;
     setState(() {
+      _off = off;
+      _pending = pending;
       _diagnostics = diagnostics;
       _enabled = enabled;
       _saveAuto = saveAuto;
     });
   }
 
+  Future<void> _toggleSource(String source, bool on) async {
+    await _settings.setSourceEnabled(source, on);
+    final off = await _settings.getOffSources();
+    if (mounted) setState(() => _off = off);
+  }
+
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.paper,
-      body: SafeArea(
-        child: Column(
-          children: [
-            AppTitleBar(title: 'Deteksi otomatis'.tr),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+  Widget build(BuildContext context) => AppearanceBuilder(
+    builder: (context, appearance) => appearance.isDune
+        ? DuneScope(
+            isDay: appearance == Appearance.duneDay,
+            child: Builder(
+              builder: (context) =>
+                  DunePage(title: 'Deteksi otomatis'.tr, child: _list(context)),
+            ),
+          )
+        : Scaffold(
+            backgroundColor: AppColors.paper,
+            body: SafeArea(
+              child: Column(
                 children: [
-                  _Card(
-                    title: 'Yang kami baca'.tr,
-                    body:
-                        'Notifikasi pembayaran dari aplikasi yang kamu pilih. Kode OTP, promo, dan teks notifikasi mentah tidak pernah disimpan.'
-                            .tr,
-                  ),
-                  _Card(
-                    title: 'Akses notifikasi'.tr,
-                    body: _enabled == null
-                        ? 'Memeriksa…'.tr
-                        : (_enabled!
-                              ? 'Aktif'.tr
-                              : 'Nonaktif. Jika tombolnya abu-abu (Android 13+), buka Info aplikasi, ketuk ⋮ > "Izinkan pengaturan terbatas", lalu kembali dan aktifkan.'
-                                    .tr),
-                    footer: Column(
-                      children: [
-                        AppButton(
-                          label: 'Buka akses notifikasi'.tr,
-                          onPressed: () async {
-                            await _service.openAccessSettings();
-                          },
-                        ),
-                        const SizedBox(height: 8),
-                        AppButton(
-                          label: 'Buka info aplikasi'.tr,
-                          kind: AppButtonKind.outline,
-                          onPressed: () => _service.openAppDetails(),
-                        ),
-                      ],
+                  AppTitleBar(title: 'Deteksi otomatis'.tr),
+                  Expanded(child: _list(context)),
+                ],
+              ),
+            ),
+          ),
+  );
+
+  Widget _appRow(BuildContext context, String app) {
+    final skin = Skin.of(context);
+    final on = !_off.contains(app);
+    final waiting = _pending[app] ?? 0;
+    final note = !on
+        ? 'Dimatikan'.tr
+        : waiting == 0
+        ? 'Belum ada draf'.tr
+        : waiting == 1
+        ? '1 draf menunggu'.tr
+        : '@count draf menunggu'.trParams({'count': '$waiting'});
+    return MergeSemantics(
+      child: Row(
+        children: [
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    app,
+                    style: skin.body(
+                      context,
+                      size: 13,
+                      weight: FontWeight.w600,
                     ),
                   ),
-                  _Card(title: 'Diagnostik'.tr, body: _diagnosticsText()),
-                  _Card(
-                    title: 'Aplikasi'.tr,
-                    body: 'Dibaca otomatis dari: @apps.'.trParams({
-                      'apps': _apps.join(', '),
-                    }),
-                  ),
-                  _Card(
-                    title: 'Simpan otomatis'.tr,
-                    body: _saveAuto
-                        ? 'Aktif: pembayaran yang terdeteksi langsung dicatat ke kategori Lainnya. Ubah kategorinya nanti di Transaksi.'
-                              .tr
-                        : 'Nonaktif: pembayaran yang terdeteksi menunggu di Draf.'
-                              .tr,
-                    child: SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text('Simpan otomatis'.tr),
-                      value: _saveAuto,
-                      onChanged: (value) async {
-                        await _settings.setSaveAuto(value);
-                        if (mounted) setState(() => _saveAuto = value);
-                      },
+                  Text(
+                    note,
+                    key: Key('source-note-$app'),
+                    style: skin.body(
+                      context,
+                      size: 11.5,
+                      color: waiting > 0 && on ? skin.accent : skin.mut,
                     ),
-                  ),
-                  _Card(
-                    title: 'Mode senyap'.tr,
-                    body:
-                        'Tanpa pop-up saat kamu memakai aplikasi lain. Draf menunggu di Beranda.'
-                            .tr,
-                  ),
-                  _Card(
-                    title: 'Baterai'.tr,
-                    footer: AppButton(
-                      label: 'Buka pengaturan baterai'.tr,
-                      kind: AppButtonKind.outline,
-                      onPressed: () => _service.openBatterySettings(),
-                    ),
-                    body:
-                        'Atur penggunaan baterai Tally ke Tidak dibatasi agar Android tidak menghentikan deteksi.'
-                            .tr,
                   ),
                 ],
               ),
             ),
-          ],
-        ),
+          ),
+          Switch(
+            key: Key('source-switch-$app'),
+            value: on,
+            activeTrackColor: skin.isDune ? skin.accent : AppColors.ink,
+            onChanged: (value) => _toggleSource(app, value),
+          ),
+        ],
       ),
+    );
+  }
+
+  Widget _list(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+      children: [
+        _Card(
+          title: 'Yang kami baca'.tr,
+          body:
+              'Notifikasi pembayaran dari aplikasi yang kamu pilih. Kode OTP, promo, dan teks notifikasi mentah tidak pernah disimpan.'
+                  .tr,
+        ),
+        _Card(
+          title: 'Akses notifikasi'.tr,
+          body: _enabled == null
+              ? 'Memeriksa…'.tr
+              : (_enabled!
+                    ? 'Aktif'.tr
+                    : 'Nonaktif. Jika tombolnya abu-abu (Android 13+), buka Info aplikasi, ketuk ⋮ > "Izinkan pengaturan terbatas", lalu kembali dan aktifkan.'
+                          .tr),
+          footer: Column(
+            children: [
+              AppButton(
+                label: 'Buka akses notifikasi'.tr,
+                onPressed: () async {
+                  await _service.openAccessSettings();
+                },
+              ),
+              const SizedBox(height: 8),
+              AppButton(
+                label: 'Buka info aplikasi'.tr,
+                kind: AppButtonKind.outline,
+                onPressed: () => _service.openAppDetails(),
+              ),
+            ],
+          ),
+        ),
+        _Card(title: 'Diagnostik'.tr, body: _diagnosticsText()),
+        _Card(
+          title: 'Aplikasi yang dipantau'.tr,
+          body:
+              'Matikan aplikasi yang tidak ingin dibaca. Pembayaran dari aplikasi yang dimatikan tidak jadi draf.'
+                  .tr,
+          child: Column(
+            children: [
+              const SizedBox(height: 6),
+              for (final app in _apps) _appRow(context, app),
+            ],
+          ),
+        ),
+        _Card(
+          title: 'Simpan otomatis'.tr,
+          body: _saveAuto
+              ? 'Aktif: pembayaran yang terdeteksi langsung dicatat ke kategori Lainnya. Ubah kategorinya nanti di Transaksi.'
+                    .tr
+              : 'Nonaktif: pembayaran yang terdeteksi menunggu di Draf.'.tr,
+          child: SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            activeTrackColor: Skin.of(context).isDune
+                ? Skin.of(context).accent
+                : null,
+            title: Text(
+              'Simpan otomatis'.tr,
+              style: Skin.of(context).body(context),
+            ),
+            value: _saveAuto,
+            onChanged: (value) async {
+              await _settings.setSaveAuto(value);
+              if (mounted) setState(() => _saveAuto = value);
+            },
+          ),
+        ),
+        _Card(
+          title: 'Mode senyap'.tr,
+          body:
+              'Tanpa pop-up saat kamu memakai aplikasi lain. Draf menunggu di Beranda.'
+                  .tr,
+        ),
+        _Card(
+          title: 'Baterai'.tr,
+          footer: AppButton(
+            label: 'Buka pengaturan baterai'.tr,
+            kind: AppButtonKind.outline,
+            onPressed: () => _service.openBatterySettings(),
+          ),
+          body:
+              'Atur penggunaan baterai Tally ke Tidak dibatasi agar Android tidak menghentikan deteksi.'
+                  .tr,
+        ),
+      ],
     );
   }
 }
@@ -204,25 +295,32 @@ class _Card extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.line),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title, style: AppText.body(size: 13, weight: FontWeight.w700)),
-          if (body.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(body, style: AppText.body(size: 12, color: AppColors.ink2)),
-          ],
-          ?child,
-          if (footer != null) ...[const SizedBox(height: 12), footer!],
-        ],
+    final skin = Skin.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: SkinCard(
+        padding: const EdgeInsets.all(14),
+        child: SizedBox(
+          width: double.infinity,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: skin.body(context, size: 13, weight: FontWeight.w700),
+              ),
+              if (body.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  body,
+                  style: skin.body(context, size: 12, color: skin.ink2),
+                ),
+              ],
+              ?child,
+              if (footer != null) ...[const SizedBox(height: 12), footer!],
+            ],
+          ),
+        ),
       ),
     );
   }

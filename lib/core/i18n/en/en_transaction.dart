@@ -104,6 +104,7 @@ const Map<String, String> enTransaction = {
   'Pilih Kategori': 'Choose Category',
   'Gagal menyimpan transaksi. Coba lagi.':
       'Failed to save the transaction. Please try again.',
+  'Cocok dengan jumlah barang': 'Matches the item total',
   'Periksa struk': 'Check receipt',
   'Merchant': 'Merchant',
   'Yakin': 'Sure',

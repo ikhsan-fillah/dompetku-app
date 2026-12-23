@@ -4,12 +4,18 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../core/services/appearance_service.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/dune/dune_icons.dart';
+import '../../../core/theme/dune/dune_theme.dart';
+import '../../../core/theme/skin.dart';
+import '../../../core/widgets/app_chip.dart';
+import '../../../core/widgets/dune/dune_page.dart';
+import '../../../core/widgets/skin_card.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/utils/date_label.dart';
 import '../../../core/widgets/app_button.dart';
-import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_dialog.dart';
 import '../../../core/widgets/app_title_bar.dart';
 import '../../../core/widgets/app_toast.dart';
@@ -82,158 +88,286 @@ class BackupPage extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final controller = Get.find<BackupController>();
-    return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            AppTitleBar(title: 'Cadangan data'.tr),
-            const SizedBox(height: 14),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.page,
-                  0,
-                  AppSpacing.page,
-                  40,
-                ),
+  Widget build(BuildContext context) => AppearanceBuilder(
+    builder: (context, appearance) => appearance.isDune
+        ? DuneScope(
+            isDay: appearance == Appearance.duneDay,
+            child: Builder(
+              builder: (context) =>
+                  DunePage(title: 'Cadangan data'.tr, child: _list(context)),
+            ),
+          )
+        : Scaffold(
+            body: SafeArea(
+              child: Column(
                 children: [
-                  Obx(
-                    () => _LastBackupCard(
-                      at: controller.lastBackupAt.value,
-                      summary: BackupController.summary(controller.countOf),
+                  AppTitleBar(title: 'Cadangan data'.tr),
+                  const SizedBox(height: 14),
+                  Expanded(child: _list(context)),
+                ],
+              ),
+            ),
+          ),
+  );
+
+  Widget _list(BuildContext context) {
+    final controller = Get.find<BackupController>();
+    final skin = Skin.of(context);
+    final dune = skin.isDune;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.page,
+        0,
+        AppSpacing.page,
+        40,
+      ),
+      children: [
+        Obx(
+          () => _LastBackupCard(
+            at: controller.lastBackupAt.value,
+            summary: BackupController.summary(controller.countOf),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Obx(
+          () => SkinCard(
+            child: Column(
+              children: [
+                if (dune) ...[
+                  _DuneAction(
+                    key: const Key('backup-create'),
+                    icon: DuneIcons.cadangan,
+                    title: 'Buat cadangan (.tally)'.tr,
+                    subtitle: 'Simpan ke Drive, WhatsApp, atau file'.tr,
+                    onTap: controller.busy.value
+                        ? null
+                        : () => _backup(controller),
+                  ),
+                  _DuneAction(
+                    key: const Key('backup-restore'),
+                    icon: DuneIcons.pulihkan,
+                    title: 'Pulihkan dari cadangan'.tr,
+                    subtitle: 'Data di HP ini akan diganti'.tr,
+                    last: true,
+                    onTap: controller.busy.value
+                        ? null
+                        : () => _restore(context, controller),
+                  ),
+                ] else ...[
+                  SettingsTile(
+                    icon: LucideIcons.archive,
+                    title: 'Buat cadangan (.tally)'.tr,
+                    subtitle: 'Simpan ke Drive, WhatsApp, atau file'.tr,
+                    iconBackground: AppColors.paper2,
+                    iconColor: AppColors.ink,
+                    trailing: const Icon(
+                      LucideIcons.chevronRight,
+                      color: AppColors.mut,
+                      size: 18,
+                    ),
+                    onTap: controller.busy.value
+                        ? null
+                        : () => _backup(controller),
+                  ),
+                  SettingsTile(
+                    icon: LucideIcons.archiveRestore,
+                    title: 'Pulihkan dari cadangan'.tr,
+                    subtitle: 'Data di HP ini akan diganti'.tr,
+                    iconBackground: AppColors.spendSoft,
+                    iconColor: AppColors.spend,
+                    showDivider: false,
+                    trailing: const Icon(
+                      LucideIcons.chevronRight,
+                      color: AppColors.mut,
+                      size: 18,
+                    ),
+                    onTap: controller.busy.value
+                        ? null
+                        : () => _restore(context, controller),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        SkinCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: skin.earnSoft,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(
+                      dune ? DuneIcons.laporan : LucideIcons.sheet,
+                      size: 19,
+                      color: skin.earn,
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  Obx(
-                    () => AppCard(
-                      child: Column(
-                        children: [
-                          SettingsTile(
-                            icon: LucideIcons.archive,
-                            title: 'Buat cadangan (.tally)'.tr,
-                            subtitle: 'Simpan ke Drive, WhatsApp, atau file'.tr,
-                            iconBackground: AppColors.paper2,
-                            iconColor: AppColors.ink,
-                            trailing: const Icon(
-                              LucideIcons.chevronRight,
-                              color: AppColors.mut,
-                              size: 18,
-                            ),
-                            onTap: controller.busy.value
-                                ? null
-                                : () => _backup(controller),
-                          ),
-                          SettingsTile(
-                            icon: LucideIcons.archiveRestore,
-                            title: 'Pulihkan dari cadangan'.tr,
-                            subtitle: 'Data di HP ini akan diganti'.tr,
-                            iconBackground: AppColors.spendSoft,
-                            iconColor: AppColors.spend,
-                            showDivider: false,
-                            trailing: const Icon(
-                              LucideIcons.chevronRight,
-                              color: AppColors.mut,
-                              size: 18,
-                            ),
-                            onTap: controller.busy.value
-                                ? null
-                                : () => _restore(context, controller),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  AppCard(
+                  const SizedBox(width: 12),
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: [
-                            Container(
-                              width: 38,
-                              height: 38,
-                              decoration: BoxDecoration(
-                                color: AppColors.earnSoft,
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: const Icon(
-                                LucideIcons.sheet,
-                                size: 19,
-                                color: AppColors.earn,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Ekspor transaksi ke Excel'.tr,
-                                    style: AppText.body(
-                                      size: 14,
-                                      weight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  Text(
-                                    'Buka di Excel atau Google Sheets'.tr,
-                                    style: AppText.body(
-                                      size: 12,
-                                      color: AppColors.mut,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 14),
-                        Obx(
-                          () => Row(
-                            children: [
-                              for (final value in ExportPeriod.values) ...[
-                                if (value != ExportPeriod.values.first)
-                                  const SizedBox(width: 8),
-                                Expanded(
-                                  child: _PeriodPill(
-                                    label: switch (value) {
-                                      ExportPeriod.thisMonth => 'Bulan ini'.tr,
-                                      ExportPeriod.threeMonths => '3 bulan'.tr,
-                                      ExportPeriod.all => 'Semua'.tr,
-                                    },
-                                    selected: controller.period.value == value,
-                                    onTap: () =>
-                                        controller.period.value = value,
-                                  ),
-                                ),
-                              ],
-                            ],
+                        Text(
+                          'Ekspor transaksi ke Excel'.tr,
+                          style: skin.body(
+                            context,
+                            size: 14,
+                            weight: FontWeight.w700,
                           ),
                         ),
-                        const SizedBox(height: 14),
-                        Obx(
-                          () => AppButton(
-                            label: 'Bagikan file .xlsx'.tr,
-                            icon: LucideIcons.share2,
-                            loading: controller.busy.value,
-                            onPressed: () => _export(controller),
-                          ),
+                        Text(
+                          'Buka di Excel atau Google Sheets'.tr,
+                          style: skin.body(context, size: 12, color: skin.mut),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 14),
-                  Text(
-                    'Tally tanpa akun dan tanpa cloud, jadi cadangan adalah satu berkas yang kamu simpan sendiri. Foto struk tidak ikut dicadangkan.'
-                        .tr,
-                    style: AppText.body(size: 12, color: AppColors.mut),
-                  ),
                 ],
               ),
-            ),
-          ],
+              const SizedBox(height: 14),
+              Obx(() {
+                String label(ExportPeriod value) => switch (value) {
+                  ExportPeriod.thisMonth => 'Bulan ini'.tr,
+                  ExportPeriod.threeMonths => '3 bulan'.tr,
+                  ExportPeriod.all => 'Semua'.tr,
+                };
+                if (dune) {
+                  return Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final value in ExportPeriod.values)
+                        AppChip(
+                          key: Key('period-${value.name}'),
+                          label: label(value),
+                          selected: controller.period.value == value,
+                          onTap: () => controller.period.value = value,
+                        ),
+                    ],
+                  );
+                }
+                return Row(
+                  children: [
+                    for (final value in ExportPeriod.values) ...[
+                      if (value != ExportPeriod.values.first)
+                        const SizedBox(width: 8),
+                      Expanded(
+                        child: _PeriodPill(
+                          key: Key('period-${value.name}'),
+                          label: label(value),
+                          selected: controller.period.value == value,
+                          onTap: () => controller.period.value = value,
+                        ),
+                      ),
+                    ],
+                  ],
+                );
+              }),
+              const SizedBox(height: 14),
+              Obx(
+                () => AppButton(
+                  label: 'Bagikan file .xlsx'.tr,
+                  icon: dune ? DuneIcons.bagikan : LucideIcons.share2,
+                  loading: controller.busy.value,
+                  onPressed: () => _export(controller),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        Text(
+          'Setelah berkas dibuat, menu bagikan Android terbuka. Pilih Google Drive di sana kalau ingin menyimpannya ke Drive.'
+              .tr,
+          key: const Key('backup-drive-hint'),
+          style: skin.body(context, size: 12, color: skin.ink2),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Tally tanpa akun dan tanpa cloud, jadi cadangan adalah satu berkas yang kamu simpan sendiri. Foto struk tidak ikut dicadangkan.'
+              .tr,
+          style: skin.body(context, size: 12, color: skin.mut),
+        ),
+      ],
+    );
+  }
+}
+
+/// Baris aksi bergaya Dune: ikon, judul, keterangan, dan panah.
+class _DuneAction extends StatelessWidget {
+  const _DuneAction({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    this.last = false,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback? onTap;
+  final bool last;
+
+  @override
+  Widget build(BuildContext context) {
+    final skin = Skin.of(context);
+    return Semantics(
+      button: true,
+      enabled: onTap != null,
+      label: '$title. $subtitle',
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.smallButton),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          decoration: BoxDecoration(
+            border: last ? null : Border(bottom: BorderSide(color: skin.line2)),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: skin.accentSoft,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, size: 19, color: skin.accent),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: skin.body(
+                        context,
+                        size: 13,
+                        weight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      style: skin.body(context, size: 11, color: skin.mut),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(DuneIcons.kanan, size: 16, color: skin.mut),
+            ],
+          ),
         ),
       ),
     );
@@ -248,8 +382,38 @@ class _LastBackupCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final muted = AppColors.paper.withValues(alpha: 0.7);
+    final skin = Skin.of(context);
     final at = this.at;
+    final text = at == null
+        ? 'Belum pernah'.tr
+        : '${DateLabel.day(at)}, ${BackupPage._time(at)}';
+    if (skin.isDune) {
+      return SkinCard(
+        padding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
+        child: SizedBox(
+          width: double.infinity,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('CADANGAN TERAKHIR'.tr, style: skin.label(context)),
+              const SizedBox(height: 6),
+              Text(
+                text,
+                key: const Key('backup-last'),
+                style: skin.display(context, size: 26),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                summary,
+                key: const Key('backup-summary'),
+                style: skin.mono(context, size: 11.5, color: skin.ink2),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    final muted = AppColors.paper.withValues(alpha: 0.7);
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
       decoration: BoxDecoration(
@@ -265,13 +429,16 @@ class _LastBackupCard extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            at == null
-                ? 'Belum pernah'.tr
-                : '${DateLabel.day(at)}, ${BackupPage._time(at)}',
+            text,
+            key: const Key('backup-last'),
             style: AppText.display(size: 26, color: AppColors.paper),
           ),
           const SizedBox(height: 4),
-          Text(summary, style: AppText.mono(size: 11.5, color: muted)),
+          Text(
+            summary,
+            key: const Key('backup-summary'),
+            style: AppText.mono(size: 11.5, color: muted),
+          ),
         ],
       ),
     );
@@ -280,6 +447,7 @@ class _LastBackupCard extends StatelessWidget {
 
 class _PeriodPill extends StatelessWidget {
   const _PeriodPill({
+    super.key,
     required this.label,
     required this.selected,
     required this.onTap,

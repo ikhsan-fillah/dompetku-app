@@ -21,6 +21,12 @@ const Map<String, String> enAutomation = {
   '1 draf menunggumu': '1 draft waiting for you',
   '@count draf menunggumu': '@count drafts waiting for you',
   'Recurring': 'Recurring',
+  'Aplikasi yang dipantau': 'Monitored apps',
+  'Matikan aplikasi yang tidak ingin dibaca. Pembayaran dari aplikasi yang dimatikan tidak jadi draf.':
+      'Turn off apps you do not want read. Payments from a turned-off app do not become drafts.',
+  'Dimatikan': 'Turned off',
+  '1 draf menunggu': '1 draft waiting',
+  '@count draf menunggu': '@count drafts waiting',
   'Tagihan berikutnya': 'Next bill',
   'Besok': 'Tomorrow',
   '@days hari lagi': 'in @days days',

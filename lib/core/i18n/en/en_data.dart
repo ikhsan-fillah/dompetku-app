@@ -27,6 +27,8 @@ const Map<String, String> enData = {
   'Gagal memulihkan cadangan.': 'Failed to restore the backup.',
   'Tally tanpa akun dan tanpa cloud, jadi cadangan adalah satu berkas yang kamu simpan sendiri. Foto struk tidak ikut dicadangkan.':
       'Tally has no account and no cloud, so a backup is a single file you keep yourself. Receipt photos are not included.',
+  'Setelah berkas dibuat, menu bagikan Android terbuka. Pilih Google Drive di sana kalau ingin menyimpannya ke Drive.':
+      'Once the file is created, the Android share menu opens. Pick Google Drive there if you want to keep it in Drive.',
   // Ekspor Excel
   'Ekspor transaksi ke Excel': 'Export transactions to Excel',
   'Buka di Excel atau Google Sheets': 'Open in Excel or Google Sheets',

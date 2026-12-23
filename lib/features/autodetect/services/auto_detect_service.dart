@@ -42,6 +42,20 @@ class AutoDetectService {
 
   StreamSubscription<dynamic>? _listener;
 
+  /// Jumlah draf yang masih menunggu, per nama sumber (mis. `GoPay`). Kosong
+  /// bila draf tidak bisa dibaca; halaman tetap tampil tanpa angka.
+  Future<Map<String, int>> pendingBySource() async {
+    try {
+      final counts = <String, int>{};
+      for (final draft in await _drafts.getPending()) {
+        counts.update(draft.source, (n) => n + 1, ifAbsent: () => 1);
+      }
+      return counts;
+    } catch (_) {
+      return const {};
+    }
+  }
+
   Future<bool> isAccessEnabled() async {
     try {
       return (await _access.invokeMethod<bool>('isEnabled')) ?? false;
