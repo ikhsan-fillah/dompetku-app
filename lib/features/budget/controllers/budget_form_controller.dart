@@ -25,9 +25,65 @@ class BudgetFormController extends GetxController {
   final error = Rxn<String>();
   BudgetModel? _editing;
 
+  /// Batas anggaran kategori yang sama pada bulan sebelum periode ini; null
+  /// bila tidak ada. Dipakai tombol "Sama dengan bulan lalu".
+  final previousLimit = Rxn<int>();
+
+  /// Ujung penggeser batas. Dinaikkan bila angka yang diketik lebih besar,
+  /// tidak diturunkan saat digeser supaya penggeser tidak melompat.
+  final limitCeiling = _minCeiling.obs;
+
+  static const _minCeiling = 10000000;
+  static const sliderStep = 50000;
+
   bool get isEditing => _editing != null;
   bool get isOverall => false;
   int? get amount => int.tryParse(amountDigits.value);
+
+  /// Mencari batas kategori yang sama pada bulan kalender sebelum bulan mulai.
+  Future<void> refreshPreviousLimit() async {
+    final category = categoryId.value;
+    final start = startDate.value;
+    final from = DateTime(start.year, start.month - 1, 1);
+    final to = DateTime(start.year, start.month, 0);
+    try {
+      final all = await _budgets.getAll(includeArchived: true);
+      final matches = [
+        for (final budget in all)
+          if (budget.id != _editing?.id &&
+              budget.categoryId == category &&
+              !_day(budget.endDate).isBefore(from) &&
+              !_day(budget.startDate).isAfter(to))
+            budget,
+      ]..sort((a, b) => b.startDate.compareTo(a.startDate));
+      previousLimit.value = matches.firstOrNull?.amountLimit;
+    } catch (_) {
+      previousLimit.value = null;
+    }
+  }
+
+  /// Mengisi batas dengan angka bulan lalu.
+  void usePreviousLimit() {
+    final value = previousLimit.value;
+    if (value == null) return;
+    amountDigits.value = value.toString();
+    syncCeiling();
+    error.value = null;
+  }
+
+  /// Dari penggeser: dibulatkan ke kelipatan [sliderStep].
+  void setLimitFromSlider(double value) {
+    final rounded = (value / sliderStep).round() * sliderStep;
+    amountDigits.value = rounded.clamp(0, limitCeiling.value).toString();
+    error.value = null;
+  }
+
+  /// Menaikkan ujung penggeser bila angka yang diketik melewatinya.
+  void syncCeiling() {
+    final value = amount ?? 0;
+    if (value <= limitCeiling.value) return;
+    limitCeiling.value = ((value * 2) / _minCeiling).ceil() * _minCeiling;
+  }
 
   static DateTime _day(DateTime value) {
     final local = value.toLocal();
@@ -76,10 +132,13 @@ class BudgetFormController extends GetxController {
     error.value = null;
     saving.value = false;
     selectedPreset.value = BudgetPeriodPreset.currentMonth;
+    limitCeiling.value = _minCeiling;
+    previousLimit.value = null;
     await _loadCategories();
     if (availableCategories.isNotEmpty) {
       categoryId.value = availableCategories.first.id;
     }
+    await refreshPreviousLimit();
   }
 
   Future<void> startEdit(BudgetModel budget) async {
@@ -93,18 +152,24 @@ class BudgetFormController extends GetxController {
     error.value = null;
     saving.value = false;
     selectedPreset.value = null;
+    limitCeiling.value = _minCeiling;
+    syncCeiling();
+    previousLimit.value = null;
     await _loadCategories();
+    await refreshPreviousLimit();
   }
 
   void setDates({DateTime? start, DateTime? end}) {
     if (start != null) startDate.value = _day(start);
     if (end != null) endDate.value = _day(end);
     error.value = null;
+    refreshPreviousLimit();
   }
 
   void setCategory(int? value) {
     categoryId.value = value;
     error.value = null;
+    refreshPreviousLimit();
   }
 
   @Deprecated('Anggaran keseluruhan tidak lagi didukung.')
@@ -127,6 +192,7 @@ class BudgetFormController extends GetxController {
         endDate.value = _monthEnd(nextMonth);
     }
     error.value = null;
+    refreshPreviousLimit();
   }
 
   String? _validate() {

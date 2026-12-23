@@ -9,6 +9,14 @@ import '../../../core/theme/app_text.dart';
 import '../../../core/widgets/app_title_bar.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/category_icon_box.dart';
+import '../../../core/services/appearance_service.dart';
+import '../../../core/theme/dune/dune_icons.dart';
+import '../../../core/theme/dune/dune_theme.dart';
+import '../../../core/utils/formatter.dart';
+import '../../../core/widgets/dune/dune_button.dart';
+import '../../../core/widgets/dune/dune_list.dart';
+import '../../../core/widgets/dune/dune_page.dart';
+import '../../../core/widgets/dune/dune_surface.dart';
 import '../controllers/budget_controller.dart';
 import '../models/budget_view_model.dart';
 import '../widgets/confirm_delete_budget.dart';
@@ -58,7 +66,102 @@ class _BudgetArchivePageState extends State<BudgetArchivePage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => AppearanceBuilder(
+    builder: (context, appearance) => appearance.isDune
+        ? DuneScope(
+            isDay: appearance == Appearance.duneDay,
+            child: Builder(builder: _duneBody),
+          )
+        : _classicBody(context),
+  );
+
+  Widget _duneBody(BuildContext context) {
+    return DunePage(
+      title: 'Anggaran terarsip'.tr,
+      child: Obx(() {
+        final current = controller.archived.value;
+        switch (current.status) {
+          case ResourceStatus.idle:
+          case ResourceStatus.loading:
+            return const Center(child: CircularProgressIndicator());
+          case ResourceStatus.error:
+            return Center(
+              child: DuneMessage(
+                icon: DuneIcons.peringatan,
+                title: current.message ?? 'Gagal memuat anggaran terarsip.'.tr,
+                action: DuneButton(
+                  label: 'Coba lagi'.tr,
+                  onPressed: controller.loadArchived,
+                ),
+              ),
+            );
+          case ResourceStatus.empty:
+            return Center(
+              child: DuneMessage(
+                icon: DuneIcons.cadangan,
+                title: 'Tidak ada anggaran terarsip'.tr,
+              ),
+            );
+          case ResourceStatus.success:
+            final items = current.data!;
+            return RefreshIndicator(
+              onRefresh: controller.loadArchived,
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                children: [
+                  DunePanel(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Column(
+                      children: [
+                        for (var i = 0; i < items.length; i++)
+                          DuneRow(
+                            first: i == 0,
+                            title: items[i].budget.name,
+                            subtitle:
+                                (items[i].isOverall
+                                        ? '@used dari @limit · keseluruhan'
+                                        : '@used dari @limit')
+                                    .tr
+                                    .replaceAll(
+                                      '@used',
+                                      formatIdr(items[i].used),
+                                    )
+                                    .replaceAll(
+                                      '@limit',
+                                      formatIdr(items[i].budget.amountLimit),
+                                    ),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                DuneIconButton(
+                                  icon: DuneIcons.pulihkan,
+                                  label: 'Pulihkan'.tr,
+                                  onPressed: () => _confirmRestore(items[i]),
+                                ),
+                                DuneIconButton(
+                                  icon: DuneIcons.hapus,
+                                  label: 'Hapus'.tr,
+                                  onPressed: () => confirmDeleteBudget(
+                                    context,
+                                    controller,
+                                    items[i],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            );
+        }
+      }),
+    );
+  }
+
+  Widget _classicBody(BuildContext context) => Scaffold(
     backgroundColor: AppColors.paper,
     body: SafeArea(
       child: Column(

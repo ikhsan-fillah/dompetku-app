@@ -10,6 +10,7 @@ import '../models/budget_model.dart';
 import '../models/budget_view_model.dart';
 import '../repositories/budget_repository.dart';
 import '../services/budget_list_service.dart';
+import '../services/daily_allowance_service.dart';
 import '../../category/models/category_model.dart';
 import '../../../core/constant/domain_enums.dart';
 
@@ -18,8 +19,15 @@ class BudgetController extends GetxController {
     this._repository, {
     TransactionRepository? transactions,
     CategoryRepository? categories,
+    DateTime Function()? clock,
   }) : _transactions = transactions,
-       _categories = categories;
+       _categories = categories,
+       _clock = clock ?? DateTime.now;
+
+  final DateTime Function() _clock;
+
+  /// Jatah belanja sehari dari anggaran aktif; null bila tidak ada.
+  final allowance = Rxn<DailyAllowance>();
 
   final BudgetRepository _repository;
   final TransactionRepository? _transactions;
@@ -126,6 +134,11 @@ class BudgetController extends GetxController {
         for (final budget in budgets)
           BudgetViewModel(budget: budget, used: _usedFor(budget, transactions)),
       ];
+      allowance.value = DailyAllowanceService.compute(
+        budgets: budgets,
+        expenses: transactions,
+        now: _clock(),
+      );
       state.value = items.isEmpty
           ? const ResourceState.empty()
           : ResourceState.success(items);

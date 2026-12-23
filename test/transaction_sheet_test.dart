@@ -5,6 +5,7 @@ import 'package:dompetku_app/core/theme/dune/dune_tokens.dart';
 import 'package:dompetku_app/core/theme/app_theme.dart';
 import 'package:dompetku_app/core/utils/date_range.dart';
 import 'package:dompetku_app/features/budget/controllers/budget_form_controller.dart';
+import 'package:dompetku_app/features/budget/models/budget_model.dart';
 import 'package:dompetku_app/features/budget/repositories/budget_repository.dart';
 import 'package:dompetku_app/features/category/models/category_model.dart';
 import 'package:dompetku_app/features/category/repositories/category_repository.dart';
@@ -53,6 +54,31 @@ class _Budgets implements BudgetRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// Berisi anggaran Makanan bulan lalu supaya tombol "Sama dengan bulan lalu"
+/// muncul.
+class _BudgetsWithLastMonth implements BudgetRepository {
+  @override
+  Future<List<BudgetModel>> getAll({bool includeArchived = false}) async {
+    final now = DateTime.now();
+    return [
+      BudgetModel(
+        id: 5,
+        name: 'Makan',
+        amountLimit: 750000,
+        categoryId: 1,
+        startDate: DateTime(now.year, now.month - 1, 1),
+        endDate: DateTime(now.year, now.month, 0),
+        isArchived: false,
+        createdAt: _now,
+        updatedAt: _now,
+      ),
+    ];
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 class _NoopReceiptTextRecognizer implements ReceiptTextRecognizer {
   @override
   Future<String> recognize(String imagePath) async => '';
@@ -80,11 +106,14 @@ CategoryModel _cat(int id, String name, TransactionType type) {
 Future<_Transactions> _openSheet(
   WidgetTester tester, {
   bool withBudget = false,
+  BudgetRepository? budgets,
 }) async {
   await tester.binding.setSurfaceSize(const Size(500, 900));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   final repository = _Transactions();
-  if (withBudget) Get.put(BudgetFormController(_Budgets(), _Categories()));
+  if (withBudget) {
+    Get.put(BudgetFormController(budgets ?? _Budgets(), _Categories()));
+  }
   Get.put(
     TransactionFormController(
       repository,
@@ -421,5 +450,40 @@ void main() {
     );
     await _reveal(tester, find.text('BCA'));
     expect(find.text('BCA'), findsOneWidget);
+  });
+
+  testWidgets('anggaran: penggeser mengisi batas dan tombol bulan lalu', (
+    tester,
+  ) async {
+    await _openSheet(
+      tester,
+      withBudget: true,
+      budgets: _BudgetsWithLastMonth(),
+    );
+    await tester.tap(find.text('Anggaran').first);
+    await tester.runAsync(
+      () => Future.delayed(const Duration(milliseconds: 200)),
+    );
+    await tester.pumpAndSettle();
+
+    final budget = Get.find<BudgetFormController>();
+    expect(find.byType(Slider), findsOneWidget);
+    await tester.runAsync(budget.refreshPreviousLimit);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Sama dengan bulan lalu'), findsOneWidget);
+
+    await _reveal(tester, find.textContaining('Sama dengan bulan lalu'));
+    await tester.tap(find.textContaining('Sama dengan bulan lalu'));
+    await tester.pumpAndSettle();
+    expect(budget.amountDigits.value, '750000');
+    expect(find.text('750.000'), findsOneWidget);
+
+    await tester.drag(find.byType(Slider), const Offset(60, 0));
+    await tester.pumpAndSettle();
+    expect(int.parse(budget.amountDigits.value) % 50000, 0);
+    expect(budget.amountDigits.value, isNot('750000'));
+
+    await tester.tap(find.text('Pengeluaran').first);
+    await tester.pumpAndSettle();
   });
 }

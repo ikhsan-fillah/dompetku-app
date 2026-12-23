@@ -19,14 +19,13 @@ import '../../../core/widgets/sort_chip.dart';
 import '../../transaction/widgets/transaction_form_sheet.dart';
 import '../../../core/i18n/app_language.dart';
 import '../controllers/budget_controller.dart';
+import '../widgets/budget_sort_filter.dart';
 import '../models/budget_view_model.dart';
 import '../services/budget_list_service.dart';
 import '../../../core/widgets/app_skeleton.dart';
 import '../../../core/widgets/motion.dart';
 import '../../../core/widgets/swipe_actions.dart';
 import '../../../core/widgets/app_toast.dart';
-import '../../../core/widgets/sort_filter_sheet.dart';
-import '../../../core/theme/category_style.dart';
 
 class BudgetPage extends GetView<BudgetController> {
   const BudgetPage({super.key});
@@ -201,7 +200,7 @@ class _Header extends StatelessWidget {
             label: _sortChipLabel(controller.sort.value),
             activeCount: controller.categoryFilter.isEmpty ? 0 : 1,
             tooltip: 'Urutkan & saring'.tr,
-            onTap: () => _openSortFilter(context),
+            onTap: () => openBudgetSortFilter(context, controller),
           ),
         ),
         const SizedBox(width: 4),
@@ -214,42 +213,6 @@ class _Header extends StatelessWidget {
     );
   }
 }
-
-extension on _Header {
-  Future<void> _openSortFilter(BuildContext context) async {
-    final result = await showSortFilterSheet<BudgetSort>(
-      context,
-      value: SortFilterValue(
-        sort: controller.sort.value,
-        categoryIds: {...controller.categoryFilter},
-      ),
-      defaultSort: BudgetSort.persentaseTerpakaiTertinggi,
-      sortOptions: BudgetSort.values,
-      sortLabel: _sortLabel,
-      showAmount: false,
-      showDate: false,
-      categories: [
-        for (final category in controller.expenseCategories)
-          FilterCategory(
-            id: category.id!,
-            name: category.displayName,
-            iconKey: category.iconKey,
-            color: CategoryStyle.color(category.colorValue),
-          ),
-      ],
-    );
-    if (result == null) return;
-    controller.applySortFilter(result.sort, result.categoryIds);
-  }
-}
-
-String _sortLabel(BudgetSort sort) => switch (sort) {
-  BudgetSort.persentaseTerpakaiTertinggi => 'Terpakai tertinggi'.tr,
-  BudgetSort.sisaTerkecil => 'Sisa terkecil'.tr,
-  BudgetSort.limitTerbesar => 'Limit terbesar'.tr,
-  BudgetSort.namaAZ => 'Nama A-Z'.tr,
-  BudgetSort.namaZA => 'Nama Z-A'.tr,
-};
 
 String _sortChipLabel(BudgetSort sort) => switch (sort) {
   BudgetSort.persentaseTerpakaiTertinggi => 'Terpakai'.tr,

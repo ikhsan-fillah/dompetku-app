@@ -224,4 +224,102 @@ void main() {
 
     expect(filtered.availableCategories.map((item) => item.id), [1]);
   });
+
+  group('batas bulan lalu dan penggeser', () {
+    BudgetModel last({
+      int id = 9,
+      int? categoryId = 1,
+      int limit = 750000,
+      DateTime? start,
+      DateTime? end,
+    }) => BudgetModel(
+      id: id,
+      name: 'Makan',
+      amountLimit: limit,
+      categoryId: categoryId,
+      startDate: start ?? DateTime(2026, 8, 1),
+      endDate: end ?? DateTime(2026, 8, 31),
+      isArchived: false,
+      createdAt: _now,
+      updatedAt: _now,
+    );
+
+    BudgetFormController make(List<BudgetModel> budgets) =>
+        BudgetFormController(
+          _FakeBudgets(budgets),
+          _FakeCategories([_category(id: 1), _category(id: 2)]),
+        );
+
+    test('menemukan batas kategori yang sama di bulan sebelumnya', () async {
+      final controller = make([
+        last(),
+        last(id: 10, categoryId: 2, limit: 111000),
+      ]);
+      await controller.startNew(now: DateTime(2026, 9, 10));
+      await controller.refreshPreviousLimit();
+      expect(controller.previousLimit.value, 750000);
+
+      controller.usePreviousLimit();
+      expect(controller.amountDigits.value, '750000');
+    });
+
+    test('kategori lain tidak ikut dan tidak ada batas jadi kosong', () async {
+      final controller = make([last(categoryId: 2)]);
+      await controller.startNew(now: DateTime(2026, 9, 10));
+      await controller.refreshPreviousLimit();
+      expect(controller.previousLimit.value, isNull);
+
+      controller.usePreviousLimit();
+      expect(controller.amountDigits.value, '');
+    });
+
+    test(
+      'anggaran yang sedang diedit tidak dihitung sebagai bulan lalu',
+      () async {
+        final current = last(
+          id: 3,
+          limit: 900000,
+          start: DateTime(2026, 9, 1),
+          end: DateTime(2026, 9, 30),
+        );
+        final controller = make([current]);
+        await controller.startEdit(current);
+        await controller.refreshPreviousLimit();
+        expect(controller.previousLimit.value, isNull);
+      },
+    );
+
+    test('mengganti periode ke bulan depan mencari bulan ini', () async {
+      final controller = make([
+        last(
+          limit: 600000,
+          start: DateTime(2026, 9, 1),
+          end: DateTime(2026, 9, 30),
+        ),
+      ]);
+      await controller.startNew(now: DateTime(2026, 9, 10));
+      controller.setPreset(
+        BudgetPeriodPreset.nextMonth,
+        now: DateTime(2026, 9, 10),
+      );
+      await controller.refreshPreviousLimit();
+      expect(controller.previousLimit.value, 600000);
+    });
+
+    test(
+      'penggeser membulatkan ke kelipatan 50 ribu dan batas atasnya naik',
+      () async {
+        final controller = make([]);
+        await controller.startNew(now: DateTime(2026, 9, 10));
+        expect(controller.limitCeiling.value, 10000000);
+
+        controller.setLimitFromSlider(1234567);
+        expect(controller.amountDigits.value, '1250000');
+
+        controller.amountDigits.value = '30000000';
+        controller.syncCeiling();
+        expect(controller.limitCeiling.value, greaterThanOrEqualTo(30000000));
+      },
+    );
+  });
 }

@@ -12,6 +12,7 @@ import '../../../core/theme/dune/dune_theme.dart';
 import '../../../core/theme/dune/dune_tokens.dart';
 import '../../../core/services/appearance_service.dart';
 import '../../../core/theme/skin.dart';
+import '../../../core/utils/formatter.dart';
 import '../../../core/utils/date_label.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/dune/dune_sheet.dart';
@@ -537,6 +538,7 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
                     final digits = value.replaceAll('.', '');
                     if (_isBudget) {
                       _budgetController?.amountDigits.value = digits;
+                      _budgetController?.syncCeiling();
                       _budgetController?.error.value = null;
                     } else {
                       c.amountDigits.value = digits;
@@ -568,6 +570,51 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
             }),
             const SizedBox(height: 12),
             if (_isBudget && _budgetController != null) ...[
+              Obx(() {
+                final budget = _budgetController;
+                final value = (budget.amount ?? 0).clamp(
+                  0,
+                  budget.limitCeiling.value,
+                );
+                final previous = budget.previousLimit.value;
+                return Column(
+                  children: [
+                    Semantics(
+                      label: 'Geser batas anggaran'.tr,
+                      child: Slider(
+                        value: value.toDouble(),
+                        max: budget.limitCeiling.value.toDouble(),
+                        divisions:
+                            budget.limitCeiling.value ~/
+                            BudgetFormController.sliderStep,
+                        onChanged: (next) {
+                          budget.setLimitFromSlider(next);
+                          _amountField.text = _groupDigits(
+                            budget.amountDigits.value,
+                          );
+                        },
+                      ),
+                    ),
+                    if (previous != null)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: AppChip(
+                          label: 'Sama dengan bulan lalu (@amount)'.trParams({
+                            'amount': formatIdr(previous),
+                          }),
+                          selected: budget.amount == previous,
+                          onTap: () {
+                            budget.usePreviousLimit();
+                            _amountField.text = _groupDigits(
+                              budget.amountDigits.value,
+                            );
+                          },
+                        ),
+                      ),
+                    const SizedBox(height: 10),
+                  ],
+                );
+              }),
               Obx(
                 () => _PeriodSegment(
                   selected: _budgetController.selectedPreset.value,

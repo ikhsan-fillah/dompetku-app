@@ -83,6 +83,25 @@ void main() {
     expect(budgets[1].used, 600000);
     expect(budgets[1].percent, 60);
   });
+  test('jatah sehari dihitung dari anggaran aktif dan pengeluaran', () async {
+    final controller = Get.put(
+      BudgetController(
+        _Budgets([_budget()]),
+        transactions: _Transactions([_tx(400000)]),
+        clock: () => DateTime(2026, 9, 21, 9),
+      ),
+    );
+    await pumpEventQueue();
+    // (1.000.000 - 400.000) / 10 hari tersisa (21 sampai 30 September).
+    expect(controller.allowance.value?.perDay, 60000);
+  });
+  test('tanpa anggaran aktif jatah sehari kosong', () async {
+    final controller = Get.put(
+      BudgetController(_Budgets([]), clock: () => DateTime(2026, 9, 21)),
+    );
+    await pumpEventQueue();
+    expect(controller.allowance.value, isNull);
+  });
   test('arsip memanggil repository dan memuat ulang', () async {
     final repository = _Budgets([_budget()]);
     final controller = Get.put(BudgetController(repository));
