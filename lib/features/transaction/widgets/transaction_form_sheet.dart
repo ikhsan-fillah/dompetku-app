@@ -38,6 +38,7 @@ import '../../budget/models/budget_model.dart';
 import '../../receipt/services/receipt_image_picker.dart';
 import '../../shell/controllers/main_shell_controller.dart';
 import '../../receipt/services/receipt_ocr_service.dart';
+import '../../receipt/views/dune_scan_page.dart';
 import '../../receipt/views/receipt_review_page.dart';
 import '../controllers/transaction_form_controller.dart';
 import '../models/transaction_model.dart';
@@ -468,7 +469,20 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
   }
 
   Future<void> _scanReceipt(ReceiptImageSource source) async {
-    final result = await _controller.scanReceipt(source);
+    ReceiptScanResult? picked;
+    if (source == ReceiptImageSource.camera &&
+        DuneTokens.maybeOf(context) != null) {
+      // Dune: layar Pindai sendiri. Ditutup tanpa foto = kembali ke Catat
+      // dengan isian utuh; kamera gagal = pemindai lama.
+      final outcome = await showDuneScanner(context);
+      if (!mounted || outcome.result == DuneScanResult.cancelled) return;
+      picked = outcome.result == DuneScanResult.captured
+          ? await _controller.scanReceiptFile(outcome.path!)
+          : await _controller.scanReceipt(source);
+    } else {
+      picked = await _controller.scanReceipt(source);
+    }
+    final result = picked;
     if (!mounted || result == null) return;
     final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
@@ -774,25 +788,25 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
                       return ErrorShake(
                         trigger: _shake.value,
                         child: DuneAmountField(
-                        controller: _amountField,
-                        color: color,
-                        label: _isBudget
-                            ? 'Batas anggaran (IDR)'.tr
-                            : 'Jumlah (IDR)'.tr,
-                        inputFormatters: [_formatter],
-                        rejections: _rejections,
-                        onChanged: (value) {
-                          final digits = value.replaceAll('.', '');
-                          if (_isBudget) {
-                            _budgetController?.amountDigits.value = digits;
-                            _budgetController?.syncCeiling();
-                            _budgetController?.error.value = null;
-                          } else {
-                            c.amountDigits.value = digits;
-                            c.error.value = null;
-                          }
-                        },
-                      ),
+                          controller: _amountField,
+                          color: color,
+                          label: _isBudget
+                              ? 'Batas anggaran (IDR)'.tr
+                              : 'Jumlah (IDR)'.tr,
+                          inputFormatters: [_formatter],
+                          rejections: _rejections,
+                          onChanged: (value) {
+                            final digits = value.replaceAll('.', '');
+                            if (_isBudget) {
+                              _budgetController?.amountDigits.value = digits;
+                              _budgetController?.syncCeiling();
+                              _budgetController?.error.value = null;
+                            } else {
+                              c.amountDigits.value = digits;
+                              c.error.value = null;
+                            }
+                          },
+                        ),
                       );
                     }),
                   ),
@@ -1758,48 +1772,52 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
               return ErrorShake(
                 trigger: _shake.value,
                 child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                child: TextField(
-                  controller: _amountField,
-                  keyboardType: TextInputType.number,
-                  textAlign: TextAlign.center,
-                  inputFormatters: [_formatter],
-                  onChanged: (value) {
-                    final digits = value.replaceAll('.', '');
-                    if (_isBudget) {
-                      _budgetController?.amountDigits.value = digits;
-                      _budgetController?.syncCeiling();
-                      _budgetController?.error.value = null;
-                    } else {
-                      c.amountDigits.value = digits;
-                      c.error.value = null;
-                    }
-                  },
-                  style: skin.display(context, size: 36, color: color),
-                  decoration: InputDecoration(
-                    labelText: _isBudget
-                        ? 'Batas anggaran (IDR)'.tr
-                        : 'Jumlah (IDR)'.tr,
-                    floatingLabelBehavior: FloatingLabelBehavior.always,
-                    floatingLabelAlignment: FloatingLabelAlignment.center,
-                    labelStyle: skin.body(context, size: 11, color: skin.mut),
-                    hintText: '0',
-                    hintStyle: skin.display(
-                      context,
-                      size: 36,
-                      color: skin.line,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  child: TextField(
+                    controller: _amountField,
+                    keyboardType: TextInputType.number,
+                    textAlign: TextAlign.center,
+                    inputFormatters: [_formatter],
+                    onChanged: (value) {
+                      final digits = value.replaceAll('.', '');
+                      if (_isBudget) {
+                        _budgetController?.amountDigits.value = digits;
+                        _budgetController?.syncCeiling();
+                        _budgetController?.error.value = null;
+                      } else {
+                        c.amountDigits.value = digits;
+                        c.error.value = null;
+                      }
+                    },
+                    style: skin.display(context, size: 36, color: color),
+                    decoration: InputDecoration(
+                      labelText: _isBudget
+                          ? 'Batas anggaran (IDR)'.tr
+                          : 'Jumlah (IDR)'.tr,
+                      floatingLabelBehavior: FloatingLabelBehavior.always,
+                      floatingLabelAlignment: FloatingLabelAlignment.center,
+                      labelStyle: skin.body(context, size: 11, color: skin.mut),
+                      hintText: '0',
+                      hintStyle: skin.display(
+                        context,
+                        size: 36,
+                        color: skin.line,
+                      ),
+                      prefixText: 'Rp ',
+                      prefixStyle: skin.display(
+                        context,
+                        size: 36,
+                        color: color,
+                      ),
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
                     ),
-                    prefixText: 'Rp ',
-                    prefixStyle: skin.display(context, size: 36, color: color),
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
                   ),
                 ),
-              ),
               );
             }),
             const SizedBox(height: 12),

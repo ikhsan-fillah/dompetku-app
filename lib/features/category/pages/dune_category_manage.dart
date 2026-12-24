@@ -15,12 +15,13 @@ import '../../../core/widgets/dune/dune_surface.dart';
 import '../../../core/widgets/swipe_actions.dart';
 import '../controllers/category_controller.dart';
 import '../models/category_model.dart';
+import '../widgets/dune_category_search.dart';
 
 /// Isi halaman Kategori di tema Dune (L51): chip jenis, satu panel kaca berisi
 /// semua baris, favorit berupa lambang bulan, dan garis di kanan yang ditahan
 /// untuk mengurutkan. Data dan aturan sama dengan tampilan klasik; semua
 /// tindakan dilakukan lewat [controller] dan panggilan balik halaman.
-class DuneCategoryManageView extends StatelessWidget {
+class DuneCategoryManageView extends StatefulWidget {
   const DuneCategoryManageView({
     super.key,
     required this.controller,
@@ -41,6 +42,16 @@ class DuneCategoryManageView extends StatelessWidget {
   final String Function(CategoryModel category, Map<int, int> counts) subtitle;
 
   @override
+  State<DuneCategoryManageView> createState() => _DuneCategoryManageViewState();
+}
+
+class _DuneCategoryManageViewState extends State<DuneCategoryManageView> {
+  /// Teks cari (W14); kosong berarti daftar utuh dan urutan boleh diubah.
+  String _query = '';
+
+  CategoryController get controller => widget.controller;
+
+  @override
   Widget build(BuildContext context) {
     final tokens = DuneTokens.of(context);
     return ListView(
@@ -53,25 +64,28 @@ class DuneCategoryManageView extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Obx(() {
-            final selected = controller.selectedType.value;
-            return Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                DuneDrawChip(
-                  label: 'Pengeluaran'.tr,
-                  selected: selected == TransactionType.expense,
-                  onTap: () => controller.setType(TransactionType.expense),
-                ),
-                DuneDrawChip(
-                  label: 'Pemasukan'.tr,
-                  selected: selected == TransactionType.income,
-                  onTap: () => controller.setType(TransactionType.income),
-                ),
-              ],
-            );
-          }),
+          child: DuneCategorySearchBar(
+            onChanged: (value) => setState(() => _query = value.trim()),
+            chips: Obx(() {
+              final selected = controller.selectedType.value;
+              return Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  DuneDrawChip(
+                    label: 'Pengeluaran'.tr,
+                    selected: selected == TransactionType.expense,
+                    onTap: () => controller.setType(TransactionType.expense),
+                  ),
+                  const SizedBox(width: 8),
+                  DuneDrawChip(
+                    label: 'Pemasukan'.tr,
+                    selected: selected == TransactionType.income,
+                    onTap: () => controller.setType(TransactionType.income),
+                  ),
+                ],
+              );
+            }),
+          ),
         ),
         const SizedBox(height: 18),
         Obx(() => _list(context)),
@@ -95,7 +109,8 @@ class DuneCategoryManageView extends StatelessWidget {
             controller.state.value;
             return Text(
               '@count dari @max favorit · tampil di Beranda'.trParams({
-                'count': '${controller.favoriteCount(controller.selectedType.value)}',
+                'count':
+                    '${controller.favoriteCount(controller.selectedType.value)}',
                 'max': '${CategoryController.maxFavorites}',
               }),
               style: DuneText.body(
@@ -113,7 +128,13 @@ class DuneCategoryManageView extends StatelessWidget {
 
   Widget _list(BuildContext context) {
     final state = controller.state.value;
-    final items = controller.visibleCategories;
+    final all = controller.visibleCategories;
+    final needle = _query.toLowerCase();
+    final items = needle.isEmpty
+        ? all
+        : all
+              .where((c) => c.displayName.toLowerCase().contains(needle))
+              .toList();
     final counts = Map<int, int>.of(controller.counts);
     if (state.status == ResourceStatus.loading ||
         state.status == ResourceStatus.idle) {
@@ -134,8 +155,41 @@ class DuneCategoryManageView extends StatelessWidget {
     }
     if (items.isEmpty) {
       return DuneMessage(
-        icon: DuneIcons.kategori,
-        title: 'Belum ada kategori.'.tr,
+        icon: needle.isEmpty ? DuneIcons.kategori : DuneIcons.cari,
+        title: needle.isEmpty
+            ? 'Belum ada kategori.'.tr
+            : 'Tidak ada kategori yang cocok.'.tr,
+      );
+    }
+    if (needle.isNotEmpty) {
+      // Urutan tidak boleh diubah selagi daftar tersaring: indeks barisnya
+      // bukan indeks di daftar penuh.
+      return DunePanel(
+        padding: EdgeInsets.zero,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(24),
+          child: Column(
+            children: [
+              for (var i = 0; i < items.length; i++)
+                SwipeActions(
+                  key: ValueKey(items[i].id),
+                  groupTag: 'categories',
+                  onEdit: () => widget.onEdit(items[i]),
+                  onDelete: items[i].isFallback
+                      ? null
+                      : () => widget.onDelete(items[i]),
+                  child: _Row(
+                    category: items[i],
+                    index: i,
+                    first: i == 0,
+                    draggable: false,
+                    subtitle: widget.subtitle(items[i], counts),
+                    onFavorite: () => widget.onFavorite(items[i]),
+                  ),
+                ),
+            ],
+          ),
+        ),
       );
     }
     return DunePanel(
@@ -147,7 +201,7 @@ class DuneCategoryManageView extends StatelessWidget {
           physics: const NeverScrollableScrollPhysics(),
           buildDefaultDragHandles: false,
           itemCount: items.length,
-          onReorderItem: onMove,
+          onReorderItem: widget.onMove,
           proxyDecorator: (child, index, animation) => Material(
             color: DuneTokens.of(context).background.withValues(alpha: 0.92),
             elevation: 6,
@@ -160,14 +214,16 @@ class DuneCategoryManageView extends StatelessWidget {
               key: ValueKey(category.id),
               child: SwipeActions(
                 groupTag: 'categories',
-                onEdit: () => onEdit(category),
-                onDelete: category.isFallback ? null : () => onDelete(category),
+                onEdit: () => widget.onEdit(category),
+                onDelete: category.isFallback
+                    ? null
+                    : () => widget.onDelete(category),
                 child: _Row(
                   category: category,
                   index: index,
                   first: index == 0,
-                  subtitle: subtitle(category, counts),
-                  onFavorite: () => onFavorite(category),
+                  subtitle: widget.subtitle(category, counts),
+                  onFavorite: () => widget.onFavorite(category),
                 ),
               ),
             );
@@ -185,11 +241,13 @@ class _Row extends StatelessWidget {
     required this.first,
     required this.subtitle,
     required this.onFavorite,
+    this.draggable = true,
   });
 
   final CategoryModel category;
   final int index;
   final bool first;
+  final bool draggable;
   final String subtitle;
   final VoidCallback onFavorite;
 
@@ -257,9 +315,7 @@ class _Row extends StatelessWidget {
                   ),
                   Semantics(
                     button: true,
-                    label: fav
-                        ? 'Hapus dari favorit'.tr
-                        : 'Jadikan favorit'.tr,
+                    label: fav ? 'Hapus dari favorit'.tr : 'Jadikan favorit'.tr,
                     excludeSemantics: true,
                     onTap: onFavorite,
                     child: GestureDetector(
@@ -280,24 +336,27 @@ class _Row extends StatelessWidget {
                       ),
                     ),
                   ),
-                  ReorderableDelayedDragStartListener(
-                    index: index,
-                    child: Semantics(
-                      label: 'Tahan untuk mengurutkan'.tr,
-                      child: SizedBox(
-                        width: 44,
-                        height: 44,
-                        child: Center(
-                          child: CustomPaint(
-                            size: const Size(8, 14),
-                            painter: _GripPainter(
-                              tokens.textMuted.withValues(alpha: 0.7),
+                  if (draggable)
+                    ReorderableDelayedDragStartListener(
+                      index: index,
+                      child: Semantics(
+                        label: 'Tahan untuk mengurutkan'.tr,
+                        child: SizedBox(
+                          width: 44,
+                          height: 44,
+                          child: Center(
+                            child: CustomPaint(
+                              size: const Size(8, 14),
+                              painter: _GripPainter(
+                                tokens.textMuted.withValues(alpha: 0.7),
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  ),
+                    )
+                  else
+                    const SizedBox(width: 12),
                 ],
               ),
             ),
@@ -319,11 +378,7 @@ class _GripPainter extends CustomPainter {
     final paint = Paint()..color = color;
     for (var column = 0; column < 2; column++) {
       for (var row = 0; row < 3; row++) {
-        canvas.drawCircle(
-          Offset(1 + column * 6.0, 1 + row * 6.0),
-          1.1,
-          paint,
-        );
+        canvas.drawCircle(Offset(1 + column * 6.0, 1 + row * 6.0), 1.1, paint);
       }
     }
   }

@@ -88,6 +88,20 @@ const Map<String, String> enTransaction = {
   'Simpan sebagai draf': 'Save as draft',
   'Disimpan sebagai draf': 'Saved as draft',
   'Tersimpan. Lanjut catat': 'Saved. Keep logging',
+  'Arahkan ke struk': 'Point at the receipt',
+  'Tahan sebentar saat struk terdeteksi':
+      'Hold still once the receipt is detected',
+  'Siapkan struk': 'Get the receipt ready',
+  'Arahkan ke struk, lalu ketuk tombol':
+      'Point at the receipt, then tap the button',
+  'Struk terlihat jelas': 'Receipt is clear',
+  'Tahan sebentar, foto diambil otomatis':
+      'Hold still, the photo is taken automatically',
+  'Tutup pemindai': 'Close scanner',
+  'Ambil dari galeri': 'Pick from gallery',
+  'Lampu kilat': 'Flash',
+  'Ambil foto': 'Take photo',
+  'Isi sendiri': 'Fill in myself',
   'Tercatat @amount': 'Recorded @amount',
   'Cari': 'Search',
   'Tutup pencarian': 'Close search',

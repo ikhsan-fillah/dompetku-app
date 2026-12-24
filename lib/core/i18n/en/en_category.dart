@@ -22,6 +22,8 @@ const Map<String, String> enCategory = {
       '@count of @max favorites · shown on Home',
   'Gagal mengubah urutan kategori.': 'Failed to reorder categories.',
   'Belum ada kategori.': 'No categories yet.',
+  'Cari kategori': 'Search categories',
+  'Tidak ada kategori yang cocok.': 'No matching categories.',
   'Bawaan': 'Default',
   '1 transaksi': '1 transaction',
   'Bawaan · penampung, tidak bisa dihapus':

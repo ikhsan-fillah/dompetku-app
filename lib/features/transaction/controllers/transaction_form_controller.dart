@@ -218,6 +218,19 @@ class TransactionFormController extends GetxController {
     }
   }
 
+  /// Membaca struk dari gambar yang sudah diambil (pemindai Dune). Sama
+  /// dengan [scanReceipt] setelah gambarnya dipilih.
+  Future<ReceiptScanResult?> scanReceiptFile(String path) async {
+    if (scanning.value || saving.value) return null;
+    error.value = null;
+    try {
+      return await _scanImage(path);
+    } catch (_) {
+      error.value = 'Tidak dapat membuka kamera atau galeri.'.tr;
+      return null;
+    }
+  }
+
   /// Memproses foto kamera yang tertunda bila Android menghentikan aplikasi.
   Future<ReceiptScanResult?> recoverLostReceipt() async {
     if (scanning.value || saving.value) return null;
