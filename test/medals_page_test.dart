@@ -75,10 +75,22 @@ void main() {
           );
           expect(
             tester.widget<Text>(find.byKey(const Key('medals-count'))).data,
-            '2 dari ${MedalKey.values.length} medali',
+            // Dune menulis ringkas ("2 dari 12"), klasik memakai kata "medali".
+            appearance == Appearance.classic
+                ? '2 dari ${MedalKey.values.length} medali'
+                : '2 dari ${MedalKey.values.length}',
           );
-          expect(find.text('Belum diraih'), findsWidgets);
-          expect(find.textContaining('Diraih 20'), findsOneWidget);
+          if (appearance == Appearance.classic) {
+            expect(find.text('Belum diraih'), findsWidgets);
+            expect(find.textContaining('Diraih 20'), findsOneWidget);
+          } else {
+            // Dune menaruh status di label semantik koin, bukan teks kasat mata.
+            final semantics = tester.ensureSemantics();
+            await tester.pumpAndSettle();
+            expect(find.bySemanticsLabel(RegExp('Belum diraih')), findsWidgets);
+            expect(find.bySemanticsLabel(RegExp('Diraih 20')), findsWidgets);
+            semantics.dispose();
+          }
           expect(tester.takeException(), isNull);
           // Gulir sampai medali terakhir tanpa overflow.
           await tester.drag(find.byType(ListView), const Offset(0, -3000));

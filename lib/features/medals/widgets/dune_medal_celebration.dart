@@ -92,96 +92,97 @@ class _CelebrationPageState extends State<_CelebrationPage>
     final name = widget.medal.duneName.tr;
     return Semantics(
       button: true,
-      label: 'Medali baru: @name. Ketuk untuk menutup.'.trParams({'name': name}),
+      label: 'Medali baru: @name. Ketuk untuk menutup.'.trParams({
+        'name': name,
+      }),
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => Navigator.of(context).maybePop(),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            const ColoredBox(color: Color(0xE6140A04)),
-            IgnorePointer(
-              child: AnimatedBuilder(
-                animation: _sparks,
-                builder: (context, _) => CustomPaint(
-                  painter: _SparkPainter(
-                    list: _list,
-                    t: _sparks.value,
-                    origin: Offset(mq.size.width / 2, mq.size.height * 0.4),
+      child: Material(
+        type: MaterialType.transparency,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => Navigator.of(context).maybePop(),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              const ColoredBox(color: Color(0xE6140A04)),
+              IgnorePointer(
+                child: AnimatedBuilder(
+                  animation: _sparks,
+                  builder: (context, _) => CustomPaint(
+                    painter: _SparkPainter(
+                      list: _list,
+                      t: _sparks.value,
+                      origin: Offset(mq.size.width / 2, mq.size.height * 0.4),
+                    ),
                   ),
                 ),
               ),
-            ),
-            Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'Medali baru'.tr,
-                    style: style.copyWith(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.2,
-                      color: const Color(0xFFFFC47C),
+              Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Medali baru'.tr,
+                      style: style.copyWith(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.2,
+                        color: const Color(0xFFFFC47C),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 22),
-                  DuneCoin(
-                    medal: widget.medal,
-                    size: 230,
-                    spinOnShow: true,
-                  ),
-                  const SizedBox(height: 26),
-                  Text(
-                    name,
-                    textAlign: TextAlign.center,
-                    style: style.copyWith(
-                      fontSize: 30,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 40),
-                    child: Text(
-                      widget.medal.duneRequirement.tr,
+                    const SizedBox(height: 22),
+                    DuneCoin(medal: widget.medal, size: 230, spinOnShow: true),
+                    const SizedBox(height: 26),
+                    Text(
+                      name,
                       textAlign: TextAlign.center,
                       style: style.copyWith(
-                        fontSize: 15,
-                        color: const Color(0xFFD9C2A2),
+                        fontSize: 30,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                  ),
-                  if (widget.others > 0) ...[
-                    const SizedBox(height: 14),
-                    Text(
-                      'dan @count lainnya di halaman Medali'.trParams({
-                        'count': '${widget.others}',
-                      }),
-                      style: style.copyWith(
-                        fontSize: 13,
-                        color: const Color(0xFFD9C2A2),
+                    const SizedBox(height: 8),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 40),
+                      child: Text(
+                        widget.medal.duneRequirement.tr,
+                        textAlign: TextAlign.center,
+                        style: style.copyWith(
+                          fontSize: 15,
+                          color: const Color(0xFFD9C2A2),
+                        ),
                       ),
                     ),
+                    if (widget.others > 0) ...[
+                      const SizedBox(height: 14),
+                      Text(
+                        'dan @count lainnya di halaman Medali'.trParams({
+                          'count': '${widget.others}',
+                        }),
+                        style: style.copyWith(
+                          fontSize: 13,
+                          color: const Color(0xFFD9C2A2),
+                        ),
+                      ),
+                    ],
                   ],
-                ],
-              ),
-            ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: mq.padding.bottom + 36,
-              child: Text(
-                'Ketuk untuk lanjut'.tr,
-                textAlign: TextAlign.center,
-                style: style.copyWith(
-                  fontSize: 13,
-                  color: const Color(0xFFD9C2A2).withValues(alpha: 0.8),
                 ),
               ),
-            ),
-          ],
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: mq.padding.bottom + 36,
+                child: Text(
+                  'Ketuk untuk lanjut'.tr,
+                  textAlign: TextAlign.center,
+                  style: style.copyWith(
+                    fontSize: 13,
+                    color: const Color(0xFFD9C2A2).withValues(alpha: 0.8),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
