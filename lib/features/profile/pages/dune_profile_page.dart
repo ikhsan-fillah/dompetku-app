@@ -141,7 +141,10 @@ class _DuneProfilePageState extends State<DuneProfilePage> {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (extra != null && value.value)
-            Flexible(
+            // Di baris tanpa batas lebar, FittedBox perlu batas supaya
+            // keterangan jam mengecil dan tidak meluap di layar sempit.
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 96),
               child: FittedBox(fit: BoxFit.scaleDown, child: extra()),
             ),
           AppSwitch(value: value.value, onChanged: onChanged),

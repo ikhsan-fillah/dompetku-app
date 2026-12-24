@@ -454,8 +454,8 @@ class _RuleRowState extends State<_RuleRow> {
 
     final content = Padding(
       padding: const EdgeInsets.fromLTRB(12, 0, 13, 0),
-      child: SizedBox(
-        height: 83,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 83),
         child: Row(
           children: [
             SizedBox(
@@ -463,8 +463,8 @@ class _RuleRowState extends State<_RuleRow> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  SizedBox(
-                    height: 33,
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 33),
                     child: Text(
                       '${date.day}',
                       style: DuneText.body(
@@ -476,8 +476,8 @@ class _RuleRowState extends State<_RuleRow> {
                       ),
                     ),
                   ),
-                  SizedBox(
-                    height: 20,
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 20),
                     child: Text(
                       AppLanguage.monthShort(date.month),
                       style: DuneText.body(

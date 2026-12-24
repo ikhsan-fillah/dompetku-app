@@ -55,7 +55,7 @@ void main() {
     expect(await pins.verify('123456'), isTrue);
   });
 
-  testWidgets('PIN konfirmasi tidak cocok kembali ke langkah pertama', (
+  testWidgets('PIN konfirmasi tidak cocok: PIN pertama tetap, ketik ulang', (
     tester,
   ) async {
     final pins = PinService(_MemorySecureStorage());
@@ -74,9 +74,15 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('PIN tidak cocok. Coba lagi.'), findsOneWidget);
-    expect(find.text('Buat PIN'), findsOneWidget);
+    // Tetap di langkah konfirmasi; PIN pertama tidak perlu diulang.
+    expect(find.text('Konfirmasi PIN kamu'), findsOneWidget);
     expect(created, isFalse);
     expect(await pins.hasPin(), isFalse);
+
+    await _tapDigits(tester, '123456');
+    await tester.pumpAndSettle();
+    expect(created, isTrue);
+    expect(await pins.verify('123456'), isTrue);
   });
 
   testWidgets('keypad tidak memiliki tombol 000', (tester) async {

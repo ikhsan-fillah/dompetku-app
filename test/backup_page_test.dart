@@ -91,37 +91,54 @@ void main() {
             findsOneWidget,
           );
         }
-        expect(
-          tester.widget<Text>(find.byKey(const Key('backup-summary'))).data,
-          '128 transaksi · 6 anggaran · 15 kategori',
-        );
+        final dune = appearance != Appearance.classic;
+        final summary = tester
+            .widget<Text>(find.byKey(const Key('backup-summary')))
+            .data!;
+        if (dune) {
+          // Rancangan Dune: ringkasan sekalimat dengan petunjuk menu bagikan.
+          expect(summary, contains('128 transaksi'));
+        } else {
+          expect(summary, '128 transaksi · 6 anggaran · 15 kategori');
+        }
         expect(
           tester.widget<Text>(find.byKey(const Key('backup-last'))).data,
           'Belum pernah',
         );
 
-        await tester.scrollUntilVisible(
-          find.byKey(const Key('period-all')),
-          200,
-          scrollable: find.byType(Scrollable).first,
-        );
-        await tester.ensureVisible(find.byKey(const Key('period-all')));
-        await tester.pumpAndSettle();
+        if (dune) {
+          // Periode dipilih di lembar ekspor, bukan di halaman.
+          await tester.tap(find.byKey(const Key('backup-export')));
+          await tester.pumpAndSettle();
+        } else {
+          await tester.scrollUntilVisible(
+            find.byKey(const Key('period-all')),
+            200,
+            scrollable: find.byType(Scrollable).first,
+          );
+          await tester.ensureVisible(find.byKey(const Key('period-all')));
+          await tester.pumpAndSettle();
+        }
         await tester.tap(find.byKey(const Key('period-all')));
         await tester.pumpAndSettle();
         expect(controller.period.value, ExportPeriod.all);
 
-        await tester.scrollUntilVisible(
-          find.byKey(const Key('backup-drive-hint')),
-          200,
-          scrollable: find.byType(Scrollable).first,
-        );
-        final hint = tester
-            .widget<Text>(find.byKey(const Key('backup-drive-hint')))
-            .data!;
         // Berkas dibuat lalu dibagikan; app tidak mengaku sudah tersimpan.
-        expect(hint, contains('menu bagikan'));
-        expect(hint, isNot(contains('tersimpan')));
+        if (dune) {
+          expect(summary, contains('menu bagikan'));
+          expect(summary, isNot(contains('tersimpan')));
+        } else {
+          await tester.scrollUntilVisible(
+            find.byKey(const Key('backup-drive-hint')),
+            200,
+            scrollable: find.byType(Scrollable).first,
+          );
+          final hint = tester
+              .widget<Text>(find.byKey(const Key('backup-drive-hint')))
+              .data!;
+          expect(hint, contains('menu bagikan'));
+          expect(hint, isNot(contains('tersimpan')));
+        }
         expect(tester.takeException(), isNull);
       });
     }
@@ -134,5 +151,8 @@ void main() {
     await tester.tap(find.byKey(const Key('backup-create')));
     await tester.pumpAndSettle();
     expect(controller.backups, 1);
+    // Biarkan gelembung proses selesai terbang supaya tak ada timer tersisa.
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
   });
 }
