@@ -16,6 +16,7 @@ import '../../medals/data/medal_repository.dart';
 import '../../medals/models/medal.dart';
 import '../../medals/models/medal_info.dart';
 import '../../medals/widgets/dune_coin.dart';
+import '../../medals/widgets/dune_foil.dart';
 import '../pages/yearly_recap_page.dart';
 import '../services/recap_calculation_service.dart';
 import 'dune_monthly_card_data.dart';
@@ -1279,9 +1280,11 @@ class _DuneMonthSavedState extends State<DuneMonthSaved> {
           y: 752,
           w: 342,
           h: 52,
-          child: DuneButton(
-            label: 'Lihat rekap @year'.trParams({'year': '${recap.year}'}),
-            onPressed: () => Get.off(() => YearlyRecapPage(year: recap.year)),
+          child: DuneFoil(
+            child: DuneButton(
+              label: 'Lihat rekap @year'.trParams({'year': '${recap.year}'}),
+              onPressed: () => Get.off(() => YearlyRecapPage(year: recap.year)),
+            ),
           ),
         ),
       ],

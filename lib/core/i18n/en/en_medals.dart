@@ -56,4 +56,45 @@ const Map<String, String> enMedals = {
       'Finish one month of the Transportation budget under its limit.',
   'Pengeluaran turun 20% atau lebih dari bulan sebelumnya (masing-masing minimal 10 transaksi).':
       'Spending drops 20% or more from the previous month (at least 10 transactions each).',
+  // Rekap dan Medali bertema Dune
+  '3 tangki tabungan aktif':
+      '3 active savings tanks',
+  '30 hari mencatat beruntun':
+      '30 days of logging in a row',
+  '4 tagihan berulang tepat waktu':
+      '4 recurring bills paid on time',
+  '50 draf dikonfirmasi':
+      '50 drafts confirmed',
+  'Belanja turun 20%':
+      'Spending down 20%',
+  'Dana darurat 50%':
+      'Emergency fund at 50%',
+  'Hapus 10 draf palsu':
+      'Dismiss 10 false drafts',
+  'Lewat batas lalu kembali di bawahnya':
+      'Go over the limit, then get back under it',
+  'Pemasukan naik 3 bulan':
+      'Income up 3 months in a row',
+  'Rekap 2 bulan berturut-turut':
+      'Open the recap 2 months in a row',
+  'Setoran tabungan pertama':
+      'First savings deposit',
+  'Transportasi di bawah anggaran':
+      'Transport under budget',
+  'Koleksi':
+      'Collection',
+  '@earned dari @total':
+      '@earned of @total',
+  'Medali baru: @name':
+      'New medal: @name',
+  'Medali @name belum diraih':
+      'The @name medal is not earned yet',
+  'Lihat medali @name':
+      'View the @name medal',
+  'Medali baru: @name. Ketuk untuk menutup.':
+      'New medal: @name. Tap to close.',
+  'Ketuk untuk lanjut':
+      'Tap to continue',
+  'dan @count lainnya di halaman Medali':
+      'and @count more on the Medals page',
 };

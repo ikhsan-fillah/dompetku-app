@@ -10,6 +10,7 @@ import '../../../core/utils/formatter.dart';
 import '../../../core/widgets/dune/dune_button.dart';
 import '../../../core/widgets/dune/dune_frames.dart';
 import '../../../core/widgets/dune/dune_surface.dart';
+import '../../medals/widgets/dune_foil.dart';
 import '../services/recap_calculation_service.dart';
 import '../services/recap_data_loader.dart';
 import 'dune_monthly_story.dart';
@@ -378,6 +379,7 @@ class DuneYearFlow extends StatelessWidget {
             builder: (context, t) {
               final p = t.clamp(0.0, 1.0);
               return Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Expanded(
                     flex: math.max(1, (spentShare * 1000 * p).round()),
@@ -732,12 +734,14 @@ class DuneYearCategories extends StatelessWidget {
           width: 300 * m.k,
           height: 300 * m.k,
           child: IgnorePointer(
-            child: ColorFiltered(
-              colorFilter: const ColorFilter.mode(
-                Color(0xFFEBA070),
-                BlendMode.modulate,
+            child: ClipOval(
+              child: ColorFiltered(
+                colorFilter: ColorFilter.mode(
+                  ink.isDay ? const Color(0xFFE6CDB8) : const Color(0xFFB59A88),
+                  BlendMode.modulate,
+                ),
+                child: const DuneImage(DuneArt.moonLargeFull, isDay: false),
               ),
-              child: const DuneImage(DuneArt.moonLargeFull, isDay: false),
             ),
           ),
         ),
@@ -1070,7 +1074,9 @@ class DuneYearQuiet extends StatelessWidget {
           top: 140 * m.k,
           width: 280 * m.k,
           height: 280 * m.k,
-          child: const DuneImage(DuneArt.moonLargeFull, isDay: false),
+          child: const ClipOval(
+            child: DuneImage(DuneArt.moonLargeFull, isDay: false),
+          ),
         ),
         m.at(
           x: 0,
@@ -1457,13 +1463,15 @@ class _DuneYearSavedState extends State<DuneYearSaved> {
           y: 690,
           w: 342,
           h: 52,
-          child: DuneButton(
-            label: 'Simpan sebagai gambar'.tr,
-            icon: DuneIcons.bagikan,
-            onPressed: () => StoryShare.shareImage(
-              key: _shareKey,
-              fileName: 'tally-recap-${recap.year}',
-              text: 'Tally · ${recap.year}',
+          child: DuneFoil(
+            child: DuneButton(
+              label: 'Simpan sebagai gambar'.tr,
+              icon: DuneIcons.bagikan,
+              onPressed: () => StoryShare.shareImage(
+                key: _shareKey,
+                fileName: 'tally-recap-${recap.year}',
+                text: 'Tally · ${recap.year}',
+              ),
             ),
           ),
         ),

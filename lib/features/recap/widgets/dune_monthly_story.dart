@@ -799,7 +799,8 @@ class DuneMonthCategory extends StatelessWidget {
           top: 172 * m.k,
           width: 244 * m.k,
           height: 244 * m.k,
-          child: ColorFiltered(
+          child: ClipOval(
+            child: ColorFiltered(
             colorFilter: ink.isDay
                 ? const ColorFilter.mode(Color(0x33FFE6C2), BlendMode.srcATop)
                 : const ColorFilter.mode(Color(0x00000000), BlendMode.dst),
@@ -810,6 +811,7 @@ class DuneMonthCategory extends StatelessWidget {
               ),
               child: const DuneImage(DuneArt.moonLargeFull, isDay: false),
             ),
+          ),
           ),
         ),
         m.at(
