@@ -13,6 +13,7 @@ import '../../../core/theme/dune/dune_theme.dart';
 import '../../../core/theme/dune/dune_tokens.dart';
 import '../../../core/widgets/app_bottom_nav.dart';
 import '../../../core/widgets/dune/dune_nav_bar.dart';
+import '../../../core/widgets/dune/dune_recede.dart';
 import '../../../core/widgets/fab_hold_hint.dart';
 import '../../../core/widgets/fab_hold_menu.dart';
 import '../../receipt/services/receipt_image_picker.dart';
@@ -206,7 +207,8 @@ class _DuneBodyState extends State<_DuneBody> {
     final classicPage = widget.classicPage;
     final dunePage = widget.page;
     final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    return Stack(
+    return DuneRecedeHost(
+      child: Stack(
       children: [
         Positioned.fill(
           child: DuneNavScrollListener(
@@ -228,13 +230,18 @@ class _DuneBodyState extends State<_DuneBody> {
                 key: ValueKey(tab),
                 child: dunePage == null
                     ? ColoredBox(color: AppColors.paper, child: classicPage())
-                    : DuneScope(isDay: isDay, child: dunePage),
+                    : DuneScope(
+                        isDay: isDay,
+                        recede: false,
+                        child: dunePage,
+                      ),
               ),
             ),
           ),
         ),
         DuneScope(
           isDay: isDay || dunePage == null,
+          recede: false,
           child: Stack(
             children: [
               if (dunePage != null) const _NavFade(),
@@ -246,6 +253,7 @@ class _DuneBodyState extends State<_DuneBody> {
           ),
         ),
       ],
+      ),
     );
   }
 }

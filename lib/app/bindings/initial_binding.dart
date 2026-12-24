@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:dompetku_app/core/utils/date_range.dart';
 
 import 'package:dompetku_app/features/recap/services/recap_calculation_service.dart';
 import 'package:dompetku_app/core/services/data_refresh_service.dart';
@@ -277,7 +278,14 @@ class InitialBinding extends Bindings {
     };
     Get.put(auth, permanent: true);
     Get.lazyPut(() => CategoryController(Get.find()), fenix: true);
-    Get.lazyPut(() => TransactionController(Get.find()), fenix: true);
+    // Daftar Transaksi mulai dari bulan berjalan, seperti Beranda.
+    Get.lazyPut(
+      () => TransactionController(
+        Get.find(),
+        initialRange: DateRange.fromPreset(DateRangePreset.currentMonth),
+      ),
+      fenix: true,
+    );
     Get.lazyPut(() => BudgetController(Get.find()), fenix: true);
     Get.lazyPut<GoalRepository>(
       () => GoalRepositoryImpl(Get.find<AppDatabase>()),

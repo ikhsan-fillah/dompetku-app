@@ -8,7 +8,68 @@ import '../../../core/utils/date_range.dart';
 import '../../dashboard/controllers/dashboard_controller.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_date_picker.dart';
+import '../../../core/theme/dune/dune_tokens.dart';
 import '../../../core/widgets/dune/dune_sheet.dart';
+import 'dune_period_sheet.dart';
+
+/// Sumber dan tujuan pilihan periode, supaya satu lembar dipakai Beranda dan
+/// Transaksi: rentang yang sedang berlaku, preset yang cocok, dan cara
+/// menerapkan pilihan baru.
+class PeriodSource {
+  const PeriodSource({
+    required this.range,
+    required this.preset,
+    required this.applyPreset,
+    required this.applyRange,
+  });
+
+  /// Dari pengendali Beranda.
+  factory PeriodSource.dashboard(DashboardController controller) =>
+      PeriodSource(
+        range: controller.range.value,
+        preset: controller.preset.value,
+        applyPreset: controller.setPreset,
+        applyRange: controller.setRange,
+      );
+
+  /// Dari satu rentang (null = belum dibatasi): preset yang cocok ditandai.
+  /// [apply] menerima rentang baru untuk semua pilihan.
+  factory PeriodSource.range({
+    required DateRange? range,
+    required Future<void> Function(DateRange) apply,
+  }) {
+    var preset = DateRangePreset.custom;
+    if (range != null) {
+      for (final candidate in _presetOrder) {
+        final other = DateRange.fromPreset(candidate);
+        if (other.start == range.start && other.end == range.end) {
+          preset = candidate;
+          break;
+        }
+      }
+    }
+    return PeriodSource(
+      range: range ?? DateRange.fromPreset(DateRangePreset.currentMonth),
+      preset: range == null ? DateRangePreset.currentMonth : preset,
+      applyPreset: (value) => apply(DateRange.fromPreset(value)),
+      applyRange: apply,
+    );
+  }
+
+  final DateRange range;
+  final DateRangePreset preset;
+  final Future<void> Function(DateRangePreset) applyPreset;
+  final Future<void> Function(DateRange) applyRange;
+
+  static const _presetOrder = [
+    DateRangePreset.today,
+    DateRangePreset.week,
+    DateRangePreset.currentMonth,
+    DateRangePreset.month,
+    DateRangePreset.threeMonths,
+    DateRangePreset.yearToDate,
+  ];
+}
 
 /// Lembar pilihan periode Beranda:
 /// - Preset periode: Hari ini, 1 Minggu, Bulan ini, 1 Bulan, 3 Bulan, Tahun ini
@@ -16,17 +77,24 @@ import '../../../core/widgets/dune/dune_sheet.dart';
 /// - Pilihan baru diterapkan ke Beranda hanya lewat tombol Terapkan, jadi
 ///   pengguna bisa mencoba beberapa pilihan dulu.
 class PeriodPickerSheet extends StatefulWidget {
-  const PeriodPickerSheet({super.key, required this.controller});
+  const PeriodPickerSheet({super.key, required this.source});
 
-  final DashboardController controller;
+  final PeriodSource source;
 
   static Future<void> show(
     BuildContext context,
     DashboardController controller,
-  ) {
+  ) => showFor(context, PeriodSource.dashboard(controller));
+
+  /// Membuka lembar untuk [source]: lembar Dune di tema Dune, lembar kertas
+  /// di klasik.
+  static Future<void> showFor(BuildContext context, PeriodSource source) {
+    if (DuneTokens.maybeOf(context) != null) {
+      return showDunePeriodSheet(context, source);
+    }
     return showSkinSheet<void>(
       context,
-      (_) => PeriodPickerSheet(controller: controller),
+      (_) => PeriodPickerSheet(source: source),
     );
   }
 
@@ -53,10 +121,10 @@ class _PeriodPickerSheetState extends State<PeriodPickerSheet> {
   @override
   void initState() {
     super.initState();
-    final current = widget.controller.range.value;
+    final current = widget.source.range;
     _customStart = current.start;
     _customEnd = current.end;
-    _selected = widget.controller.preset.value;
+    _selected = widget.source.preset;
   }
 
   String _formatDate(DateTime date) => DateLabel.day(date);
@@ -102,11 +170,11 @@ class _PeriodPickerSheetState extends State<PeriodPickerSheet> {
   Future<void> _apply() async {
     Navigator.of(context).pop();
     if (_selected == DateRangePreset.custom) {
-      await widget.controller.setRange(
+      await widget.source.applyRange(
         DateRange.history(start: _customStart, end: _customEnd),
       );
     } else {
-      await widget.controller.setPreset(_selected);
+      await widget.source.applyPreset(_selected);
     }
   }
 

@@ -1,33 +1,50 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../app/routes/app_routes.dart';
 import '../../../core/constant/domain_enums.dart';
+import '../../../core/i18n/app_language.dart';
+import '../../../core/motion/dune_spring.dart';
 import '../../../core/state/resource_state.dart';
 import '../../../core/theme/category_style.dart';
+import '../../../core/theme/dune/dune_category.dart';
 import '../../../core/theme/dune/dune_icons.dart';
 import '../../../core/theme/dune/dune_theme.dart';
 import '../../../core/theme/dune/dune_tokens.dart';
-import '../../../core/theme/duotone_icon.dart';
 import '../../../core/utils/date_label.dart';
 import '../../../core/utils/date_range.dart';
 import '../../../core/utils/formatter.dart';
+import '../../../core/utils/haptics.dart';
+import '../../../core/widgets/app_skeleton.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/dune/dune_button.dart';
-import '../../../core/widgets/dune/dune_filter_button.dart';
 import '../../../core/widgets/dune/dune_list.dart';
 import '../../../core/widgets/dune/dune_page.dart';
+import '../../../core/widgets/dune/dune_press.dart';
+import '../../../core/widgets/dune/dune_ring_chip.dart';
+import '../../../core/widgets/dune/dune_round_button.dart';
 import '../../../core/widgets/dune/dune_scene.dart';
-import '../../../core/widgets/dune/dune_surface.dart';
+import '../../../core/widgets/dune/dune_swipe_row.dart';
+import '../../../core/widgets/motion.dart';
 import '../../../core/widgets/sort_filter_sheet.dart';
-import '../../../core/widgets/swipe_actions.dart';
+import '../../budget/services/daily_allowance_service.dart';
 import '../../dashboard/models/dashboard_view_models.dart';
+import '../../home/widgets/period_picker_sheet.dart';
+import '../../shell/controllers/main_shell_controller.dart';
 import '../controllers/transaction_controller.dart';
+import '../models/transaction_model.dart';
 import '../services/transaction_list_service.dart';
+import '../widgets/dune_transaction_sheet.dart';
 import '../widgets/transaction_form_sheet.dart';
 
-/// Tab Transaksi bertema Dune: pemandangan gurun, jatah hari ini, daftar tenang
-/// per hari dengan total keluar tiap hari. Data, saringan, dan aksi sama
-/// dengan tampilan klasik; yang berbeda hanya tata letak dan gayanya.
+/// Tab Transaksi bertema Dune menurut prototipe (390 × 844): gurun senja di
+/// atas dengan total keluar bulan ini, lembar gelap mulai y 300 berisi cari,
+/// chip metode, dan daftar per hari, serta pita jatah hari ini di atas
+/// navigasi. Data, saringan, dan aksi sama dengan tampilan klasik; yang
+/// berbeda hanya tata letak dan gayanya.
 class DuneTransactionListPage extends StatefulWidget {
   const DuneTransactionListPage({super.key});
 
@@ -42,27 +59,99 @@ class _DuneTransactionListPageState extends State<DuneTransactionListPage> {
   final _search = TextEditingController();
   final _scroll = ScrollController();
 
+  /// Pita jatah melipat menjadi pil saat daftar digulir ke bawah.
+  final _folded = ValueNotifier<bool>(false);
+  double _anchor = 0;
+  bool _lastSearching = false;
+
+  /// Kolom cari dipindahkan antara daftar dan tampilan kosong tanpa kehilangan
+  /// fokusnya.
+  final _searchKey = GlobalKey();
+
+  /// Batas bawah gulir "tarik untuk memuat halaman berikutnya".
+  static const _loadMoreAt = 300.0;
+
   @override
   void initState() {
     super.initState();
-    _scroll.addListener(() {
-      if (_scroll.position.pixels >= _scroll.position.maxScrollExtent - 300) {
-        _controller.loadNextPage();
-      }
-    });
+    _scroll.addListener(_onScroll);
   }
 
   @override
   void dispose() {
-    _search.dispose();
     _scroll.dispose();
+    _search.dispose();
+    _folded.dispose();
     super.dispose();
   }
 
-  Future<void> _edit(int id) async {
+  void _onScroll() {
+    final p = _scroll.position;
+    if (p.pixels >= p.maxScrollExtent - _loadMoreAt) {
+      _controller.loadNextPage();
+    }
+    final y = p.pixels;
+    if ((y - _anchor).abs() <= 14) return;
+    _folded.value = y > _anchor && y > 70;
+    _anchor = y;
+  }
+
+  Future<void> _openSheet(int id) async {
     final model = _controller.findById(id);
     if (model == null) return;
-    await showTransactionSheet(context, edit: model);
+    AppHaptics.sel();
+    final action = await showDuneTransactionSheet(
+      context,
+      transaction: model,
+    );
+    if (!mounted || action == null) return;
+    switch (action) {
+      case DuneEditTransaction():
+        await showTransactionSheet(context, edit: model);
+      case DuneMoveTransaction(:final date):
+        await _move(model, date);
+      case DuneDeleteTransaction():
+        await _delete(id);
+    }
+  }
+
+  Future<void> _move(TransactionModel model, DateTime day) async {
+    final old = model.transactionDate.toLocal();
+    final moved = DateTime(
+      day.year,
+      day.month,
+      day.day,
+      old.hour,
+      old.minute,
+      old.second,
+    );
+    final ok = await _controller.save(
+      TransactionModel(
+        id: model.id,
+        type: model.type,
+        title: model.title,
+        amount: model.amount,
+        currency: model.currency,
+        transactionDate: moved,
+        categoryId: model.categoryId,
+        merchantOrSource: model.merchantOrSource,
+        paymentMethod: model.paymentMethod,
+        paymentProvider: model.paymentProvider,
+        note: model.note,
+        receiptPath: model.receiptPath,
+        createdAt: model.createdAt,
+        updatedAt: DateTime.now(),
+      ),
+    );
+    if (!mounted) return;
+    AppToast.show(
+      context: context,
+      title: ok
+          ? 'Tanggal dipindah'.tr
+          : 'Gagal memindahkan tanggal.'.tr,
+      message: ok ? DateLabel.day(day) : null,
+      kind: ok ? ToastKind.success : ToastKind.error,
+    );
   }
 
   Future<void> _delete(int id) async {
@@ -85,7 +174,7 @@ class _DuneTransactionListPageState extends State<DuneTransactionListPage> {
       kind: ToastKind.undo,
       actionLabel: 'Urungkan'.tr,
       onAction: () => _controller.restore(removed),
-      duration: const Duration(seconds: 4),
+      duration: const Duration(seconds: 5),
     );
   }
 
@@ -145,390 +234,868 @@ class _DuneTransactionListPageState extends State<DuneTransactionListPage> {
   static const _sortOrder = [
     TransactionSort.terbaru,
     TransactionSort.terlama,
-    TransactionSort.namaAZ,
-    TransactionSort.namaZA,
     TransactionSort.nominalTerbesar,
     TransactionSort.nominalTerkecil,
+    TransactionSort.namaAZ,
+    TransactionSort.namaZA,
     TransactionSort.kategoriAZ,
   ];
 
   String _sortLabel(TransactionSort sort) => switch (sort) {
     TransactionSort.terbaru => 'Terbaru'.tr,
     TransactionSort.terlama => 'Terlama'.tr,
-    TransactionSort.nominalTerbesar => 'Nominal terbesar'.tr,
-    TransactionSort.nominalTerkecil => 'Nominal terkecil'.tr,
+    TransactionSort.nominalTerbesar => 'Terbesar'.tr,
+    TransactionSort.nominalTerkecil => 'Terkecil'.tr,
     TransactionSort.namaAZ => 'Nama A-Z'.tr,
     TransactionSort.namaZA => 'Nama Z-A'.tr,
     TransactionSort.kategoriAZ => 'Kategori A-Z'.tr,
   };
 
-  String _groupLabel(DateTime date) {
-    final relative = DateLabel.relativeDay(date);
-    final full = DateLabel.day(date);
-    return relative == full ? full : '$relative · $full';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = DuneTokens.of(context);
-    return Scaffold(
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          // Ukuran layar penuh: latar tidak ikut mengecil saat keyboard naik.
-          Positioned(
-            top: 0,
-            left: 0,
-            width: MediaQuery.sizeOf(context).width,
-            height: MediaQuery.sizeOf(context).height,
-            child: const DuneBackdrop(scene: DuneScene.transaksi),
-          ),
-          SafeArea(
-            bottom: false,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 10, 12, 0),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Semantics(
-                          header: true,
-                          child: Text(
-                            'Transaksi'.tr,
-                            style: DuneText.title(context, size: 28),
-                          ),
-                        ),
-                      ),
-                      Obx(
-                        () => DuneFilterButton(
-                          activeCount: _controller.activeFilterCount,
-                          onTap: _openSortFilter,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
-                  child: TextField(
-                    controller: _search,
-                    onChanged: _controller.setQuery,
-                    textInputAction: TextInputAction.search,
-                    decoration: InputDecoration(
-                      hintText: 'Cari transaksi…'.tr,
-                      prefixIcon: Icon(
-                        DuneIcons.cari,
-                        size: 20,
-                        color: tokens.textMuted,
-                      ),
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-                  child: Obx(
-                    () => SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      clipBehavior: Clip.none,
-                      child: Row(
-                        children: [
-                          for (final entry in [
-                            (TransactionTypeFilter.all, 'Semua'.tr),
-                            (TransactionTypeFilter.expense, 'Pengeluaran'.tr),
-                            (TransactionTypeFilter.income, 'Pemasukan'.tr),
-                          ])
-                            Padding(
-                              padding: const EdgeInsets.only(right: 8),
-                              child: DuneChip(
-                                label: entry.$2,
-                                selected: _controller.filter.value == entry.$1,
-                                onTap: () => _controller.setFilter(entry.$1),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                Expanded(child: Obx(() => _body(context))),
-              ],
-            ),
-          ),
-        ],
+  Future<void> _pickPeriod() async {
+    await PeriodPickerSheet.showFor(
+      context,
+      PeriodSource.range(
+        range: _controller.range.value,
+        apply: _controller.setPeriod,
       ),
     );
   }
 
-  Widget _body(BuildContext context) {
-    final state = _controller.state.value;
-    switch (state.status) {
-      case ResourceStatus.idle:
-      case ResourceStatus.loading:
-        return const Center(child: CircularProgressIndicator());
-      case ResourceStatus.error:
-        return Center(
-          child: DuneMessage(
-            icon: DuneIcons.peringatan,
-            title: state.message ?? 'Gagal memuat transaksi.'.tr,
-            action: DuneButton(
-              label: 'Coba lagi'.tr,
-              onPressed: () => _controller.load(),
-            ),
-          ),
-        );
-      case ResourceStatus.empty:
-        return Center(
-          child: DuneMessage(
-            icon: DuneIcons.transaksi,
-            title: 'Belum ada transaksi'.tr,
-            message: 'Catat pengeluaran atau pemasukan pertamamu.'.tr,
-            action: DuneButton(
-              label: 'Tambah transaksi'.tr,
-              icon: DuneIcons.tambah,
-              onPressed: () => showTransactionSheet(context),
-            ),
-          ),
-        );
-      case ResourceStatus.success:
-        final result = _controller.list;
-        if (result.isEmpty) {
-          return Center(
-            child: DuneMessage(
-              icon: DuneIcons.cari,
-              title: 'Tidak ada hasil'.tr,
-              message: 'Coba kata kunci atau filter lain.'.tr,
-            ),
-          );
-        }
-        final groups = result.isGrouped
-            ? result.groups
-            : [TransactionDayGroup(date: DateTime.now(), items: result.items)];
-        final more = _controller.isLoadingMore.value ? 1 : 0;
-        return ListView.builder(
-          controller: _scroll,
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 130),
-          itemCount: groups.length + 1 + more,
-          itemBuilder: (context, index) {
-            if (index == 0) {
-              return Column(
-                children: [
-                  const _AllowanceCard(),
-                  _Summary(income: result.income, expense: result.expense),
-                ],
-              );
-            }
-            if (index == groups.length + 1) {
-              return const Padding(
-                padding: EdgeInsets.all(16),
-                child: Center(child: CircularProgressIndicator()),
-              );
-            }
-            final group = groups[index - 1];
-            return _DayGroup(
-              title: result.isGrouped ? _groupLabel(group.date) : null,
-              group: group,
-              onEdit: _edit,
-              onDelete: _delete,
-            );
-          },
-        );
+  void _openCalendar() {
+    AppHaptics.sel();
+    Get.toNamed(AppRoutes.calendar);
+  }
+
+  void _openBudget() {
+    if (Get.isRegistered<MainShellController>()) {
+      Get.find<MainShellController>().select(2);
     }
   }
-}
 
-/// Jatah belanja hari ini dari anggaran aktif. Merah hanya saat hari ini
-/// sudah lewat jatah.
-class _AllowanceCard extends StatelessWidget {
-  const _AllowanceCard();
+  void _clearSearch() {
+    _search.clear();
+    _controller.setQuery('');
+  }
+
+  String _periodLabel(DateRange? range) {
+    if (range == null) return 'Keluar sepanjang waktu'.tr;
+    final month = DateLabel.monthOf(range);
+    if (month != null) {
+      return 'Keluar sepanjang @month'.trParams({
+        'month': AppLanguage.monthLong(month),
+      });
+    }
+    return 'Keluar @range'.trParams({'range': DateLabel.range(range)});
+  }
 
   @override
   Widget build(BuildContext context) {
-    final controller = Get.find<TransactionController>();
-    return Obx(() {
-      final allowance = controller.allowance.value;
-      if (allowance == null) return const SizedBox.shrink();
-      final tokens = DuneTokens.of(context);
-      final over = allowance.isOver;
-      final value = over ? -allowance.leftToday : allowance.leftToday;
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: MergeSemantics(
-          child: DunePanel(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+    final mq = MediaQuery.of(context);
+    // Prototipe menaruh judul di bawah bilah status setinggi 44.
+    final inset = math.max(0.0, mq.viewPadding.top - 44);
+    final compact = mq.size.height < 700;
+    final panelTop = (compact ? 236.0 : 300.0) + inset;
+    return Scaffold(
+      resizeToAvoidBottomInset: false,
+      body: Obx(() {
+        final state = _controller.state.value;
+        final criteria =
+            _controller.query.value.trim().isNotEmpty ||
+            _controller.activeFilterCount > 0 ||
+            _controller.paymentKey.value != null ||
+            _controller.filter.value != TransactionTypeFilter.all;
+        final loading =
+            state.status == ResourceStatus.idle ||
+            state.status == ResourceStatus.loading;
+        var searching =
+            (state.status == ResourceStatus.empty && criteria) ||
+            (state.status == ResourceStatus.success &&
+                _controller.list.isEmpty);
+        // Selama memuat hasil baru, tampilan "tidak ada hasil" bertahan supaya
+        // kolom cari dan papan ketiknya tidak hilang di tengah mengetik.
+        if (loading && _lastSearching) searching = true;
+        _lastSearching = searching;
+        final empty = state.status == ResourceStatus.empty && !searching;
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            Positioned(
+              top: 0,
+              left: 0,
+              width: mq.size.width,
+              height: mq.size.height,
+              child: DuneBackdrop(
+                scene: empty
+                    ? DuneScene.kosongTransaksi
+                    : searching
+                    ? DuneScene.kosongCari
+                    : DuneScene.transaksi,
+              ),
+            ),
+            if (empty)
+              _EmptyTransactions(
+                inset: inset,
+                onAdd: () => showTransactionSheet(context),
+              )
+            else if (searching)
+              _EmptySearch(
+                inset: inset,
+                searchKey: _searchKey,
+                controller: _search,
+                onChanged: _controller.setQuery,
+                onClear: _clearSearch,
+              )
+            else ...[
+              _Header(
+                inset: inset,
+                compact: compact,
+                label: _periodLabel(_controller.range.value),
+                onCalendar: _openCalendar,
+                onPeriod: _pickPeriod,
+                expense: _expense(),
+                income: _income(),
+                count: _count(),
+              ),
+              Positioned(
+                top: panelTop,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: _Panel(
+                  loading:
+                      state.status == ResourceStatus.idle ||
+                      state.status == ResourceStatus.loading,
+                  error: state.status == ResourceStatus.error
+                      ? state.message ?? 'Gagal memuat transaksi.'.tr
+                      : null,
+                  onRetry: () => _controller.load(),
+                  content: () => Obx(_list),
+                ),
+              ),
+              if (_controller.allowance.value != null)
+                Positioned(
+                  left: 16,
+                  right: 16,
+                  bottom: 122 + math.max(0, mq.viewPadding.bottom - 10),
+                  child: _AllowanceStrip(
+                    allowance: _controller.allowance.value!,
+                    folded: _folded,
+                    onTap: _openBudget,
+                  ),
+                ),
+            ],
+          ],
+        );
+      }),
+    );
+  }
+
+  int _expense() =>
+      _controller.summary.value?.expense ?? _controller.list.expense;
+  int _income() => _controller.summary.value?.income ?? _controller.list.income;
+  int _count() {
+    final known = _controller.noteCount.value;
+    if (known != null) return known;
+    final list = _controller.list;
+    return list.isGrouped
+        ? list.groups.fold<int>(0, (sum, g) => sum + g.items.length)
+        : list.items.length;
+  }
+
+  Widget _list() {
+    final result = _controller.list;
+    final entries = <_Entry>[];
+    if (result.isGrouped) {
+      for (final group in result.groups) {
+        final spent = group.items
+            .where((item) => !item.isIncome)
+            .fold<int>(0, (sum, item) => sum + item.amount);
+        entries.add(_DayEntry(_groupLabel(group.date), spent));
+        for (final (i, item) in group.items.indexed) {
+          entries.add(_RowEntry(item, first: i == 0));
+        }
+      }
+    } else {
+      for (final (i, item) in result.items.indexed) {
+        entries.add(_RowEntry(item, first: i == 0, withDate: true));
+      }
+    }
+    final more = _controller.isLoadingMore.value ? 1 : 0;
+    final byId = {
+      for (final model in _controller.state.value.data ?? const <TransactionModel>[])
+        if (model.id != null) model.id!: model,
+    };
+    return ListView.builder(
+      controller: _scroll,
+      padding: const EdgeInsets.only(top: 18, bottom: 190),
+      itemCount: entries.length + 2 + more,
+      itemBuilder: (context, index) {
+        if (index == 0) {
+          return _Filters(
+            searchKey: _searchKey,
+            search: _search,
+            onSearch: _controller.setQuery,
+            onClear: _clearSearch,
+            onFilter: _openSortFilter,
+            controller: _controller,
+          );
+        }
+        if (index == entries.length + 1) {
+          return more == 1
+              ? const Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              : const SizedBox.shrink();
+        }
+        final entry = entries[index - 1];
+        return switch (entry) {
+          _DayEntry() => _DayHeader(
+            label: entry.label,
+            spent: entry.spent,
+            top: index == 1 ? 11 : 16,
+          ),
+          _RowEntry() => _TransactionRow(
+            key: ValueKey('tx-${entry.item.id}'),
+            item: entry.item,
+            model: byId[entry.item.id],
+            first: entry.first,
+            withDate: entry.withDate,
+            onOpen: () => _openSheet(entry.item.id),
+            onEdit: () => _edit(entry.item.id),
+            onDelete: () => _delete(entry.item.id),
+          ),
+        };
+      },
+    );
+  }
+
+  Future<void> _edit(int id) async {
+    final model = _controller.findById(id);
+    if (model == null) return;
+    await showTransactionSheet(context, edit: model);
+  }
+
+  String _groupLabel(DateTime date) {
+    final relative = DateLabel.relativeDay(date);
+    final full = DateLabel.day(date);
+    if (relative != full) return relative;
+    return '${AppLanguage.weekdayLong(date.weekday)}, '
+        '${date.day} ${AppLanguage.monthShort(date.month)}';
+  }
+}
+
+sealed class _Entry {
+  const _Entry();
+}
+
+final class _DayEntry extends _Entry {
+  const _DayEntry(this.label, this.spent);
+
+  final String label;
+  final int spent;
+}
+
+final class _RowEntry extends _Entry {
+  const _RowEntry(this.item, {required this.first, this.withDate = false});
+
+  final RecentTransactionItem item;
+  final bool first;
+
+  /// Daftar tanpa kelompok hari: tanggal ikut di keterangan.
+  final bool withDate;
+}
+
+/// Judul, tombol bulan kembar, dan total keluar periode. Letak mengikuti
+/// prototipe; di layar pendek total mengecil.
+class _Header extends StatelessWidget {
+  const _Header({
+    required this.inset,
+    required this.compact,
+    required this.label,
+    required this.onCalendar,
+    required this.onPeriod,
+    required this.expense,
+    required this.income,
+    required this.count,
+  });
+
+  final double inset;
+  final bool compact;
+  final String label;
+  final VoidCallback onCalendar;
+  final VoidCallback onPeriod;
+  final int expense;
+  final int income;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = DuneTokens.of(context);
+    final k = compact ? 0.78 : 1.0;
+    final glow = [
+      Shadow(
+        color: Colors.black.withValues(alpha: tokens.isDay ? 0 : 0.55),
+        blurRadius: 14,
+      ),
+    ];
+    return Stack(
+      children: [
+        Positioned(
+          left: 20,
+          top: 64 + inset,
+          child: Semantics(
+            header: true,
+            child: Text(
+              'Transaksi'.tr,
+              style: DuneText.body(
+                context,
+                size: 17,
+                weight: FontWeight.w700,
+                height: 1.5,
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          right: 20,
+          top: 54 + inset,
+          child: DuneRoundButton(
+            icon: DuneIcons.kalender,
+            label: 'Kalender'.tr,
+            onTap: onCalendar,
+          ),
+        ),
+        Positioned(
+          left: 20,
+          top: (112 - (compact ? 22 : 0)) + inset,
+          right: 20,
+          child: Semantics(
+            button: true,
+            hint: 'Pilih periode'.tr,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onPeriod,
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: DuneText.body(
+                  context,
+                  size: 13,
+                  weight: FontWeight.w500,
+                  color: tokens.isDay ? tokens.textSoft : tokens.text,
+                  height: 1.5,
+                ).copyWith(shadows: glow),
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          left: 20,
+          top: (134 - (compact ? 40 : 0)) + inset,
+          right: 20,
+          height: 60 * k,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: RollingText(
+              formatIdr(expense),
+              style: DuneText.amount(context, size: 50).copyWith(
+                fontWeight: FontWeight.w600,
+                height: 1.2,
+                letterSpacing: -1,
+                shadows: glow,
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          left: 20,
+          right: 20,
+          top: (198 - (compact ? 56 : 0)) + inset,
+          child: Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(text: '${'Masuk'.tr} '),
+                TextSpan(
+                  text: formatIdr(income),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: tokens.isDay ? tokens.text : tokens.earn,
+                  ),
+                ),
+                TextSpan(
+                  text: ' ${'dari @count catatan'.trParams({'count': '$count'})}',
+                ),
+              ],
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: DuneText.body(
+              context,
+              size: 14,
+              weight: FontWeight.w400,
+              color: tokens.isDay ? tokens.textSoft : tokens.text,
+              height: 1.6,
+            ).copyWith(shadows: glow),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Lembar gelap berisi daftar: sudut atas 32 dan garis tepi terang.
+class _Panel extends StatelessWidget {
+  const _Panel({
+    required this.loading,
+    required this.error,
+    required this.onRetry,
+    required this.content,
+  });
+
+  final bool loading;
+  final String? error;
+  final VoidCallback onRetry;
+  final Widget Function() content;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = DuneTokens.of(context);
+    const radius = BorderRadius.vertical(top: Radius.circular(32));
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        color: tokens.background,
+        border: Border(top: BorderSide(color: tokens.panelRim)),
+        boxShadow: tokens.isDay
+            ? [
+                BoxShadow(
+                  color: tokens.shadow.withValues(alpha: 0.35),
+                  blurRadius: 24,
+                  spreadRadius: -8,
+                  offset: const Offset(0, -6),
+                ),
+              ]
+            : null,
+      ),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: error != null
+            ? Center(
+                child: DuneMessage(
+                  icon: DuneIcons.peringatan,
+                  title: error!,
+                  action: DuneButton(label: 'Coba lagi'.tr, onPressed: onRetry),
+                ),
+              )
+            : _SkeletonGate(
+                loading: loading,
+                skeleton: const _ListSkeleton(),
+                content: content,
+              ),
+      ),
+    );
+  }
+}
+
+/// Kerangka melebur menjadi isi di tempat yang sama (W14, gerak `kerangka`).
+/// Kerangka tampil paling cepat 0,75 detik bila data memang belum siap; data
+/// yang sudah siap tidak ditunda.
+class _SkeletonGate extends StatefulWidget {
+  const _SkeletonGate({
+    required this.loading,
+    required this.skeleton,
+    required this.content,
+  });
+
+  final bool loading;
+  final Widget skeleton;
+  final Widget Function() content;
+
+  @override
+  State<_SkeletonGate> createState() => _SkeletonGateState();
+}
+
+class _SkeletonGateState extends State<_SkeletonGate> {
+  static const _minimum = Duration(milliseconds: 750);
+
+  DateTime? _since;
+  bool _holding = false;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.loading) _since = DateTime.now();
+  }
+
+  @override
+  void didUpdateWidget(_SkeletonGate old) {
+    super.didUpdateWidget(old);
+    if (!old.loading && widget.loading) {
+      _since = DateTime.now();
+    } else if (old.loading && !widget.loading) {
+      final since = _since;
+      final left = since == null
+          ? Duration.zero
+          : _minimum - DateTime.now().difference(since);
+      if (left > Duration.zero && !MediaQuery.disableAnimationsOf(context)) {
+        _holding = true;
+        _timer?.cancel();
+        _timer = Timer(left, () {
+          if (mounted) setState(() => _holding = false);
+        });
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final showSkeleton = widget.loading || _holding;
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    return AnimatedSwitcher(
+      duration: reduce ? Duration.zero : const Duration(milliseconds: 420),
+      switchInCurve: Curves.easeOut,
+      switchOutCurve: Curves.easeIn,
+      child: showSkeleton
+          ? KeyedSubtree(key: const ValueKey('skeleton'), child: widget.skeleton)
+          : KeyedSubtree(key: const ValueKey('content'), child: widget.content()),
+    );
+  }
+}
+
+class _ListSkeleton extends StatelessWidget {
+  const _ListSkeleton();
+
+  @override
+  Widget build(BuildContext context) => SkeletonShimmer(
+    child: ListView(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+      children: [
+        const SkeletonBox(height: 48, radius: 24),
+        const SizedBox(height: 12),
+        const Row(
+          children: [
+            SkeletonBox(width: 71, height: 36, radius: 18),
+            SizedBox(width: 8),
+            SkeletonBox(width: 108, height: 36, radius: 18),
+            SizedBox(width: 8),
+            SkeletonBox(width: 102, height: 36, radius: 18),
+          ],
+        ),
+        const SizedBox(height: 16),
+        for (var i = 0; i < 5; i++)
+          const SizedBox(
+            height: 70,
             child: Row(
               children: [
+                SkeletonBox(width: 40, height: 40, radius: 20),
+                SizedBox(width: 13),
                 Expanded(
                   child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Jatah hari ini'.tr,
-                        style: DuneText.body(
-                          context,
-                          size: 12,
-                          color: tokens.textMuted,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        over
-                            ? 'Lewat @amount dari jatah'.trParams({
-                                'amount': formatIdr(value),
-                              })
-                            : 'Sisa @amount'.trParams({
-                                'amount': formatIdr(value),
-                              }),
-                        style: DuneText.amount(
-                          context,
-                          size: 22,
-                          color: over ? tokens.danger : null,
-                        ),
-                      ),
+                      SkeletonBox(width: 150, height: 14),
+                      SizedBox(height: 8),
+                      SkeletonBox(width: 90, height: 10),
                     ],
                   ),
                 ),
+                SkeletonBox(width: 70, height: 14),
+              ],
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+/// Kolom cari, tombol saring, dan chip jenis serta metode. Ikut tergulir
+/// bersama daftar.
+class _Filters extends StatelessWidget {
+  const _Filters({
+    required this.searchKey,
+    required this.search,
+    required this.onSearch,
+    required this.onClear,
+    required this.onFilter,
+    required this.controller,
+  });
+
+  final GlobalKey searchKey;
+  final TextEditingController search;
+  final ValueChanged<String> onSearch;
+  final VoidCallback onClear;
+  final VoidCallback onFilter;
+  final TransactionController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = DuneTokens.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: DunePanel48(
+            child: Row(
+              children: [
+                const SizedBox(width: 18),
+                Icon(DuneIcons.cari, size: 20, color: tokens.textSoft),
                 const SizedBox(width: 12),
-                Text(
-                  '${'Jatah'.tr} ${formatIdr(allowance.perDay)}',
-                  textAlign: TextAlign.end,
-                  style: DuneText.body(
-                    context,
-                    size: 12,
-                    color: tokens.textSoft,
+                Expanded(
+                  child: TextField(
+                    key: searchKey,
+                    controller: search,
+                    onChanged: onSearch,
+                    textInputAction: TextInputAction.search,
+                    cursorColor: tokens.accent,
+                    style: DuneText.body(context, size: 15, height: 1.3),
+                    decoration: InputDecoration(
+                      isCollapsed: true,
+                      filled: false,
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                      hintText: 'Cari catatan atau toko'.tr,
+                      hintStyle: DuneText.body(
+                        context,
+                        size: 15,
+                        weight: FontWeight.w400,
+                        color: tokens.textMuted,
+                        height: 1.3,
+                      ),
+                    ),
                   ),
                 ),
+                Obx(
+                  () => _RoundIcon(
+                    icon: DuneIcons.filter,
+                    label: 'Urutkan & saring'.tr,
+                    badge: controller.activeFilterCount,
+                    onTap: onFilter,
+                  ),
+                ),
+                const SizedBox(width: 6),
               ],
             ),
           ),
         ),
-      );
-    });
-  }
-}
-
-class _Summary extends StatelessWidget {
-  const _Summary({required this.income, required this.expense});
-
-  final int income;
-  final int expense;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = DuneTokens.of(context);
-    Widget cell(String label, int amount, Color? color) => Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: DuneText.body(context, size: 12, color: tokens.textMuted),
-          ),
-          const SizedBox(height: 2),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              formatIdr(amount),
-              maxLines: 1,
-              style: DuneText.amount(context, size: 20, color: color),
-            ),
-          ),
-        ],
-      ),
-    );
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 6, 4, 4),
-      child: Row(
-        children: [
-          cell('Pemasukan'.tr, income, tokens.earn),
-          const SizedBox(width: 16),
-          cell('Pengeluaran'.tr, expense, null),
-        ],
-      ),
-    );
-  }
-}
-
-/// Satu hari: judul dengan total keluar, lalu barisnya dalam satu panel.
-class _DayGroup extends StatelessWidget {
-  const _DayGroup({
-    required this.title,
-    required this.group,
-    required this.onEdit,
-    required this.onDelete,
-  });
-
-  final String? title;
-  final TransactionDayGroup group;
-  final ValueChanged<int> onEdit;
-  final ValueChanged<int> onDelete;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = DuneTokens.of(context);
-    final spent = group.items
-        .where((item) => !item.isIncome)
-        .fold<int>(0, (sum, item) => sum + item.amount);
-    return Padding(
-      padding: const EdgeInsets.only(top: 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (title != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      title!,
-                      style: DuneText.body(
-                        context,
-                        size: 12.5,
-                        weight: FontWeight.w700,
-                        color: tokens.textSoft,
-                      ),
+        const SizedBox(height: 6),
+        Obx(() {
+          final options = controller.paymentOptions.toList();
+          final type = controller.filter.value;
+          final payment = controller.paymentKey.value;
+          return SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            clipBehavior: Clip.none,
+            padding: const EdgeInsets.only(left: 20),
+            child: Row(
+              children: [
+                for (final entry in [
+                  (TransactionTypeFilter.all, 'Semua'.tr),
+                  (TransactionTypeFilter.expense, 'Pengeluaran'.tr),
+                  (TransactionTypeFilter.income, 'Pemasukan'.tr),
+                ])
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: DuneRingChip(
+                      label: entry.$2,
+                      selected: type == entry.$1 && payment == null,
+                      onTap: () {
+                        controller.setPayment(null);
+                        controller.setFilter(entry.$1);
+                      },
                     ),
                   ),
-                  if (spent > 0)
-                    Text(
-                      'Keluar @amount'.trParams({'amount': formatIdr(spent)}),
-                      style: DuneText.body(
-                        context,
-                        size: 12,
-                        color: tokens.textMuted,
-                      ),
+                for (final option in options)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: DuneRingChip(
+                      label: option.label,
+                      selected: payment == option.key,
+                      onTap: () => controller.setPayment(option.key),
                     ),
-                ],
-              ),
+                  ),
+              ],
             ),
-          DunePanel(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            radius: 22,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(18),
-              child: Column(
+          );
+        }),
+      ],
+    );
+  }
+}
+
+/// Kolom cari 48 piksel: kaca tipis bersudut bulat penuh.
+class DunePanel48 extends StatelessWidget {
+  const DunePanel48({super.key, required this.child, this.height = 48});
+
+  final Widget child;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = DuneTokens.of(context);
+    return Container(
+      height: height,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(height / 2),
+        color: tokens.panelTop,
+        border: tokens.isDay
+            ? Border.all(color: tokens.controlRim.withValues(alpha: 0.12))
+            : null,
+        boxShadow: tokens.isDay
+            ? [
+                BoxShadow(
+                  color: tokens.shadow.withValues(alpha: 0.25),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                  spreadRadius: -4,
+                ),
+              ]
+            : null,
+      ),
+      child: child,
+    );
+  }
+}
+
+class _RoundIcon extends StatelessWidget {
+  const _RoundIcon({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.badge = 0,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final int badge;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = DuneTokens.of(context);
+    return Semantics(
+      button: true,
+      label: badge > 0 ? '$label ($badge)' : label,
+      excludeSemantics: true,
+      child: Tooltip(
+        message: label,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: SizedBox.square(
+            dimension: 48,
+            child: Center(
+              child: Stack(
+                clipBehavior: Clip.none,
                 children: [
-                  for (final (i, item) in group.items.indexed)
-                    SwipeActions(
-                      key: ValueKey('tx-${item.id}'),
-                      groupTag: 'transactions',
-                      radius: 0,
-                      onEdit: () => onEdit(item.id),
-                      onDelete: () => onDelete(item.id),
-                      child: _TransactionRow(
-                        item: item,
-                        first: i == 0,
-                        onTap: () => onEdit(item.id),
+                  Container(
+                    width: 38,
+                    height: 38,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: tokens.isDay
+                          ? tokens.panelTop
+                          : tokens.panelTop.withValues(alpha: 0.12),
+                      border: tokens.isDay
+                          ? Border.all(color: tokens.controlRim)
+                          : null,
+                    ),
+                    child: Icon(icon, size: 20, color: tokens.text),
+                  ),
+                  if (badge > 0)
+                    Positioned(
+                      top: -2,
+                      right: -2,
+                      child: Container(
+                        width: 16,
+                        height: 16,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: tokens.accent,
+                        ),
+                        child: Text(
+                          '$badge',
+                          style: DuneText.body(
+                            context,
+                            size: 10,
+                            weight: FontWeight.w800,
+                            color: const Color(0xFF1A0F08),
+                            height: 1,
+                          ),
+                        ),
                       ),
                     ),
                 ],
               ),
             ),
           ),
-        ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DayHeader extends StatelessWidget {
+  const _DayHeader({
+    required this.label,
+    required this.spent,
+    required this.top,
+  });
+
+  final String label;
+  final int spent;
+  final double top;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = DuneTokens.of(context);
+    final style = DuneText.body(
+      context,
+      size: 13,
+      weight: FontWeight.w600,
+      color: tokens.textMuted,
+      height: 1.5,
+    );
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, top, 20, 0),
+      child: SizedBox(
+        height: 20,
+        child: Semantics(
+          header: true,
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: style,
+                ),
+              ),
+              if (spent > 0)
+                Text(
+                  'Keluar @amount'.trParams({'amount': formatIdrPlain(spent)}),
+                  style: style,
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -536,61 +1103,426 @@ class _DayGroup extends StatelessWidget {
 
 class _TransactionRow extends StatelessWidget {
   const _TransactionRow({
+    super.key,
     required this.item,
+    required this.model,
     required this.first,
-    required this.onTap,
+    required this.withDate,
+    required this.onOpen,
+    required this.onEdit,
+    required this.onDelete,
   });
 
   final RecentTransactionItem item;
+  final TransactionModel? model;
   final bool first;
-  final VoidCallback onTap;
+  final bool withDate;
+  final VoidCallback onOpen;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
+
+  String get _subtitle {
+    final d = item.date;
+    final time =
+        '${d.hour.toString().padLeft(2, '0')}.${d.minute.toString().padLeft(2, '0')}';
+    final method = model == null ? null : PaymentChoice.of(model!)?.label;
+    final parts = [
+      if (withDate) DateLabel.shortDay(d),
+      time,
+      ?method,
+    ];
+    return parts.join(', ');
+  }
 
   @override
   Widget build(BuildContext context) {
     final tokens = DuneTokens.of(context);
-    final color = item.isIncome
-        ? tokens.earn
-        : CategoryStyle.color(item.colorValue);
-    return ColoredBox(
-      // Latar tipis supaya tombol geser tidak tembus ke bawahnya.
-      color: Colors.transparent,
-      child: DuneRow(
-        first: first,
-        onTap: onTap,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        leading: item.isIncome
-            ? DuneIconDisc(icon: DuneIcons.masuk, color: color, size: 40)
-            : _CategoryDisc(iconKey: item.iconKey, color: color),
-        title: item.title,
-        subtitle: item.categoryName,
-        trailing: DuneRowAmount(
-          formatIdr(item.amount),
-          isIncome: item.isIncome,
+    final color = DuneCategory.color(tokens, item.colorValue);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: first ? null : Border(top: BorderSide(color: tokens.hairline)),
+        ),
+        child: DuneSwipeRow(
+          onEdit: onEdit,
+          onDelete: onDelete,
+          child: MergeSemantics(
+            child: Semantics(
+              button: true,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onOpen,
+                child: SizedBox(
+                  height: 70,
+                  child: Row(
+                    children: [
+                      DuneIconDisc(
+                        icon: DuneCategory.icon(item.iconKey),
+                        color: color,
+                        size: 40,
+                      ),
+                      const SizedBox(width: 13),
+                      Expanded(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              item.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: DuneText.body(
+                                context,
+                                size: 15,
+                                weight: FontWeight.w600,
+                                height: 1.5,
+                              ),
+                            ),
+                            Text(
+                              _subtitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: DuneText.body(
+                                context,
+                                size: 12.5,
+                                weight: FontWeight.w400,
+                                color: tokens.textMuted,
+                                height: 1.5,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 140),
+                        child: DuneRowAmount(
+                          formatIdr(item.amount),
+                          isIncome: item.isIncome,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );
   }
 }
 
-class _CategoryDisc extends StatelessWidget {
-  const _CategoryDisc({required this.iconKey, required this.color});
+/// Pita jatah hari ini di atas navigasi. Saat daftar digulir ke bawah pita
+/// melipat menjadi pil 78 piksel di kanan (W14 `strip`); digulir naik, pita
+/// melebar lagi. Mengetuknya membuka Anggaran.
+class _AllowanceStrip extends StatelessWidget {
+  const _AllowanceStrip({
+    required this.allowance,
+    required this.folded,
+    required this.onTap,
+  });
 
-  final String iconKey;
-  final Color color;
+  final DailyAllowance allowance;
+  final ValueNotifier<bool> folded;
+  final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: 40,
-    height: 40,
-    alignment: Alignment.center,
-    decoration: BoxDecoration(
-      shape: BoxShape.circle,
-      color: color.withValues(alpha: 0.15),
-    ),
-    child: DuotoneIconView(
-      CategoryStyle.duotone(iconKey),
-      color: color,
-      size: 20,
-    ),
-  );
+  Widget build(BuildContext context) {
+    final tokens = DuneTokens.of(context);
+    final over = allowance.isOver;
+    final value = over ? -allowance.leftToday : allowance.leftToday;
+    final fill = tokens.isDay ? const Color(0xFFF0DFC2) : const Color(0xFF2A1C13);
+    return ValueListenableBuilder<bool>(
+      valueListenable: folded,
+      builder: (context, isFolded, _) => DuneSpringBuilder(
+        target: isFolded ? 1 : 0,
+        spring: DuneSprings.lentur,
+        builder: (context, v, _) {
+          final t = v.clamp(0.0, 1.0);
+          return LayoutBuilder(
+            builder: (context, box) {
+              final full = box.maxWidth;
+              final width = full + (78 - full) * t;
+              return Align(
+                alignment: Alignment.centerRight,
+                child: Semantics(
+                  button: true,
+                  label: over
+                      ? 'Lewat @amount dari jatah'.trParams({
+                          'amount': formatIdr(value),
+                        })
+                      : '${'Jatah hari ini masih'.tr} ${formatIdr(value)}',
+                  excludeSemantics: true,
+                  child: DunePress(
+                    onTap: onTap,
+                    child: Container(
+                      width: width,
+                      height: 46,
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 18 + (-6) * t,
+                      ),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(23),
+                        color: fill,
+                        border: Border.all(color: tokens.panelRim),
+                        boxShadow: [
+                          BoxShadow(
+                            color: tokens.shadow.withValues(alpha: 0.35),
+                            blurRadius: 20,
+                            spreadRadius: -8,
+                            offset: const Offset(0, 8),
+                          ),
+                        ],
+                      ),
+                      child: ClipRect(
+                        child: Row(
+                          children: [
+                            if (t < 0.5)
+                              Expanded(
+                                child: Opacity(
+                                  opacity: (1 - t * 2).clamp(0.0, 1.0),
+                                  child: Text(
+                                    over
+                                        ? 'Lewat dari jatah hari ini'.tr
+                                        : 'Jatah hari ini masih'.tr,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.clip,
+                                    softWrap: false,
+                                    style: DuneText.body(
+                                      context,
+                                      size: 14,
+                                      weight: FontWeight.w400,
+                                      color: tokens.textSoft,
+                                      height: 1.6,
+                                    ),
+                                  ),
+                                ),
+                              )
+                            else
+                              const Spacer(),
+                            Text(
+                              t > 0.5
+                                  ? formatCompactIdr(value)
+                                  : formatIdr(value),
+                              maxLines: 1,
+                              softWrap: false,
+                              style: DuneText.body(
+                                context,
+                                size: 16,
+                                weight: FontWeight.w700,
+                                color: over ? tokens.danger : tokens.text,
+                                height: 1.5,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Transaksi kosong (L60): gurun senja penuh dengan ajakan mencatat.
+class _EmptyTransactions extends StatelessWidget {
+  const _EmptyTransactions({required this.inset, required this.onAdd});
+
+  final double inset;
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = DuneTokens.of(context);
+    final h = MediaQuery.sizeOf(context).height;
+    return Stack(
+      children: [
+        Positioned(
+          left: 20,
+          top: 54 + inset,
+          child: Semantics(
+            header: true,
+            child: Text(
+              'Transaksi'.tr,
+              style: DuneText.body(
+                context,
+                size: 17,
+                weight: FontWeight.w700,
+                height: 2.6,
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          left: 32,
+          right: 32,
+          top: math.min(476.0, h * 0.56) + inset,
+          child: Column(
+            children: [
+              Text(
+                'Belum ada transaksi'.tr,
+                textAlign: TextAlign.center,
+                style: DuneText.title(context, size: 26),
+              ),
+              const SizedBox(height: 10),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 18),
+                child: Text(
+                  'Catat pengeluaran atau pemasukan pertamamu.'.tr,
+                  textAlign: TextAlign.center,
+                  style: DuneText.body(
+                    context,
+                    size: 15,
+                    weight: FontWeight.w400,
+                    color: tokens.textSoft,
+                    height: 1.5,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: 212,
+                child: DuneButton(
+                  label: 'Tambah transaksi'.tr,
+                  icon: DuneIcons.tambah,
+                  onPressed: onAdd,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Pencarian tanpa hasil (L61): kolom cari tetap terisi dan bisa dihapus.
+class _EmptySearch extends StatelessWidget {
+  const _EmptySearch({
+    required this.inset,
+    required this.searchKey,
+    required this.controller,
+    required this.onChanged,
+    required this.onClear,
+  });
+
+  final double inset;
+  final GlobalKey searchKey;
+  final TextEditingController controller;
+  final ValueChanged<String> onChanged;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = DuneTokens.of(context);
+    final h = MediaQuery.sizeOf(context).height;
+    return Stack(
+      children: [
+        Positioned(
+          left: 20,
+          top: 54 + inset,
+          child: Semantics(
+            header: true,
+            child: Text(
+              'Transaksi'.tr,
+              style: DuneText.body(
+                context,
+                size: 17,
+                weight: FontWeight.w700,
+                height: 2.6,
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          left: 20,
+          right: 20,
+          top: 112 + inset,
+          child: DunePanel48(
+            height: 50,
+            child: Row(
+              children: [
+                const SizedBox(width: 18),
+                Icon(DuneIcons.cari, size: 20, color: tokens.text),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: TextField(
+                    key: searchKey,
+                    controller: controller,
+                    onChanged: onChanged,
+                    textInputAction: TextInputAction.search,
+                    cursorColor: tokens.accent,
+                    style: DuneText.body(context, size: 15, height: 1.3),
+                    decoration: InputDecoration(
+                      isCollapsed: true,
+                      filled: false,
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                      hintText: 'Cari catatan atau toko'.tr,
+                      hintStyle: DuneText.body(
+                        context,
+                        size: 15,
+                        weight: FontWeight.w400,
+                        color: tokens.textMuted,
+                        height: 1.3,
+                      ),
+                    ),
+                  ),
+                ),
+                Semantics(
+                  button: true,
+                  label: 'Hapus pencarian'.tr,
+                  excludeSemantics: true,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: onClear,
+                    child: SizedBox.square(
+                      dimension: 44,
+                      child: Icon(DuneIcons.tutup, size: 20, color: tokens.text),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+              ],
+            ),
+          ),
+        ),
+        Positioned(
+          left: 32,
+          right: 32,
+          top: math.min(330.0, h * 0.39) + inset,
+          child: Column(
+            children: [
+              Text(
+                'Tidak ada hasil'.tr,
+                textAlign: TextAlign.center,
+                style: DuneText.title(context, size: 26),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'Coba kata kunci atau filter lain.'.tr,
+                textAlign: TextAlign.center,
+                style: DuneText.body(
+                  context,
+                  size: 15,
+                  weight: FontWeight.w400,
+                  color: tokens.textSoft,
+                  height: 1.5,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 }

@@ -222,6 +222,18 @@ class TransactionLocalDataSource implements TransactionPageRepository {
       clauses.add('t.${DatabaseColumns.amount} <= ?');
       args.add(request.maxAmount);
     }
+    if (request.paymentProvider != null) {
+      clauses.add('t.${DatabaseColumns.paymentProvider} = ?');
+      args.add(request.paymentProvider);
+    }
+    if (request.paymentMethod != null) {
+      clauses.add('t.${DatabaseColumns.paymentMethod} = ?');
+      args.add(request.paymentMethod);
+      // Metode tanpa penyedia: "Tunai" tidak ikut menghitung e-wallet dari GoPay.
+      clauses.add(
+        "(t.${DatabaseColumns.paymentProvider} IS NULL OR t.${DatabaseColumns.paymentProvider} = '')",
+      );
+    }
     if (request.filter != TransactionTypeFilter.all) {
       clauses.add('t.${DatabaseColumns.type} = ?');
       args.add(

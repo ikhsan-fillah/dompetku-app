@@ -5,7 +5,9 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../i18n/app_language.dart';
 import '../theme/app_spacing.dart';
 import '../theme/skin.dart';
+import '../theme/dune/dune_tokens.dart';
 import 'dune/dune_sheet.dart';
+import 'dune_date_sheets.dart';
 import '../utils/date_label.dart';
 import 'app_button.dart';
 
@@ -45,6 +47,15 @@ Future<DateTime?> showAppDatePicker(
 }) {
   final first = _dayOf(firstDate);
   final last = _dayOf(lastDate);
+  if (DuneTokens.maybeOf(context) != null) {
+    return showDuneDatePicker(
+      context,
+      initialDate: _clampDay(initialDate, first, last),
+      firstDate: first,
+      lastDate: last,
+      title: title,
+    );
+  }
   return _showSheet<DateTime>(
     context,
     AppSingleDateSheet(
@@ -70,6 +81,16 @@ Future<DateTimeRange?> showAppDateRangePicker(
   final start = _clampDay(initialRange.start, first, last);
   var end = _clampDay(initialRange.end, first, last);
   if (end.isBefore(start)) end = start;
+  if (DuneTokens.maybeOf(context) != null) {
+    return showDuneRangePicker(
+      context,
+      initialRange: DateTimeRange(start: start, end: end),
+      firstDate: first,
+      lastDate: last,
+      editEnd: editEnd,
+      title: title,
+    );
+  }
   return _showSheet<DateTimeRange>(
     context,
     AppDateRangeSheet(

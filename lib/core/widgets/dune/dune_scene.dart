@@ -155,6 +155,51 @@ class DuneScene {
     tintRgb: [255, 240, 214],
   );
 
+  /// Transaksi kosong (L60): gurun senja penuh, gelap di atas dan di kaki.
+  static const kosongTransaksi = DuneScene(
+    art: DuneArt.desert,
+    width: 470,
+    dx: -40,
+    dy: -40,
+    stops: [0, 0.34, 0.62, 0.92],
+    alphas: [0.82, 0.12, 0.3, 1],
+    tintRgb: [30, 13, 6],
+  );
+
+  /// Pencarian tanpa hasil (L61).
+  static const kosongCari = DuneScene(
+    art: DuneArt.desert,
+    width: 520,
+    dx: -65,
+    dy: -210,
+    stops: [0, 0.3, 0.62, 0.9],
+    alphas: [0.7, 0.28, 0.4, 1],
+    tintRgb: [30, 13, 6],
+  );
+
+  /// Lembar Urutkan dan saring serta Pilih periode (L13, L25): gurun senja
+  /// di balik lembar, dibayangi pekat.
+  static const lembarSenja = DuneScene(
+    art: DuneArt.desert,
+    width: 470,
+    dx: -40,
+    dy: -120,
+    stops: [0, 0.4, 0.75],
+    alphas: [0.78, 0.55, 0.9],
+    tintRgb: [30, 13, 6],
+  );
+
+  /// Lembar Pilih tanggal dan Periode kustom (L26, L27): malam berbintang.
+  static const lembarMalam = DuneScene(
+    art: DuneArt.desertNight,
+    width: 470,
+    dx: -40,
+    dy: -20,
+    stops: [0, 0.4, 0.75],
+    alphas: [0.3, 0.2, 0.85],
+    tintRgb: [13, 12, 18],
+  );
+
   /// Daftar Rekap: malam buram.
   static const rekapDaftar = DuneScene(art: DuneArt.desertNightBlur, dy: -300);
 

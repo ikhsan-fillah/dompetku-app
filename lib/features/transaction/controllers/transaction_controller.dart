@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:get/get.dart';
 
+import '../../../core/constant/domain_enums.dart';
+import '../../../core/constant/payment_provider.dart';
 import '../../../core/services/data_refresh_service.dart';
 import '../../../core/state/resource_state.dart';
 import '../../../core/utils/date_range.dart';
@@ -20,14 +22,17 @@ class TransactionController extends GetxController {
     CategoryRepository? categories,
     BudgetRepository? budgets,
     DateTime Function()? clock,
+    DateRange? initialRange,
   }) : _categories = categories,
        _budgets = budgets,
+       _initialRange = initialRange,
        _clock = clock ?? DateTime.now;
 
   final TransactionRepository _repository;
   final CategoryRepository? _categories;
   final BudgetRepository? _budgets;
   final DateTime Function() _clock;
+  final DateRange? _initialRange;
   final _listService = const TransactionListService();
 
   final range = Rxn<DateRange>();
@@ -36,6 +41,19 @@ class TransactionController extends GetxController {
   final filter = TransactionTypeFilter.all.obs;
   final sort = TransactionSort.terbaru.obs;
   final query = ''.obs;
+
+  /// Total masuk dan keluar periode ini (bukan hanya halaman yang termuat),
+  /// dan jumlah catatannya. Null sampai terbaca, atau bila datanya tidak
+  /// bisa dihitung per halaman.
+  final summary = Rxn<TransactionSummary>();
+  final noteCount = RxnInt();
+
+  /// Chip metode pembayaran: "p:<penyedia>" atau "m:<metode>". Null = semua.
+  final paymentKey = RxnString();
+
+  /// Metode yang pernah muncul di daftar ini, untuk deretan chip. Dikumpulkan
+  /// dari halaman yang termuat supaya chip tidak hilang saat disaring.
+  final paymentOptions = <PaymentChoice>[].obs;
 
   /// Jatah belanja hari ini; null bila tidak ada anggaran aktif.
   final allowance = Rxn<DailyAllowance>();
@@ -89,6 +107,7 @@ class TransactionController extends GetxController {
         (_) => load(silent: true),
       );
     }
+    range.value ??= _initialRange;
     load();
   }
 
@@ -103,6 +122,69 @@ class TransactionController extends GetxController {
     if (filter.value == value) return;
     filter.value = value;
     _resetPagedLoad();
+  }
+
+  /// Mengganti periode (null = semua waktu) lalu memuat ulang.
+  Future<void> setPeriod(DateRange? value) async {
+    if (value != null) DateRange.validateHistory(value);
+    range.value = value;
+    paymentOptions.clear();
+    await load(silent: true);
+  }
+
+  /// Memilih chip metode; memilih yang sama lagi melepasnya.
+  void setPayment(String? key) {
+    final next = paymentKey.value == key ? null : key;
+    if (paymentKey.value == next) return;
+    paymentKey.value = next;
+    _resetPagedLoad();
+  }
+
+  /// Permintaan halaman dengan semua saringan yang sedang aktif.
+  TransactionPageRequest _request({int offset = 0, int? limit}) {
+    final key = paymentKey.value;
+    return TransactionPageRequest(
+      range: filterRange.value ?? range.value,
+      filter: filter.value,
+      query: query.value,
+      sort: sort.value,
+      limit: limit ?? pageSize,
+      offset: offset,
+      categoryIds: {...categoryIds},
+      minAmount: minAmount.value,
+      maxAmount: maxAmount.value,
+      paymentProvider: key != null && key.startsWith('p:')
+          ? key.substring(2)
+          : null,
+      paymentMethod: key != null && key.startsWith('m:')
+          ? key.substring(2)
+          : null,
+    );
+  }
+
+  Future<void> _loadSummary() async {
+    final pageRepository = _pageRepository;
+    if (pageRepository == null) return;
+    try {
+      final period = filterRange.value ?? range.value;
+      final totals = await pageRepository.getSummary(range: period);
+      final count = await pageRepository.countPage(
+        TransactionPageRequest(range: period),
+      );
+      summary.value = totals;
+      noteCount.value = count;
+    } catch (_) {
+      summary.value = null;
+      noteCount.value = null;
+    }
+  }
+
+  void _collectPayments(Iterable<TransactionModel> items) {
+    final known = {for (final option in paymentOptions) option.key};
+    for (final item in items) {
+      final option = PaymentChoice.of(item);
+      if (option != null && known.add(option.key)) paymentOptions.add(option);
+    }
   }
 
   void setSort(TransactionSort value) {
@@ -137,6 +219,7 @@ class TransactionController extends GetxController {
     final pageRepository = _pageRepository;
     if (pageRepository == null) return null;
     try {
+      final key = paymentKey.value;
       return await pageRepository.countPage(
         TransactionPageRequest(
           range: range ?? this.range.value,
@@ -145,6 +228,12 @@ class TransactionController extends GetxController {
           categoryIds: categoryIds,
           minAmount: minAmount,
           maxAmount: maxAmount,
+          paymentProvider: key != null && key.startsWith('p:')
+              ? key.substring(2)
+              : null,
+          paymentMethod: key != null && key.startsWith('m:')
+              ? key.substring(2)
+              : null,
         ),
       );
     } catch (_) {
@@ -157,7 +246,9 @@ class TransactionController extends GetxController {
     if (_pageRepository == null) return;
     _queryDebounce?.cancel();
     _queryDebounce = Timer(const Duration(milliseconds: 300), () {
-      load();
+      // Diam-diam: daftar yang sedang tampil tidak diganti kerangka saat
+      // mengetik.
+      load(silent: true);
     });
   }
 
@@ -223,18 +314,7 @@ class TransactionController extends GetxController {
     try {
       final pageRepository = _pageRepository;
       if (pageRepository != null) {
-        final page = await pageRepository.getPage(
-          TransactionPageRequest(
-            range: filterRange.value ?? range.value,
-            filter: filter.value,
-            query: query.value,
-            sort: sort.value,
-            limit: pageSize,
-            categoryIds: {...categoryIds},
-            minAmount: minAmount.value,
-            maxAmount: maxAmount.value,
-          ),
-        );
+        final page = await pageRepository.getPage(_request());
         final categoryRepository = _categoryRepository;
         final loadedCategories = categoryRepository == null
             ? <CategoryModel>[]
@@ -243,6 +323,8 @@ class TransactionController extends GetxController {
         _loadedCount = page.length;
         hasMore.value = page.length == pageSize;
         categories.assignAll(loadedCategories);
+        _collectPayments(page);
+        unawaited(_loadSummary());
         state.value = page.isEmpty
             ? const ResourceState.empty()
             : ResourceState.success(page);
@@ -275,18 +357,9 @@ class TransactionController extends GetxController {
     isLoadingMore.value = true;
     try {
       final page = await pageRepository.getPage(
-        TransactionPageRequest(
-          range: filterRange.value ?? range.value,
-          filter: filter.value,
-          query: query.value,
-          sort: sort.value,
-          limit: pageSize,
-          offset: _loadedCount,
-          categoryIds: {...categoryIds},
-          minAmount: minAmount.value,
-          maxAmount: maxAmount.value,
-        ),
+        _request(offset: _loadedCount),
       );
+      _collectPayments(page);
       final current = state.value.data ?? const <TransactionModel>[];
       final combined = [...current, ...page];
       _loadedCount = combined.length;
@@ -388,4 +461,40 @@ class TransactionController extends GetxController {
       return false;
     }
   }
+}
+
+
+/// Satu chip metode pembayaran di Transaksi.
+class PaymentChoice {
+  const PaymentChoice(this.key, this.label);
+
+  /// "p:<penyedia>" untuk penyedia (GoPay, BCA, atau ketikan sendiri),
+  /// "m:<metode>" untuk metode tanpa penyedia (Tunai).
+  final String key;
+  final String label;
+
+  /// Chip untuk satu transaksi; null bila metode dan penyedianya kosong.
+  static PaymentChoice? of(TransactionModel item) {
+    final provider = item.paymentProvider?.trim();
+    if (provider != null && provider.isNotEmpty) {
+      return PaymentChoice(
+        'p:$provider',
+        PaymentProvider.byKey(provider)?.name ?? provider,
+      );
+    }
+    final method = item.paymentMethod;
+    if (method == null) return null;
+    return PaymentChoice('m:${method.name}', methodLabel(method));
+  }
+
+  /// Nama metode untuk tampilan.
+  static String methodLabel(PaymentMethod method) => switch (method) {
+    PaymentMethod.cash => 'Tunai'.tr,
+    PaymentMethod.eWallet => 'E-wallet'.tr,
+    PaymentMethod.qris => 'QRIS',
+    PaymentMethod.bankTransfer => 'Transfer'.tr,
+    PaymentMethod.debitCard => 'Kartu debit'.tr,
+    PaymentMethod.creditCard => 'Kartu kredit'.tr,
+    PaymentMethod.other => 'Lainnya'.tr,
+  };
 }

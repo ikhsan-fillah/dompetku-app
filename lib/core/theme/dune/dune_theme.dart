@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../widgets/dune/dune_recede.dart';
 import 'dune_tokens.dart';
 
 abstract final class DuneTheme {
@@ -76,10 +77,19 @@ abstract final class DuneTheme {
 /// Memasang tema Dune hanya untuk satu halaman. Tema global tetap Tally klasik,
 /// supaya halaman yang belum punya versi Dune tidak ikut berubah.
 class DuneScope extends StatelessWidget {
-  const DuneScope({super.key, required this.isDay, required this.child});
+  const DuneScope({
+    super.key,
+    required this.isDay,
+    required this.child,
+    this.recede = true,
+  });
 
   final bool isDay;
   final Widget child;
+
+  /// Halaman ikut mundur saat lembar bawah Dune terbuka di atasnya (W09).
+  /// Matikan bila induknya sudah memasang `DuneRecedeHost` sendiri.
+  final bool recede;
 
   @override
   Widget build(BuildContext context) {
@@ -89,7 +99,10 @@ class DuneScope extends StatelessWidget {
             statusBarColor: Colors.transparent,
             systemStatusBarContrastEnforced: false,
           ),
-      child: Theme(data: isDay ? DuneTheme.day : DuneTheme.night, child: child),
+      child: Theme(
+        data: isDay ? DuneTheme.day : DuneTheme.night,
+        child: recede ? DuneRecedeHost(child: child) : child,
+      ),
     );
   }
 }
