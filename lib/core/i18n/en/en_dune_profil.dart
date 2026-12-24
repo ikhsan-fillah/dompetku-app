@@ -17,4 +17,10 @@ const Map<String, String> enDuneProfil = {
   // W21
   'Tahan untuk menghapus semua data': 'Hold to delete all data',
   'Lepas sebelum penuh untuk membatalkan.': 'Let go before it fills to cancel.',
+  // L51 L52
+  'Kategori favorit muncul paling depan saat mencatat. Tahan garis di kanan untuk mengurutkan.':
+      'Favorite categories show first when you record. Hold the line on the right to reorder.',
+  'Belum dipakai': 'Not used yet',
+  'Tahan untuk mengurutkan': 'Hold to reorder',
+  'Masuk @amount': 'In @amount',
 };

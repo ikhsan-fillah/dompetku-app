@@ -60,6 +60,9 @@ Future<void> showPage(
       theme: AppTheme.light,
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context).copyWith(
+          // Bilah status 44 px seperti bingkai acuan.
+          padding: const EdgeInsets.only(top: 44),
+          viewPadding: const EdgeInsets.only(top: 44),
           disableAnimations: disableAnimations,
           textScaler: TextScaler.linear(textScale),
         ),

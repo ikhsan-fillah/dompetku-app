@@ -7,6 +7,8 @@ import '../../../core/theme/app_text.dart';
 import '../../../core/theme/dune/dune_assets.dart';
 import '../../../core/theme/dune/dune_theme.dart';
 import '../../../core/theme/dune/dune_tokens.dart';
+import '../../../core/utils/display_name.dart';
+import '../controllers/profile_controller.dart';
 
 /// Beranda mini untuk pilihan tema. Hanya hiasan: angkanya contoh, ukuran
 /// hurufnya tetap, dan tidak dibacakan pembaca layar.
@@ -16,6 +18,15 @@ class ThemePreview extends StatelessWidget {
   final Appearance appearance;
 
   static const _amount = 'Rp 3.420.000';
+
+  /// "Halo, Ikzy": nama tampilan pengguna, atau "Friend" bila belum diisi.
+  static String get _hello => 'Halo, @name'.trParams({
+    'name': DisplayName.greeting(
+      Get.isRegistered<ProfileController>()
+          ? Get.find<ProfileController>().displayName.value
+          : null,
+    ),
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -54,7 +65,7 @@ class ThemePreview extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Beranda'.tr,
+              _hello,
               maxLines: 1,
               softWrap: false,
               style: AppText.display(size: 14),
@@ -141,7 +152,7 @@ class ThemePreview extends StatelessWidget {
           left: 12,
           right: 12,
           top: 14,
-          child: Text('Beranda'.tr, style: style(12, FontWeight.w700)),
+          child: Text(_hello, style: style(12, FontWeight.w700)),
         ),
         Positioned(
           left: 10,

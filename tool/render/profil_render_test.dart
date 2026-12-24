@@ -44,6 +44,16 @@ import 'package:dompetku_app/features/goals/data/goal_repository.dart';
 import 'package:dompetku_app/features/goals/models/savings_goal.dart';
 import 'package:dompetku_app/features/drafts/repositories/draft_repository.dart';
 import 'profil_harness.dart';
+import 'package:dompetku_app/core/utils/date_range.dart';
+import 'package:dompetku_app/features/category/controllers/category_detail_controller.dart';
+import 'package:dompetku_app/features/category/pages/category_detail_page.dart';
+import 'package:dompetku_app/features/transaction/models/transaction_model.dart';
+import 'package:dompetku_app/features/transaction/repositories/transaction_repository.dart';
+import 'package:dompetku_app/core/constant/domain_enums.dart';
+import 'package:dompetku_app/features/category/controllers/category_controller.dart';
+import 'package:dompetku_app/features/category/models/category_model.dart';
+import 'package:dompetku_app/features/category/pages/category_manage_page.dart';
+import 'package:dompetku_app/features/profile/pages/theme_page.dart';
 import 'package:dompetku_app/features/recurring/models/recurring_rule.dart';
 import 'package:dompetku_app/features/recurring/repositories/recurring_repository_impl.dart';
 import 'package:flutter/material.dart';
@@ -283,4 +293,128 @@ void main() {
       await shot(tester, 'L49-${sideName(appearance)}');
     });
   }
+
+  for (final appearance in [Appearance.duneNight, Appearance.duneDay]) {
+    testWidgets('render L50 ${appearance.name}', (tester) async {
+      await loadDuneFonts();
+      await setUpApp(appearance);
+      await showPage(tester, const ThemePage());
+      await shot(tester, 'L50-${sideName(appearance)}');
+    });
+  }
+
+  for (final appearance in [Appearance.duneNight, Appearance.duneDay]) {
+    testWidgets('render L51 ${appearance.name}', (tester) async {
+      await loadDuneFonts();
+      await setUpApp(appearance);
+      Get.put(CategoryController(_CategoryRepo()));
+      await showPage(tester, const CategoryManagePage());
+      await shot(tester, 'L51-${sideName(appearance)}');
+    });
+  }
+  for (final appearance in [Appearance.duneNight, Appearance.duneDay]) {
+    testWidgets('render L52 ${appearance.name}', (tester) async {
+      await loadDuneFonts();
+      await setUpApp(appearance);
+      Get.routing.args = {'categoryId': 1};
+      final controller = Get.put(
+        CategoryDetailController(_DetailRepo(), _CategoryRepo()),
+      );
+      await showPage(tester, const CategoryDetailPage());
+      await tester.pump();
+      expect(controller.categoryId, 1);
+      await shot(tester, 'L52-${sideName(appearance)}');
+    });
+  }
+}
+
+class _CategoryRepo implements CategoryRepository {
+  static CategoryModel _c(
+    int id,
+    String name,
+    String icon,
+    Color color,
+    bool fav,
+  ) => CategoryModel(
+    id: id,
+    name: name,
+    type: TransactionType.expense,
+    iconKey: icon,
+    colorValue: color.toARGB32(),
+    isDefault: true,
+    isFavorite: fav,
+    sortOrder: id,
+    isArchived: false,
+    createdAt: DateTime(2026),
+    updatedAt: DateTime(2026),
+  );
+
+  @override
+  Future<List<CategoryModel>> getAll({bool includeArchived = false}) async => [
+    _c(1, 'Makanan', 'restaurant', AppColors.catFood, true),
+    _c(2, 'Transportasi', 'directions_car', AppColors.catTransport, true),
+    _c(3, 'Belanja', 'shopping_bag', AppColors.catShopping, true),
+    _c(4, 'Tagihan', 'receipt_long', AppColors.catBills, false),
+    _c(5, 'Hiburan', 'movie', AppColors.catEntertainment, false),
+    _c(6, 'Kesehatan', 'health_and_safety', AppColors.catHealth, false),
+    _c(7, 'Pendidikan', 'school', AppColors.catEducation, false),
+  ];
+
+  @override
+  Future<Map<int, int>> transactionCounts() async => {
+    1: 14,
+    2: 9,
+    3: 6,
+    4: 3,
+    5: 2,
+    6: 1,
+  };
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+class _DetailRepo implements TransactionRepository, TransactionPageRepository {
+  static TransactionModel _t(
+    int id,
+    String title,
+    int amount,
+    int daysAgo,
+    int hour,
+    int minute,
+    String source,
+  ) {
+    final now = DateTime.now();
+    final at = DateTime(now.year, now.month, now.day - daysAgo, hour, minute);
+    return TransactionModel(
+      id: id,
+      type: TransactionType.expense,
+      title: title,
+      amount: amount,
+      transactionDate: at,
+      categoryId: 1,
+      merchantOrSource: source,
+      createdAt: at,
+      updatedAt: at,
+    );
+  }
+
+  @override
+  Future<List<TransactionModel>> getPage(TransactionPageRequest request) async =>
+      [
+        _t(1, 'Nasi goreng Pak Kumis', 28000, 0, 12, 40, 'GoPay'),
+        _t(2, 'Kopi Kenangan', 22000, 1, 15, 10, 'OVO'),
+        _t(3, 'Ayam geprek Bensu', 30000, 2, 19, 20, 'QRIS'),
+        _t(4, 'Roti bakar Eddy', 24000, 4, 21, 45, 'Tunai'),
+        _t(5, 'Soto Lamongan', 42000, 4, 12, 15, 'GoPay'),
+      ];
+
+  @override
+  Future<CategoryTransactionSummary> getCategorySummary({
+    required int categoryId,
+    DateRange? range,
+  }) async => const CategoryTransactionSummary(total: 726800, count: 14);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
