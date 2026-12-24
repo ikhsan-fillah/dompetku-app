@@ -184,7 +184,12 @@ class RenderKit {
       GetMaterialApp(
         theme: AppTheme.light,
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(disableAnimations: true),
+          data: MediaQuery.of(context).copyWith(
+            disableAnimations: true,
+            // Bilah status 44 piksel, seperti bingkai kanvas.
+            padding: const EdgeInsets.only(top: 44),
+            viewPadding: const EdgeInsets.only(top: 44),
+          ),
           child: RepaintBoundary(key: const ValueKey('shot'), child: child!),
         ),
         home: home,

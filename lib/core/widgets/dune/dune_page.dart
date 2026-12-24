@@ -149,7 +149,11 @@ class DuneBackdrop extends StatelessWidget {
               top: sprite.dy * k,
               width: sprite.size * k,
               height: sprite.size * k,
-              child: DuneImage(sprite.art, isDay: tokens.isDay),
+              // Siang: bayang samar di tepi gambar bulan jadi kotak terang di
+              // atas pasir, jadi dipotong bulat.
+              child: tokens.isDay
+                  ? ClipOval(child: DuneImage(sprite.art, isDay: true))
+                  : DuneImage(sprite.art, isDay: false),
             ),
         ],
       ),

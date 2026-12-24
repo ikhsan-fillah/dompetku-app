@@ -23,6 +23,7 @@ import '../../../core/widgets/dune/dune_surface.dart';
 import '../controllers/calendar_controller.dart';
 import '../services/spending_calendar_service.dart';
 import '../widgets/moon_disc.dart';
+import 'dune_calendar_page.dart';
 
 /// Kalender: tiap hari satu bulan kecil yang makin penuh bila pengeluarannya
 /// makin besar, dengan runtun hari tercatat dan tambal hari kosong.
@@ -38,7 +39,7 @@ class CalendarPage extends StatelessWidget {
               builder: (context) => DunePage(
                 scene: DuneScene.kalender,
                 title: 'Kalender'.tr,
-                child: const _Content(),
+                child: const DuneCalendarBody(),
               ),
             ),
           )
