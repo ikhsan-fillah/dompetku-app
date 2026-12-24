@@ -25,12 +25,10 @@ import '../../../core/theme/dune/dune_tokens.dart';
 import '../../../core/theme/skin.dart';
 import '../../../core/widgets/app_chip.dart';
 import '../../../core/widgets/dune/dune_button.dart';
-import '../../../core/widgets/dune/dune_list.dart';
-import '../../../core/widgets/dune/dune_page.dart';
-import '../../../core/widgets/dune/dune_scene.dart';
-import '../../../core/widgets/dune/dune_sheet.dart';
 import '../../../core/widgets/dune/dune_surface.dart';
+import '../../../core/widgets/dune/dune_sheet.dart';
 import '../controllers/draft_controller.dart';
+import 'dune_drafts_page.dart';
 import '../models/draft_model.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/app_compact_button.dart';
@@ -139,66 +137,9 @@ class _DraftsPageState extends State<DraftsPage> {
 
   Widget _duneBody(BuildContext context) {
     final controller = Get.find<DraftController>();
-    final tokens = DuneTokens.of(context);
-    return DunePage(
-      scene: DuneScene.draf,
-      title: 'Draf'.tr,
-      child: Obx(() {
-        final state = controller.state.value;
-        switch (state.status) {
-          case ResourceStatus.idle:
-          case ResourceStatus.loading:
-            return const Center(child: CircularProgressIndicator());
-          case ResourceStatus.error:
-            return Center(
-              child: DuneMessage(
-                icon: DuneIcons.peringatan,
-                title: state.message ?? 'Gagal memuat draf.'.tr,
-                action: DuneButton(
-                  label: 'Coba lagi'.tr,
-                  onPressed: controller.load,
-                ),
-              ),
-            );
-          case ResourceStatus.empty:
-            return Center(
-              child: DuneMessage(
-                icon: DuneIcons.draf,
-                title: 'Belum ada draf'.tr,
-                message:
-                    'Belum ada draf. Pembayaran yang terdeteksi akan muncul di sini.'
-                        .tr,
-              ),
-            );
-          case ResourceStatus.success:
-            final items = state.data ?? const <DraftModel>[];
-            return ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
-              children: [
-                if (items.length > 1) ...[
-                  DuneButton(
-                    label: 'Konfirmasi semua'.tr,
-                    icon: DuneIcons.centang,
-                    kind: DuneButtonKind.ghost,
-                    onPressed: () => _confirmAll(context, controller),
-                  ),
-                  const SizedBox(height: 12),
-                ],
-                _DraftStack(drafts: items, controller: controller),
-                const SizedBox(height: 12),
-                Text(
-                  'Teks notifikasi mentah tidak pernah disimpan.'.tr,
-                  textAlign: TextAlign.center,
-                  style: DuneText.body(
-                    context,
-                    size: 12,
-                    color: tokens.textMuted,
-                  ),
-                ),
-              ],
-            );
-        }
-      }),
+    return DuneDraftsBody(
+      controller: controller,
+      onConfirmAll: () => _confirmAll(context, controller),
     );
   }
 

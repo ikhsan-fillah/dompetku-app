@@ -13,6 +13,8 @@ class DuneRoundButton extends StatelessWidget {
     required this.onTap,
     this.size = 46,
     this.iconSize = 22,
+    this.iconColor,
+    this.glossy = false,
   });
 
   final IconData icon;
@@ -22,6 +24,10 @@ class DuneRoundButton extends StatelessWidget {
   final VoidCallback? onTap;
   final double size;
   final double iconSize;
+  final Color? iconColor;
+
+  /// Malam: kilap kaca di sisi atas (tombol di atas gambar, bukan di panel).
+  final bool glossy;
 
   @override
   Widget build(BuildContext context) {
@@ -43,7 +49,16 @@ class DuneRoundButton extends StatelessWidget {
               shape: BoxShape.circle,
               color: tokens.isDay ? null : tokens.glassBase,
               border: Border.all(color: tokens.controlRim),
-              gradient: tokens.isDay
+              gradient: !tokens.isDay && glossy
+                  ? LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        tokens.text.withValues(alpha: 0.2),
+                        tokens.text.withValues(alpha: 0.04),
+                      ],
+                    )
+                  : tokens.isDay
                   ? LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
@@ -61,7 +76,7 @@ class DuneRoundButton extends StatelessWidget {
                     ]
                   : null,
             ),
-            child: Icon(icon, size: iconSize, color: tokens.text),
+            child: Icon(icon, size: iconSize, color: iconColor ?? tokens.text),
           ),
         ),
       ),

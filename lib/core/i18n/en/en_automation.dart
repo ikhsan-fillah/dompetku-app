@@ -120,4 +120,15 @@ const Map<String, String> enAutomation = {
   'Draf @current dari @total': 'Draft @current of @total',
   'Draf berikutnya': 'Next draft',
   'Gagal mengurungkan. Coba lagi.': 'Could not undo. Please try again.',
+  'Periksa sebelum dicatat': 'Check before saving',
+  '@count pembayaran menunggu konfirmasi': '@count payments waiting for confirmation',
+  'Geser kanan untuk simpan, kiri untuk buang':
+      'Swipe right to save, left to discard',
+  'Buang draf': 'Discard draft',
+  'Simpan draf': 'Save draft',
+  'Ganti kategori': 'Change category',
+  'Pembayaran yang terdeteksi akan muncul di sini.':
+      'Detected payments will appear here.',
+  'Aktifkan deteksi': 'Turn on detection',
+  'Buang': 'Discard',
 };

@@ -1,9 +1,22 @@
+import 'dart:ui' show Color;
+
 import '../../theme/dune/dune_assets.dart';
 
 /// Gambar kecil di atas pemandangan (bulan, medali). Letak dan ukuran pada
 /// bingkai 390 lebar.
 class DuneSprite {
-  const DuneSprite(this.art, this.dx, this.dy, this.size);
+  const DuneSprite(
+    this.art,
+    this.dx,
+    this.dy,
+    this.size, {
+    this.tintNight,
+    this.tintDay,
+  });
+
+  /// Pengali warna gambar (bulan lebih hangat atau lebih gelap) per mode.
+  final Color? tintNight;
+  final Color? tintDay;
 
   final DuneArt art;
   final double dx;
@@ -141,7 +154,16 @@ class DuneScene {
     stops: [0, 0.3, 1],
     alphas: [0.35, 0, 0.5],
     tintRgb: [12, 10, 14],
-    sprites: [DuneSprite(DuneArt.moonLargeFull, 240, 152, 166)],
+    sprites: [
+      DuneSprite(
+        DuneArt.moonLargeFull,
+        240,
+        152,
+        166,
+        tintNight: Color(0xFFF2E6C0),
+        tintDay: Color(0xFFB8AE94),
+      ),
+    ],
   );
 
   /// Berulang: gurun siang di Malam dan Siang.
@@ -198,6 +220,17 @@ class DuneScene {
     stops: [0, 0.4, 0.75],
     alphas: [0.3, 0.2, 0.85],
     tintRgb: [13, 12, 18],
+  );
+
+  /// Draf kosong (L64): bulan besar di balik teks, gurun gelap di kaki.
+  static const kosongDraf = DuneScene(
+    art: DuneArt.moonrise,
+    width: 620,
+    dx: -115,
+    dy: -430,
+    stops: [0, 0.3, 0.55, 0.8, 1],
+    alphas: [0.58, 0.36, 0.34, 0.84, 0.96],
+    tintRgb: [20, 10, 6],
   );
 
   /// Daftar Rekap: malam buram.

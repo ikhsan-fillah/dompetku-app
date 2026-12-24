@@ -151,12 +151,42 @@ class DuneBackdrop extends StatelessWidget {
               height: sprite.size * k,
               // Siang: bayang samar di tepi gambar bulan jadi kotak terang di
               // atas pasir, jadi dipotong bulat.
-              child: tokens.isDay
-                  ? ClipOval(child: DuneImage(sprite.art, isDay: true))
-                  : DuneImage(sprite.art, isDay: false),
+              child: _tinted(
+                tokens.isDay ? sprite.tintDay : sprite.tintNight,
+                tokens.isDay
+                    ? ClipPath(
+                        clipper: const _InsetOval(0.035),
+                        child: DuneImage(sprite.art, isDay: true),
+                      )
+                    : DuneImage(sprite.art, isDay: false),
+              ),
             ),
         ],
       ),
     );
   }
+}
+
+Widget _tinted(Color? tint, Widget child) => tint == null
+    ? child
+    : ColorFiltered(
+        colorFilter: ColorFilter.mode(tint, BlendMode.modulate),
+        child: child,
+      );
+
+/// Lingkaran yang dikecilkan sedikit: membuang bayang samar di tepi gambar
+/// bulan supaya tidak jadi cincin terang di atas pasir Siang.
+class _InsetOval extends CustomClipper<Path> {
+  const _InsetOval(this.inset);
+
+  final double inset;
+
+  @override
+  Path getClip(Size size) => Path()
+    ..addOval(
+      (Offset.zero & size).deflate(size.shortestSide * inset),
+    );
+
+  @override
+  bool shouldReclip(_InsetOval old) => old.inset != inset;
 }
