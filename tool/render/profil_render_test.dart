@@ -53,6 +53,9 @@ import 'package:dompetku_app/core/constant/domain_enums.dart';
 import 'package:dompetku_app/features/category/controllers/category_controller.dart';
 import 'package:dompetku_app/features/category/models/category_model.dart';
 import 'package:dompetku_app/features/category/pages/category_manage_page.dart';
+import 'package:dompetku_app/features/category/widgets/category_form_sheet.dart';
+import 'package:dompetku_app/core/theme/dune/dune_icons.dart';
+import 'package:dompetku_app/core/widgets/dune/dune_switch.dart';
 import 'package:dompetku_app/features/profile/pages/theme_page.dart';
 import 'package:dompetku_app/features/recurring/models/recurring_rule.dart';
 import 'package:dompetku_app/features/recurring/repositories/recurring_repository_impl.dart';
@@ -324,6 +327,25 @@ void main() {
       await tester.pump();
       expect(controller.categoryId, 1);
       await shot(tester, 'L52-${sideName(appearance)}');
+    });
+  }
+
+  for (final appearance in [Appearance.duneNight, Appearance.duneDay]) {
+    testWidgets('render L53 ${appearance.name}', (tester) async {
+      await loadDuneFonts();
+      await setUpApp(appearance);
+      Get.put(CategoryController(_CategoryRepo()));
+      await showPage(tester, const CategoryManagePage());
+      await tester.pump();
+      final context = tester.element(find.text('Makanan').first);
+      // ignore: unawaited_futures
+      showCategorySheet(context);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Kesehatan');
+      await tester.tap(find.byIcon(DuneIcons.kesehatan).last);
+      await tester.tap(find.byType(DuneSwitch));
+      await tester.pumpAndSettle();
+      await shot(tester, 'L53-${sideName(appearance)}');
     });
   }
 }

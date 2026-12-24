@@ -23,4 +23,7 @@ const Map<String, String> enDuneProfil = {
   'Belum dipakai': 'Not used yet',
   'Tahan untuk mengurutkan': 'Hold to reorder',
   'Masuk @amount': 'In @amount',
+  // L53
+  'Pratinjau ikon': 'Icon preview',
+  'Nama kategori sudah dipakai.': 'This category name is already used.',
 };
