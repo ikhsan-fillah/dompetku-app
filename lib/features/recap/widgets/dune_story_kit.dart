@@ -414,6 +414,7 @@ class DuneTally extends StatefulWidget {
     this.height = 26,
     this.maxCount = 60,
     this.animate = true,
+    this.rowGap = 0.3,
   });
 
   final int count;
@@ -421,6 +422,9 @@ class DuneTally extends StatefulWidget {
   final double height;
   final int maxCount;
   final bool animate;
+
+  /// Jarak antar baris goresan, kelipatan tinggi.
+  final double rowGap;
 
   @override
   State<DuneTally> createState() => _DuneTallyState();
@@ -473,13 +477,14 @@ class _DuneTallyState extends State<DuneTally>
           ),
           child: SizedBox(
             width: box.maxWidth.isFinite ? box.maxWidth : groups * pitch,
-            height: lines * (h + h * 0.3),
+            height: lines * h + (lines - 1) * h * widget.rowGap + 2,
             child: CustomPaint(
               painter: _TallyPainter(
                 count: count,
                 color: widget.color,
                 height: h,
                 perRow: perRow,
+                rowGap: widget.rowGap,
               ),
             ),
           ),
@@ -497,8 +502,10 @@ class _TallyPainter extends CustomPainter {
     required this.color,
     required this.height,
     required this.perRow,
+    required this.rowGap,
   });
 
+  final double rowGap;
   final int count;
   final Color color;
   final double height;
@@ -521,7 +528,7 @@ class _TallyPainter extends CustomPainter {
     while (drawn < count) {
       final row = g ~/ perRow;
       final x0 = (g % perRow) * pitch + inset;
-      final y = row * height * 1.3;
+      final y = row * height * (1 + rowGap);
       final n = math.min(5, count - drawn);
       final verticals = math.min(4, n);
       for (var i = 0; i < verticals; i++) {

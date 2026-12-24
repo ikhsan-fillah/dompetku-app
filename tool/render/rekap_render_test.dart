@@ -12,6 +12,7 @@ import 'package:dompetku_app/features/medals/models/medal.dart';
 import 'package:dompetku_app/features/medals/pages/medals_page.dart';
 import 'package:dompetku_app/features/recap/pages/monthly_recap_page.dart';
 import 'package:dompetku_app/features/recap/pages/recaps_page.dart';
+import 'package:dompetku_app/features/recap/pages/yearly_recap_page.dart';
 import 'rekap_fixture.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -133,6 +134,18 @@ void main() {
           tester,
           MonthlyRecapPage(year: 2026, month: 11, initialCard: i),
           'L${30 + i}',
+          a,
+        );
+      }
+    });
+    testWidgets('render Rekap tahunan ${a.name}', (tester) async {
+      await loadFonts();
+      await setUpApp(a);
+      for (var i = 0; i < 8; i++) {
+        await show(
+          tester,
+          YearlyRecapPage(year: 2026, initialCard: i),
+          'L${40 + i}',
           a,
         );
       }
