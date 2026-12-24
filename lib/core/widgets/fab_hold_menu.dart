@@ -9,6 +9,7 @@ import '../theme/app_text.dart';
 import '../theme/dune/dune_theme.dart';
 import '../theme/dune/dune_tokens.dart';
 import '../utils/haptics.dart';
+import 'dune/dune_fab_menu.dart';
 
 /// Satu pilihan pada menu tahan-geser FAB.
 class FabMenuItem {
@@ -121,10 +122,14 @@ class _FabHoldMenuButtonState extends State<FabHoldMenuButton> {
     if (box == null || !box.attached) return;
     final topLeft = box.localToGlobal(Offset.zero);
     final fabTopCenter = Offset(topLeft.dx + box.size.width / 2, topLeft.dy);
-    _rects = fabMenuRects(
-      fabTopCenter: fabTopCenter,
-      count: widget.items.length,
-    );
+    final fabCenter = box.localToGlobal(box.size.center(Offset.zero));
+    final dune = DuneTokens.maybeOf(context) != null;
+    _rects = dune
+        ? duneFabMenuRects(fabCenter: fabCenter, count: widget.items.length)
+        : fabMenuRects(
+            fabTopCenter: fabTopCenter,
+            count: widget.items.length,
+          );
     _suppressTap = true;
     _hover.value = fabMenuHitIndex(_lastPosition, _rects);
     final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
@@ -133,12 +138,19 @@ class _FabHoldMenuButtonState extends State<FabHoldMenuButton> {
     final themes = InheritedTheme.capture(from: context, to: overlay.context);
     _entry = OverlayEntry(
       builder: (_) => themes.wrap(
-        _MenuLayer(
-          items: widget.items,
-          rects: _rects,
-          hover: _hover,
-          reduce: reduce,
-        ),
+        dune
+            ? DuneFabMenuLayer(
+                items: widget.items,
+                fabCenter: fabCenter,
+                hover: _hover,
+                reduce: reduce,
+              )
+            : _MenuLayer(
+                items: widget.items,
+                rects: _rects,
+                hover: _hover,
+                reduce: reduce,
+              ),
       ),
     );
     overlay.insert(_entry!);

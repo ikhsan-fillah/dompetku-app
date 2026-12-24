@@ -5,6 +5,8 @@ import 'package:get/get.dart';
 
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../core/theme/dune/dune_icons.dart';
+
 import '../../../app/routes/app_routes.dart';
 import '../../../core/constant/domain_enums.dart';
 import '../../../core/services/appearance_service.dart';
@@ -75,6 +77,34 @@ class MainShellPage extends GetView<MainShellController> {
             Get.toNamed(AppRoutes.recurring, arguments: {'openAdd': true}),
       ),
     ];
+    // Dune: empat tetes di busur, urut Pindai, Catat manual, Berulang, Transfer.
+    final duneFabMenu = [
+      FabMenuItem(
+        label: 'Pindai struk'.tr,
+        icon: DuneIcons.pindai,
+        onSelected: () =>
+            showTransactionSheet(context, autoScan: ReceiptImageSource.camera),
+      ),
+      FabMenuItem(
+        label: 'Catat manual'.tr,
+        icon: DuneIcons.tambah,
+        onSelected: () => showTransactionSheet(context),
+      ),
+      FabMenuItem(
+        label: 'Berulang'.tr,
+        icon: DuneIcons.berulang,
+        onSelected: () =>
+            Get.toNamed(AppRoutes.recurring, arguments: {'openAdd': true}),
+      ),
+      FabMenuItem(
+        label: 'Transfer'.tr,
+        icon: DuneIcons.transfer,
+        onSelected: () => showTransactionSheet(
+          context,
+          paymentMethod: PaymentMethod.bankTransfer,
+        ),
+      ),
+    ];
     return AppearanceBuilder(
       builder: (_, appearance) => Obx(() {
         final tab = controller.tabIndex.value;
@@ -104,7 +134,7 @@ class MainShellPage extends GetView<MainShellController> {
                       currentIndex: tab,
                       onSelect: controller.select,
                       onAdd: () => showTransactionSheet(context),
-                      fabMenu: fabMenu,
+                      fabMenu: duneFabMenu,
                       fabHint: fabHint,
                     ),
                   )
