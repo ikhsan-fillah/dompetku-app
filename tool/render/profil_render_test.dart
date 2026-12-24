@@ -44,6 +44,16 @@ import 'package:dompetku_app/features/goals/data/goal_repository.dart';
 import 'package:dompetku_app/features/goals/models/savings_goal.dart';
 import 'package:dompetku_app/features/drafts/repositories/draft_repository.dart';
 import 'profil_harness.dart';
+import 'package:dompetku_app/core/constant/domain_enums.dart';
+import 'package:dompetku_app/core/services/pin_service.dart';
+import 'package:dompetku_app/features/auth/controllers/auth_controller.dart';
+import 'package:dompetku_app/features/auth/pages/biometric_setup_page.dart';
+import 'package:dompetku_app/features/auth/pages/biometric_unlock_page.dart';
+import 'package:dompetku_app/features/auth/pages/login_page.dart';
+import 'package:dompetku_app/features/auth/pages/pin_create_page.dart';
+import 'package:dompetku_app/features/auth/pages/pin_unlock_page.dart';
+import 'package:dompetku_app/features/auth/widgets/dune_auth.dart';
+import 'package:dompetku_app/features/splash/widgets/dune_splash_view.dart';
 import 'package:dompetku_app/features/backup/controllers/backup_controller.dart';
 import 'package:dompetku_app/features/backup/pages/backup_page.dart';
 import 'package:dompetku_app/features/backup/services/backup_service.dart';
@@ -432,6 +442,66 @@ void main() {
       await shot(tester, 'L57-${sideName(appearance)}');
     });
   }
+
+  for (final appearance in [Appearance.duneNight, Appearance.duneDay]) {
+    testWidgets('render L01 ${appearance.name}', (tester) async {
+      await loadDuneFonts();
+      await setUpApp(appearance);
+      await showPage(
+        tester,
+        AuthModeSwitch(
+          dune: (context) => const DuneSplashView(loader: AlwaysStoppedAnimation(0.3)),
+          classic: (context) => const SizedBox(),
+        ),
+      );
+      await tester.pump();
+      await shot(tester, 'L01-${sideName(appearance)}');
+    });
+
+    testWidgets('render L02 ${appearance.name}', (tester) async {
+      await loadDuneFonts();
+      await setUpApp(appearance);
+      Get.put<AuthController>(_AuthStub());
+      await showPage(tester, const LoginPage());
+      await tester.pump(const Duration(seconds: 2));
+      await shot(tester, 'L02-${sideName(appearance)}');
+    });
+
+    testWidgets('render L03 ${appearance.name}', (tester) async {
+      await loadDuneFonts();
+      await setUpApp(appearance);
+      Get.put<AuthController>(_AuthStub());
+      await showPage(tester, const BiometricSetupPage());
+      await tester.pump(const Duration(seconds: 1));
+      await shot(tester, 'L03-${sideName(appearance)}');
+    });
+
+    testWidgets('render L04 ${appearance.name}', (tester) async {
+      await loadDuneFonts();
+      await setUpApp(appearance);
+      await showPage(tester, PinCreatePage(pinService: _PinStub(), onCreated: () {}));
+      await tester.pump(const Duration(seconds: 1));
+      await shot(tester, 'L04-${sideName(appearance)}');
+    });
+
+    testWidgets('render L05 ${appearance.name}', (tester) async {
+      await loadDuneFonts();
+      await setUpApp(appearance);
+      Get.put<AuthController>(_AuthStub());
+      await showPage(tester, const BiometricUnlockPage());
+      await tester.pump(const Duration(seconds: 1));
+      await shot(tester, 'L05-${sideName(appearance)}');
+    });
+
+    testWidgets('render L06 ${appearance.name}', (tester) async {
+      await loadDuneFonts();
+      await setUpApp(appearance);
+      Get.put<AuthController>(_AuthStub());
+      await showPage(tester, const PinUnlockPage());
+      await tester.pump(const Duration(seconds: 1));
+      await shot(tester, 'L06-${sideName(appearance)}');
+    });
+  }
 }
 
 class _CategoryRepo implements CategoryRepository {
@@ -620,6 +690,28 @@ class _CatStub implements CategoryRepository {
 }
 
 class _BudStub implements BudgetRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+class _AuthStub extends GetxController implements AuthController {
+  @override
+  final biometricStatus = BiometricStatus.required.obs;
+  @override
+  final biometricFailureCount = 0.obs;
+  @override
+  final biometricLockedUntil = Rxn<DateTime>();
+  @override
+  bool get isLockedOut => biometricLockedUntil.value != null;
+  @override
+  Future<bool> hasPin() async => true;
+  @override
+  Future<bool> canUseBiometric() async => true;
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+class _PinStub implements PinService {
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }

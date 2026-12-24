@@ -9,6 +9,8 @@ import '../../../core/theme/skin.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/auth_scaffold.dart';
 import '../controllers/auth_controller.dart';
+import '../widgets/dune_auth.dart';
+import '../widgets/dune_auth_screens.dart';
 
 /// Halaman Setup Biometrik sesuai mockup 3:
 /// - Background dark ink
@@ -25,10 +27,40 @@ class BiometricSetupPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final auth = Get.find<AuthController>();
 
+    Future<void> verify() async {
+      final success = await auth.setupBiometric();
+      if (success) Get.offAllNamed(AppRoutes.home);
+    }
+
+    Future<void> usePin() async {
+      // Biometrik tidak diaktifkan bila memilih PIN
+      await auth.setBiometricEnabled(false);
+      Get.offAllNamed(AppRoutes.pinCreate);
+    }
+
     return Obx(() {
       final status = auth.biometricStatus.value;
       final busy = status == BiometricStatus.authenticating;
       final failed = status == BiometricStatus.failed;
+      return AuthModeSwitch(
+        dune: (_) => DuneBiometricSetupScreen(
+          busy: busy,
+          failed: failed,
+          onVerify: verify,
+          onUsePin: usePin,
+        ),
+        classic: (context) => _classic(context, auth, busy, failed),
+      );
+    });
+  }
+
+  Widget _classic(
+    BuildContext context,
+    AuthController auth,
+    bool busy,
+    bool failed,
+  ) {
+    {
       return AuthScaffold(
         icon: LucideIcons.fingerprint,
         duneIcon: DuneIcons.sidikjari,
@@ -84,6 +116,6 @@ class BiometricSetupPage extends StatelessWidget {
           ],
         ),
       );
-    });
+    }
   }
 }

@@ -54,48 +54,66 @@ class DuneSplashView extends StatelessWidget {
                   ),
                 ),
               ),
-              SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 14),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Padding(
-                          // Mengimbangi jarak huruf di ujung kanan.
-                          padding: const EdgeInsets.only(left: 13.6),
-                          child: Text(
-                            'TALLY',
-                            style: DuneText.brand().copyWith(color: ink),
-                          ),
+              // Teks mengikuti bingkai 390 x 844 dan menempel di bawah layar.
+              for (final (top, height, child) in [
+                (
+                  678.0,
+                  62.0,
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Padding(
+                      // Mengimbangi jarak huruf di ujung kanan.
+                      padding: const EdgeInsets.only(left: 13.6),
+                      child: Text(
+                        'TALLY',
+                        style: DuneText.brand().copyWith(
+                          color: ink,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const SizedBox(height: 10),
-                      Text(
-                        'Uangmu, catatanmu, tetap di ponselmu.'.tr,
-                        textAlign: TextAlign.center,
-                        style: DuneText.tale(context, size: 19),
-                      ),
-                      const SizedBox(height: 14),
-                      Center(
-                        child: Semantics(
-                          label: 'Menyiapkan Tally'.tr,
-                          child: _Loader(animation: loader),
-                        ),
-                      ),
-                      const SizedBox(height: 26),
-                      Text(
-                        'Konsep penggemar, bukan produk resmi Dune'.tr,
-                        textAlign: TextAlign.center,
-                        style: DuneText.body(
-                          context,
-                          size: 11,
-                          color: tokens.textMuted,
-                        ),
-                      ),
-                    ],
+                    ),
+                  ),
+                ),
+                (
+                  750.0,
+                  31.0,
+                  Text(
+                    'Edisi Arrakis'.tr,
+                    textAlign: TextAlign.center,
+                    style: DuneText.tale(context, size: 20),
+                  ),
+                ),
+                (
+                  807.0,
+                  17.0,
+                  Text(
+                    'Konsep penggemar, bukan produk resmi Dune'.tr,
+                    textAlign: TextAlign.center,
+                    style: DuneText.body(
+                      context,
+                      size: 11,
+                      weight: FontWeight.w400,
+                      color: tokens.textMuted,
+                      height: 1.5,
+                    ),
+                  ),
+                ),
+              ])
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: top + (box.maxHeight - 844),
+                  height: height,
+                  child: Center(child: child),
+                ),
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 793 + (box.maxHeight - 844),
+                child: Center(
+                  child: Semantics(
+                    label: 'Menyiapkan Tally'.tr,
+                    child: _Loader(animation: loader),
                   ),
                 ),
               ),
