@@ -6,12 +6,12 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/services/appearance_service.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/dune/dune_icons.dart';
 import '../../../core/theme/dune/dune_theme.dart';
 import '../../../core/theme/skin.dart';
 import '../../../core/widgets/app_chip.dart';
 import '../../../core/widgets/dune/dune_page.dart';
 import '../../../core/widgets/dune/dune_scene.dart';
+import '../../../core/theme/dune/dune_tokens.dart';
 import '../../../core/widgets/skin_card.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text.dart';
@@ -24,6 +24,7 @@ import '../../../core/widgets/settings_tile.dart';
 import '../controllers/backup_controller.dart';
 import '../services/backup_service.dart';
 import '../services/excel_export.dart';
+import 'dune_backup_view.dart';
 
 /// Cadangan data: satu berkas .tally yang disimpan sendiri (tanpa akun dan
 /// cloud), pulihkan dengan pratinjau, dan ekspor transaksi ke Excel.
@@ -34,11 +35,12 @@ class BackupPage extends StatelessWidget {
       '${value.hour.toString().padLeft(2, '0')}.'
       '${value.minute.toString().padLeft(2, '0')}';
 
-  Future<void> _backup(BackupController controller) async {
+  Future<bool> _backup(BackupController controller) async {
     final error = await controller.createBackup();
     if (error != null) {
       AppToast.show(title: error, kind: ToastKind.error);
     }
+    return error == null;
   }
 
   Future<void> _restore(
@@ -60,18 +62,20 @@ class BackupPage extends StatelessWidget {
     }
     if (preview == null || !context.mounted) return;
     final created = preview.createdAt;
-    final ok = await showAppConfirm(
-      context,
-      title: 'Pulihkan cadangan ini?'.tr,
-      message:
-          'Cadangan @date berisi @summary. Semua data di HP ini akan diganti.'
-              .trParams({
-                'date': '${DateLabel.day(created)}, ${_time(created)}',
-                'summary': BackupController.summary(preview.count),
-              }),
-      confirmLabel: 'Ganti data'.tr,
-      danger: true,
-    );
+    final when = '${DateLabel.day(created)}, ${_time(created)}';
+    final summary = BackupController.summary(preview.count);
+    // Dune: geser untuk konfirmasi (W21); klasik: dialog biasa.
+    final ok = DuneTokens.maybeOf(context) != null
+        ? await confirmDuneRestore(context, when: when, summary: summary)
+        : await showAppConfirm(
+            context,
+            title: 'Pulihkan cadangan ini?'.tr,
+            message:
+                'Cadangan @date berisi @summary. Semua data di HP ini akan diganti.'
+                    .trParams({'date': when, 'summary': summary}),
+            confirmLabel: 'Ganti data'.tr,
+            danger: true,
+          );
     if (!ok) return;
     final error = await controller.restore(preview);
     AppToast.show(
@@ -88,17 +92,34 @@ class BackupPage extends StatelessWidget {
     }
   }
 
+  Future<void> _exportDune(
+    BuildContext context,
+    BackupController controller,
+  ) async {
+    final period = await pickDuneExportPeriod(context, controller);
+    if (period == null) return;
+    await _export(controller);
+  }
+
   @override
   Widget build(BuildContext context) => AppearanceBuilder(
     builder: (context, appearance) => appearance.isDune
         ? DuneScope(
             isDay: appearance == Appearance.duneDay,
             child: Builder(
-              builder: (context) => DunePage(
-                scene: DuneScene.cadangan,
-                title: 'Cadangan data'.tr,
-                child: _list(context),
-              ),
+              builder: (context) {
+                final controller = Get.find<BackupController>();
+                return DunePage(
+                  scene: DuneScene.cadangan,
+                  title: 'Cadangan data'.tr,
+                  child: DuneBackupView(
+                    controller: controller,
+                    onBackup: () => _backup(controller),
+                    onRestore: () => _restore(context, controller),
+                    onExport: () => _exportDune(context, controller),
+                  ),
+                );
+              },
             ),
           )
         : Scaffold(
@@ -117,7 +138,6 @@ class BackupPage extends StatelessWidget {
   Widget _list(BuildContext context) {
     final controller = Get.find<BackupController>();
     final skin = Skin.of(context);
-    final dune = skin.isDune;
     return ListView(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.page,
@@ -137,27 +157,7 @@ class BackupPage extends StatelessWidget {
           () => SkinCard(
             child: Column(
               children: [
-                if (dune) ...[
-                  _DuneAction(
-                    key: const Key('backup-create'),
-                    icon: DuneIcons.cadangan,
-                    title: 'Buat cadangan (.tally)'.tr,
-                    subtitle: 'Simpan ke Drive, WhatsApp, atau file'.tr,
-                    onTap: controller.busy.value
-                        ? null
-                        : () => _backup(controller),
-                  ),
-                  _DuneAction(
-                    key: const Key('backup-restore'),
-                    icon: DuneIcons.pulihkan,
-                    title: 'Pulihkan dari cadangan'.tr,
-                    subtitle: 'Data di HP ini akan diganti'.tr,
-                    last: true,
-                    onTap: controller.busy.value
-                        ? null
-                        : () => _restore(context, controller),
-                  ),
-                ] else ...[
+                ...[
                   SettingsTile(
                     icon: LucideIcons.archive,
                     title: 'Buat cadangan (.tally)'.tr,
@@ -209,7 +209,7 @@ class BackupPage extends StatelessWidget {
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Icon(
-                      dune ? DuneIcons.laporan : LucideIcons.sheet,
+                      LucideIcons.sheet,
                       size: 19,
                       color: skin.earn,
                     ),
@@ -243,21 +243,6 @@ class BackupPage extends StatelessWidget {
                   ExportPeriod.threeMonths => '3 bulan'.tr,
                   ExportPeriod.all => 'Semua'.tr,
                 };
-                if (dune) {
-                  return Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final value in ExportPeriod.values)
-                        AppChip(
-                          key: Key('period-${value.name}'),
-                          label: label(value),
-                          selected: controller.period.value == value,
-                          onTap: () => controller.period.value = value,
-                        ),
-                    ],
-                  );
-                }
                 return Row(
                   children: [
                     for (final value in ExportPeriod.values) ...[
@@ -279,7 +264,7 @@ class BackupPage extends StatelessWidget {
               Obx(
                 () => AppButton(
                   label: 'Bagikan file .xlsx'.tr,
-                  icon: dune ? DuneIcons.bagikan : LucideIcons.share2,
+                  icon: LucideIcons.share2,
                   loading: controller.busy.value,
                   onPressed: () => _export(controller),
                 ),
@@ -305,79 +290,6 @@ class BackupPage extends StatelessWidget {
   }
 }
 
-/// Baris aksi bergaya Dune: ikon, judul, keterangan, dan panah.
-class _DuneAction extends StatelessWidget {
-  const _DuneAction({
-    super.key,
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-    this.last = false,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback? onTap;
-  final bool last;
-
-  @override
-  Widget build(BuildContext context) {
-    final skin = Skin.of(context);
-    return Semantics(
-      button: true,
-      enabled: onTap != null,
-      label: '$title. $subtitle',
-      excludeSemantics: true,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.smallButton),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          decoration: BoxDecoration(
-            border: last ? null : Border(bottom: BorderSide(color: skin.line2)),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: skin.accentSoft,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(icon, size: 19, color: skin.accent),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: skin.body(
-                        context,
-                        size: 13,
-                        weight: FontWeight.w700,
-                      ),
-                    ),
-                    Text(
-                      subtitle,
-                      style: skin.body(context, size: 11, color: skin.mut),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(DuneIcons.kanan, size: 16, color: skin.mut),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _LastBackupCard extends StatelessWidget {
   const _LastBackupCard({required this.at, required this.summary});
 
@@ -386,37 +298,10 @@ class _LastBackupCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final skin = Skin.of(context);
     final at = this.at;
     final text = at == null
         ? 'Belum pernah'.tr
         : '${DateLabel.day(at)}, ${BackupPage._time(at)}';
-    if (skin.isDune) {
-      return SkinCard(
-        padding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
-        child: SizedBox(
-          width: double.infinity,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('CADANGAN TERAKHIR'.tr, style: skin.label(context)),
-              const SizedBox(height: 6),
-              Text(
-                text,
-                key: const Key('backup-last'),
-                style: skin.display(context, size: 26),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                summary,
-                key: const Key('backup-summary'),
-                style: skin.mono(context, size: 11.5, color: skin.ink2),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
     final muted = AppColors.paper.withValues(alpha: 0.7);
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 20, 18, 18),

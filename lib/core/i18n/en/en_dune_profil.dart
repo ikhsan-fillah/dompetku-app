@@ -60,4 +60,17 @@ const Map<String, String> enDuneProfil = {
   'Catatan teknis': 'Technical notes',
   'Tampilkan lebih sedikit': 'Show fewer',
   'Tampilkan @count app lainnya': 'Show @count more apps',
+  'Cadangan terakhir': 'Last backup',
+  'Berisi @count transaksi. Simpan ke Drive lewat menu bagikan.':
+      'Contains @count transactions. Save it to Drive from the share menu.',
+  'Cadangkan sekarang': 'Back up now',
+  'Mengganti semua data di ponsel ini': 'Replaces all data on this phone',
+  'Ekspor ke Excel': 'Export to Excel',
+  'Untuk dibaca, tidak bisa dipulihkan': 'For reading, cannot be restored',
+  'Cadangan dari versi app yang lebih baru tidak bisa dipulihkan di versi ini, supaya data tidak rusak.':
+      'Backups from a newer app version cannot be restored in this version, so your data stays intact.',
+  'Geser untuk mengganti data': 'Slide to replace data',
+  'Ketuk dua kali untuk mengganti data': 'Double-tap to replace data',
+  'Pilih rentang transaksi. Berkas dibagikan lewat menu bagikan Android.':
+      'Choose the transaction range. The file is shared through the Android share menu.',
 };
