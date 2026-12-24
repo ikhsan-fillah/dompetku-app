@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'recap_palette.dart';
+import 'story_scene.dart';
 
 import '../../../core/theme/app_text.dart';
 
@@ -11,11 +12,15 @@ class StoryCard {
     required this.background,
     required this.foreground,
     required this.child,
+    this.scene,
   });
 
   final Color background;
   final Color foreground;
   final Widget child;
+
+  /// Pemandangan kartu ini di Dune; Tally klasik mengabaikannya.
+  final StoryScene? scene;
 }
 
 /// Pemutar kartu recap: progress bar, auto-advance per kartu, tap kiri/kanan.
@@ -122,125 +127,148 @@ class _StoryFrameState extends State<StoryFrame>
   Widget build(BuildContext context) {
     final card = widget.cards[_index];
     final fg = card.foreground;
+    final scene = RecapPalette.isDune ? card.scene : null;
     return Scaffold(
       backgroundColor: card.background,
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 8, 0),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Row(
-                      children: [
-                        for (var i = 0; i <= _last; i++)
-                          Expanded(
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 2,
-                              ),
-                              child: _Segment(
-                                progress: _progress,
-                                index: i,
-                                current: _index,
-                                color: fg,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    icon: Icon(Icons.close, color: fg),
-                    onPressed: () => Navigator.of(context).maybePop(),
-                  ),
-                ],
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (scene != null)
+            Positioned.fill(
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 450),
+                child: StorySceneBackdrop(
+                  key: ValueKey('scene-$_index'),
+                  scene: scene,
+                  tint: card.background,
+                  isDay: RecapPalette.isDay,
+                ),
               ),
             ),
-            Expanded(
-              child: Listener(
-                behavior: HitTestBehavior.translucent,
-                onPointerDown: _onPointerDown,
-                onPointerUp: _onPointerEnd,
-                onPointerCancel: _onPointerEnd,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.translucent,
-                  onHorizontalDragStart: (_) => _dragDx = 0,
-                  onHorizontalDragUpdate: (d) => _dragDx += d.delta.dx,
-                  onHorizontalDragEnd: (_) => _onDragEnd(),
-                  onHorizontalDragCancel: () => _dragDx = 0,
-                  child: Stack(
+          SafeArea(
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 8, 0),
+                  child: Row(
                     children: [
-                      Positioned.fill(
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
-                          child: TweenAnimationBuilder<double>(
-                            key: ValueKey(_index),
-                            tween: Tween(begin: 0, end: 1),
-                            duration: const Duration(milliseconds: 450),
-                            curve: Curves.easeOutCubic,
-                            child: card.child,
-                            builder: (context, value, child) => Opacity(
-                              opacity: value,
-                              child: Transform.translate(
-                                offset: Offset(0, (1 - value) * 16),
-                                child: child,
+                      Expanded(
+                        child: Row(
+                          children: [
+                            for (var i = 0; i <= _last; i++)
+                              Expanded(
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 2,
+                                  ),
+                                  child: _Segment(
+                                    progress: _progress,
+                                    index: i,
+                                    current: _index,
+                                    color: fg,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        icon: Icon(Icons.close, color: fg),
+                        onPressed: () => Navigator.of(context).maybePop(),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: Listener(
+                    behavior: HitTestBehavior.translucent,
+                    onPointerDown: _onPointerDown,
+                    onPointerUp: _onPointerEnd,
+                    onPointerCancel: _onPointerEnd,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.translucent,
+                      onHorizontalDragStart: (_) => _dragDx = 0,
+                      onHorizontalDragUpdate: (d) => _dragDx += d.delta.dx,
+                      onHorizontalDragEnd: (_) => _onDragEnd(),
+                      onHorizontalDragCancel: () => _dragDx = 0,
+                      child: Stack(
+                        children: [
+                          Positioned.fill(
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                24,
+                                16,
+                                24,
+                                16,
+                              ),
+                              child: TweenAnimationBuilder<double>(
+                                key: ValueKey(_index),
+                                tween: Tween(begin: 0, end: 1),
+                                duration: const Duration(milliseconds: 450),
+                                curve: Curves.easeOutCubic,
+                                child: card.child,
+                                builder: (context, value, child) => Opacity(
+                                  opacity: value,
+                                  child: Transform.translate(
+                                    offset: Offset(0, (1 - value) * 16),
+                                    child: child,
+                                  ),
+                                ),
                               ),
                             ),
                           ),
+                          Positioned(
+                            left: 0,
+                            top: 0,
+                            bottom: 0,
+                            width: StoryFrame._edgeWidth,
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: _prev,
+                            ),
+                          ),
+                          Positioned(
+                            right: 0,
+                            top: 0,
+                            bottom: 0,
+                            width: StoryFrame._edgeWidth,
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: _next,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          widget.footer,
+                          style: AppText.mono(
+                            size: 10.5,
+                            color: fg.withValues(alpha: 0.7),
+                          ),
                         ),
                       ),
-                      Positioned(
-                        left: 0,
-                        top: 0,
-                        bottom: 0,
-                        width: StoryFrame._edgeWidth,
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: _prev,
-                        ),
-                      ),
-                      Positioned(
-                        right: 0,
-                        top: 0,
-                        bottom: 0,
-                        width: StoryFrame._edgeWidth,
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: _next,
+                      Text(
+                        '${_index + 1} / ${_last + 1}',
+                        style: AppText.mono(
+                          size: 10.5,
+                          color: fg.withValues(alpha: 0.7),
                         ),
                       ),
                     ],
                   ),
                 ),
-              ),
+              ],
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      widget.footer,
-                      style: AppText.mono(
-                        size: 10.5,
-                        color: fg.withValues(alpha: 0.7),
-                      ),
-                    ),
-                  ),
-                  Text(
-                    '${_index + 1} / ${_last + 1}',
-                    style: AppText.mono(
-                      size: 10.5,
-                      color: fg.withValues(alpha: 0.7),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

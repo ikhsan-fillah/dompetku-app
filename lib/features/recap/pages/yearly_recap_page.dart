@@ -12,6 +12,7 @@ import '../services/recap_calculation_service.dart';
 import '../services/recap_data_loader.dart';
 import '../widgets/recap_widgets.dart';
 import '../widgets/story_frame.dart';
+import '../widgets/story_scene.dart';
 import '../widgets/story_share.dart';
 
 /// Recap satu tahun dalam bentuk story: 7 kartu, auto-advance 6 detik.
@@ -86,41 +87,49 @@ class YearlyRecapPage extends StatelessWidget {
       StoryCard(
         background: ink.bg,
         foreground: ink.fg,
+        scene: const StoryScene(StorySky.night, moon: true),
         child: _Cover(recap: recap),
       ),
       StoryCard(
         background: paper.bg,
         foreground: paper.fg,
+        scene: const StoryScene(StorySky.dusk, water: 1.0),
         child: _InOut(recap: recap),
       ),
       StoryCard(
         background: paper2.bg,
         foreground: paper2.fg,
+        scene: const StoryScene(StorySky.dusk),
         child: _MonthBars(recap: recap),
       ),
       StoryCard(
         background: ink.bg,
         foreground: ink.fg,
+        scene: const StoryScene(StorySky.night, moon: true),
         child: _Categories(recap: recap, data: data),
       ),
       StoryCard(
         background: paper.bg,
         foreground: paper.fg,
+        scene: const StoryScene(StorySky.day),
         child: _TopMerchant(recap: recap),
       ),
       StoryCard(
         background: paper.bg,
         foreground: paper.fg,
+        scene: const StoryScene(StorySky.night, moon: true),
         child: _QuietStreak(recap: recap),
       ),
       StoryCard(
         background: paper2.bg,
         foreground: paper2.fg,
+        scene: const StoryScene(StorySky.dusk),
         child: _BudgetMonths(recap: recap),
       ),
       StoryCard(
         background: earn.bg,
         foreground: earn.fg,
+        scene: const StoryScene(StorySky.moonrise),
         child: _Closing(recap: recap),
       ),
     ];

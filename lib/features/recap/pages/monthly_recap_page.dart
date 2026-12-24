@@ -18,6 +18,7 @@ import '../services/recap_data_loader.dart';
 import '../../../core/i18n/app_language.dart';
 import '../widgets/recap_widgets.dart';
 import '../widgets/story_frame.dart';
+import '../widgets/story_scene.dart';
 import '../widgets/story_share.dart';
 import 'yearly_recap_page.dart';
 
@@ -116,26 +117,31 @@ class MonthlyRecapPage extends StatelessWidget {
       StoryCard(
         background: ink.bg,
         foreground: ink.fg,
+        scene: const StoryScene(StorySky.hall),
         child: _Cover(recap: recap, name: name, short: short, cards: count),
       ),
       StoryCard(
         background: paper.bg,
         foreground: paper.fg,
+        scene: const StoryScene(StorySky.dusk),
         child: _Total(recap: recap, month: month),
       ),
       StoryCard(
         background: paper2.bg,
         foreground: paper2.fg,
+        scene: const StoryScene(StorySky.night),
         child: _Heatmap(recap: recap, name: name, short: short),
       ),
       StoryCard(
         background: spend.bg,
         foreground: spend.fg,
+        scene: const StoryScene(StorySky.night, moon: true),
         child: _TopCategory(recap: recap, data: data),
       ),
       StoryCard(
         background: ink.bg,
         foreground: ink.fg,
+        scene: const StoryScene(StorySky.sand),
         child: _Receipt(
           recap: recap,
           data: data,
@@ -147,28 +153,33 @@ class MonthlyRecapPage extends StatelessWidget {
       StoryCard(
         background: ink.bg,
         foreground: ink.fg,
+        scene: const StoryScene(StorySky.dusk, medal: 'pintu-sietch'),
         child: _Merchants(recap: recap),
       ),
       if (recap.dailyLimit != null)
         StoryCard(
           background: paper.bg,
           foreground: paper.fg,
+          scene: const StoryScene(StorySky.dusk),
           child: _DailyLimit(recap: recap),
         ),
       StoryCard(
         background: paper2.bg,
         foreground: paper2.fg,
+        scene: const StoryScene(StorySky.dusk),
         child: _BudgetCard(recap: recap, data: data),
       ),
       if (streakDays != null)
         StoryCard(
           background: paper.bg,
           foreground: paper.fg,
+          scene: const StoryScene(StorySky.day, medal: 'tikus-gurun'),
           child: _Streak(days: streakDays, name: name),
         ),
       StoryCard(
         background: earn.bg,
         foreground: earn.fg,
+        scene: const StoryScene(StorySky.night, water: 0.65),
         child: _Closing(recap: recap, name: name, year: year),
       ),
     ];

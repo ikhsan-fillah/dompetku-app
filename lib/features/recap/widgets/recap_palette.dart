@@ -13,6 +13,14 @@ abstract final class RecapPalette {
       Get.isRegistered<AppearanceService>() &&
       Get.find<AppearanceService>().current.isDune;
 
+  /// Kartu sedang tampil di tema Dune (Malam atau Siang).
+  static bool get isDune => _dune;
+
+  /// Dune Siang: dipakai memilih gambar pemandangan.
+  static bool get isDay =>
+      Get.isRegistered<AppearanceService>() &&
+      Get.find<AppearanceService>().current == Appearance.duneDay;
+
   static Color get ink => _dune ? const Color(0xFF1D120B) : AppColors.ink;
   static Color get ink2 => _dune ? const Color(0xFF4A3626) : AppColors.ink2;
   static Color get paper => _dune ? const Color(0xFFF3E5C8) : AppColors.paper;
