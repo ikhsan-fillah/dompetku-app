@@ -1246,9 +1246,9 @@ class _DuneMonthSavedState extends State<DuneMonthSaved> {
                 ),
               ),
               m.at(
-                x: 60,
+                x: 64,
                 y: 605,
-                w: 270,
+                w: 262,
                 child: Text(
                   sentence,
                   textAlign: TextAlign.center,

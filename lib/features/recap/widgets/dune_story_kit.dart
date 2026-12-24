@@ -510,7 +510,7 @@ class _TallyPainter extends CustomPainter {
       ..color = color
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
-      ..strokeWidth = math.max(1.5, height * 0.115);
+      ..strokeWidth = math.max(1.5, height * 0.13);
     final s = height * 0.34;
     final pitch = height * 1.65;
     final inset = paint.strokeWidth / 2;

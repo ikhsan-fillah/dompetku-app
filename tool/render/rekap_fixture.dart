@@ -143,7 +143,7 @@ class RekapFixture {
     for (var i = 0; i < 22; i++) {
       _add(
         11,
-        others[i % others.length],
+        i < 13 ? others[i % others.length] : others[(i - 13) ~/ 2],
         1,
         i < 9
             ? 18000

@@ -129,7 +129,7 @@ class DuneMonthCover extends StatelessWidget {
         ),
         m.at(
           x: 24,
-          y: 678,
+          y: 685,
           w: 342,
           child: DuneTally(
             count: card.recordedDays,
@@ -186,8 +186,8 @@ class DuneMonthTotal extends StatelessWidget {
     final perDay = formatIdr(recap.dailyAverage);
     final prevName = card.prevName;
     final bigger = math.max(recap.spent, prev ?? 0);
-    final hot = ink.isDay ? const Color(0xFF9A3416) : const Color(0xFFFFB08C);
-    final calm = ink.isDay ? const Color(0xFF124A70) : const Color(0xFFA9DBF8);
+    final hot = ink.isDay ? ink.text : const Color(0xFFFFB08C);
+    final calm = ink.isDay ? ink.text : const Color(0xFFA9DBF8);
     final body = ink.body(context, size: 16, color: ink.soft, lineHeight: 24);
     return Stack(
       fit: StackFit.expand,
@@ -632,11 +632,11 @@ class _HeatColors {
 
   factory _HeatColors.of(bool isDay) => isDay
       ? const _HeatColors(
-          low: Color(0xFFB88A5E),
-          high: Color(0xFFD98B45),
-          label: Color(0xFFFFF3E2),
-          empty: Color(0xFF5A4636),
-          dim: Color(0x665A4636),
+          low: Color(0xFFF4E0C4),
+          high: Color(0xFFEFA05A),
+          label: Color(0xFF432E1E),
+          empty: Color(0xFF6A5440),
+          dim: Color(0x666A5440),
         )
       : const _HeatColors(
           low: Color(0xFF55423A),
@@ -770,8 +770,26 @@ class DuneMonthCategory extends StatelessWidget {
                 center: const Alignment(0, -0.45),
                 radius: 0.85,
                 colors: ink.isDay
-                    ? const [Color(0xFFFFD9A0), Color(0xFFF3DDB5)]
+                    ? const [Color(0xFFF3DFC0), Color(0xFFE8D5B6)]
                     : const [Color(0xFF3A1D0E), Color(0xFF130C09)],
+              ),
+            ),
+          ),
+        ),
+        // Cahaya di sekeliling bulan.
+        Positioned(
+          left: -5 * m.k,
+          top: 93 * m.k,
+          width: 400 * m.k,
+          height: 400 * m.k,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: RadialGradient(
+                colors: ink.isDay
+                    ? const [Color(0x00F6E6C8), Color(0x66FFF0D8), Color(0x00F3DFC0)]
+                    : const [Color(0x00E8862F), Color(0x40E8862F), Color(0x00E8862F)],
+                stops: const [0, 0.6, 1],
               ),
             ),
           ),
@@ -783,12 +801,7 @@ class DuneMonthCategory extends StatelessWidget {
           height: 244 * m.k,
           child: ColorFiltered(
             colorFilter: ink.isDay
-                ? const ColorFilter.matrix([
-                    1.2, 0, 0, 0, 22, //
-                    0, 1.15, 0, 0, 16,
-                    0, 0, 1.1, 0, 8,
-                    0, 0, 0, 1, 0,
-                  ])
+                ? const ColorFilter.mode(Color(0x33FFE6C2), BlendMode.srcATop)
                 : const ColorFilter.mode(Color(0x00000000), BlendMode.dst),
             child: ColorFiltered(
               colorFilter: const ColorFilter.mode(
