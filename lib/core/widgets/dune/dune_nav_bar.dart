@@ -14,6 +14,7 @@ import '../../theme/dune/dune_tokens.dart';
 import '../../utils/haptics.dart';
 import '../app_bottom_nav.dart';
 import '../fab_hold_menu.dart';
+import 'dune_note_flight.dart';
 import 'dune_surface.dart';
 
 /// Navigasi bawah tema Dune. Perilakunya sama dengan [AppBottomNav]: ketuk,
@@ -251,6 +252,8 @@ class _DuneNavBarState extends State<DuneNavBar>
       // 1 tepat di bawah gelembung, 0 sejauh satu tab.
       near: (1 - away.abs() / _reach).clamp(0.0, 1.0),
       onTap: () => widget.onSelect(index),
+      // Tab Transaksi menangkap catatan yang baru disimpan (W13 `tangkap`).
+      catchesNotes: index == 1,
     ),
   );
 }
@@ -361,8 +364,10 @@ class _NavTab extends StatelessWidget {
     required this.selected,
     required this.near,
     required this.onTap,
+    this.catchesNotes = false,
   });
 
+  final bool catchesNotes;
   final String label;
   final IconData icon;
   final bool selected;
@@ -390,7 +395,11 @@ class _NavTab extends StatelessWidget {
                   offset: Offset(0, -2 * near),
                   child: Transform.scale(
                     scale: 1 + 0.08 * near,
-                    child: Icon(icon, size: 22, color: color),
+                    child: catchesNotes
+                        ? DuneTabCatch(
+                            child: Icon(icon, size: 22, color: color),
+                          )
+                        : Icon(icon, size: 22, color: color),
                   ),
                 ),
                 const SizedBox(height: 8),

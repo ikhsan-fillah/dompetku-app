@@ -17,12 +17,15 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/dune/dune_theme.dart';
 import '../../../core/theme/dune/dune_tokens.dart';
 import '../../../core/services/appearance_service.dart';
+import '../../../core/services/data_refresh_service.dart';
 import '../../../core/theme/skin.dart';
 import '../../../core/utils/amount_input.dart';
 import '../../../core/utils/formatter.dart';
+import '../../../core/utils/new_item_signal.dart';
 import '../../../core/utils/date_label.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/dune/dune_frames.dart';
+import '../../../core/widgets/dune/dune_note_flight.dart';
 import '../../../core/widgets/dune/dune_press.dart';
 import '../../../core/widgets/dune/dune_scene.dart';
 import '../../../core/widgets/dune/dune_sheet.dart';
@@ -33,10 +36,12 @@ import '../../../core/widgets/app_text_field.dart';
 import '../../budget/controllers/budget_form_controller.dart';
 import '../../budget/models/budget_model.dart';
 import '../../receipt/services/receipt_image_picker.dart';
+import '../../shell/controllers/main_shell_controller.dart';
 import '../../receipt/services/receipt_ocr_service.dart';
 import '../../receipt/views/receipt_review_page.dart';
 import '../controllers/transaction_form_controller.dart';
 import '../models/transaction_model.dart';
+import '../repositories/transaction_repository.dart';
 import '../../../core/widgets/app_date_picker.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../controllers/transaction_controller.dart';
@@ -50,6 +55,58 @@ import 'payment_provider_picker.dart';
 enum FinancialInputMode { expense, income, budget }
 
 FinancialInputMode _lastInputMode = FinancialInputMode.expense;
+
+/// Kabar "Tercatat Rp…" dengan Urungkan lima detik, lalu (di Dune) catatan
+/// terbang ke barisnya atau ditangkap tab Transaksi (W13). Urungkan memutar
+/// balik terbangnya lalu menghapus catatan; tidak terikat halaman yang
+/// membukanya, jadi tetap bekerja setelah pindah halaman.
+void _announceCreated(
+  BuildContext context,
+  ({int id, String title, int amount, bool isIncome}) created, {
+  required ThemeData? dune,
+}) {
+  final note = DuneNote(
+    id: created.id,
+    title: created.title,
+    amount: created.amount,
+    isIncome: created.isIncome,
+  );
+  Future<void> remove() async {
+    try {
+      await Get.find<TransactionRepository>().delete(note.id);
+    } catch (_) {
+      return;
+    }
+    if (Get.isRegistered<DataRefreshService>()) {
+      Get.find<DataRefreshService>().bump();
+    }
+  }
+
+  AppToast.show(
+    context: context,
+    title: dune == null
+        ? (created.isIncome
+              ? 'Pemasukan tersimpan'.tr
+              : 'Pengeluaran tersimpan'.tr)
+        : 'Tercatat @amount'.trParams({'amount': formatIdr(created.amount)}),
+    message: dune == null ? null : created.title,
+    kind: ToastKind.undo,
+    actionLabel: 'Urungkan'.tr,
+    onAction: () {
+      if (dune == null) {
+        unawaited(remove());
+      } else {
+        unawaited(DuneFlight.takeBack(note, remove: remove, theme: dune));
+      }
+    },
+    duration: const Duration(seconds: 5),
+  );
+  if (dune == null) return;
+  final onList =
+      Get.isRegistered<MainShellController>() &&
+      Get.find<MainShellController>().tabIndex.value == 1;
+  unawaited(DuneFlight.land(context, note, theme: dune, onList: onList));
+}
 
 Future<bool> showTransactionSheet(
   BuildContext context, {
@@ -66,6 +123,7 @@ Future<bool> showTransactionSheet(
   PaymentMethod? paymentMethod,
 }) async {
   final requestedMode = initialMode ?? _lastInputMode;
+  NewItemSignal.lastCreated = null;
   final controller = Get.find<TransactionFormController>();
   final budgetController = Get.isRegistered<BudgetFormController>()
       ? Get.find<BudgetFormController>()
@@ -158,14 +216,21 @@ Future<bool> showTransactionSheet(
               ? FinancialInputMode.income
               : FinancialInputMode.expense)
         : requestedMode;
-    AppToast.show(
-      context: context,
-      title: switch (mode) {
-        FinancialInputMode.expense => 'Pengeluaran tersimpan'.tr,
-        FinancialInputMode.income => 'Pemasukan tersimpan'.tr,
-        FinancialInputMode.budget => 'Anggaran tersimpan'.tr,
-      },
-    );
+    final created = edit == null && mode != FinancialInputMode.budget
+        ? NewItemSignal.lastCreated
+        : null;
+    if (created == null) {
+      AppToast.show(
+        context: context,
+        title: switch (mode) {
+          FinancialInputMode.expense => 'Pengeluaran tersimpan'.tr,
+          FinancialInputMode.income => 'Pemasukan tersimpan'.tr,
+          FinancialInputMode.budget => 'Anggaran tersimpan'.tr,
+        },
+      );
+    } else {
+      _announceCreated(context, created, dune: dune);
+    }
   }
   return saved == true;
 }
@@ -1192,10 +1257,7 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
                       right: 10,
                       top: 86 + inset,
                       child: Obx(() {
-                        final value = (budget.amount ?? 0).clamp(
-                          0,
-                          sliderMax,
-                        );
+                        final value = (budget.amount ?? 0).clamp(0, sliderMax);
                         return DuneFrames.hourglass(
                           value: value / sliderMax,
                           width: 170,
@@ -1365,10 +1427,7 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
                               : DuneCategory.icon(category.iconKey),
                           iconColor: category == null
                               ? null
-                              : DuneCategory.color(
-                                  tokens,
-                                  category.colorValue,
-                                ),
+                              : DuneCategory.color(tokens, category.colorValue),
                           label: 'Kategori pengeluaran'.tr,
                           onTap: _pickBudgetCategory,
                           trailing: Icon(

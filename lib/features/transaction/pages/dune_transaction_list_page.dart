@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -21,7 +22,9 @@ import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/app_skeleton.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/dune/dune_button.dart';
+import '../../../core/widgets/dune/dune_large_title.dart';
 import '../../../core/widgets/dune/dune_list.dart';
+import '../../../core/widgets/dune/dune_note_flight.dart';
 import '../../../core/widgets/dune/dune_page.dart';
 import '../../../core/widgets/dune/dune_press.dart';
 import '../../../core/widgets/dune/dune_ring_chip.dart';
@@ -58,6 +61,12 @@ class _DuneTransactionListPageState extends State<DuneTransactionListPage> {
       Get.find<TransactionController>();
   final _search = TextEditingController();
   final _scroll = ScrollController();
+  final _searchFocus = FocusNode();
+
+  /// Kolom cari melayang terbuka; ikon kaca pembesar saat tertutup (W14
+  /// `cari`). Ikonnya baru muncul setelah kolom cari di daftar tergulir pergi.
+  final _searchOpen = ValueNotifier<bool>(false);
+  final _scrolled = ValueNotifier<bool>(false);
 
   /// Pita jatah melipat menjadi pil saat daftar digulir ke bawah.
   final _folded = ValueNotifier<bool>(false);
@@ -75,11 +84,28 @@ class _DuneTransactionListPageState extends State<DuneTransactionListPage> {
   void initState() {
     super.initState();
     _scroll.addListener(_onScroll);
+    _searchOpen.addListener(_onSearchToggled);
+    _searchFocus.addListener(() {
+      if (!_searchFocus.hasFocus && _search.text.isEmpty) {
+        _searchOpen.value = false;
+      }
+    });
+  }
+
+  void _onSearchToggled() {
+    AppHaptics.sel();
+    if (!_searchOpen.value) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _searchOpen.value) _searchFocus.requestFocus();
+    });
   }
 
   @override
   void dispose() {
     _scroll.dispose();
+    _searchOpen.dispose();
+    _scrolled.dispose();
+    _searchFocus.dispose();
     _search.dispose();
     _folded.dispose();
     super.dispose();
@@ -91,6 +117,8 @@ class _DuneTransactionListPageState extends State<DuneTransactionListPage> {
       _controller.loadNextPage();
     }
     final y = p.pixels;
+    _scrolled.value = y > 70;
+    if (!_scrolled.value) _searchOpen.value = false;
     if ((y - _anchor).abs() <= 14) return;
     _folded.value = y > _anchor && y > 70;
     _anchor = y;
@@ -100,10 +128,7 @@ class _DuneTransactionListPageState extends State<DuneTransactionListPage> {
     final model = _controller.findById(id);
     if (model == null) return;
     AppHaptics.sel();
-    final action = await showDuneTransactionSheet(
-      context,
-      transaction: model,
-    );
+    final action = await showDuneTransactionSheet(context, transaction: model);
     if (!mounted || action == null) return;
     switch (action) {
       case DuneEditTransaction():
@@ -146,9 +171,7 @@ class _DuneTransactionListPageState extends State<DuneTransactionListPage> {
     if (!mounted) return;
     AppToast.show(
       context: context,
-      title: ok
-          ? 'Tanggal dipindah'.tr
-          : 'Gagal memindahkan tanggal.'.tr,
+      title: ok ? 'Tanggal dipindah'.tr : 'Gagal memindahkan tanggal.'.tr,
       message: ok ? DateLabel.day(day) : null,
       kind: ok ? ToastKind.success : ToastKind.error,
     );
@@ -173,7 +196,11 @@ class _DuneTransactionListPageState extends State<DuneTransactionListPage> {
       message: '${removed.title} · ${formatIdr(removed.amount)}',
       kind: ToastKind.undo,
       actionLabel: 'Urungkan'.tr,
-      onAction: () => _controller.restore(removed),
+      onAction: () {
+        final id = removed.id;
+        if (id != null) DuneFlight.expectRestore(id);
+        _controller.restore(removed);
+      },
       duration: const Duration(seconds: 5),
     );
   }
@@ -347,6 +374,7 @@ class _DuneTransactionListPageState extends State<DuneTransactionListPage> {
               )
             else ...[
               _Header(
+                scroll: _scroll,
                 inset: inset,
                 compact: compact,
                 label: _periodLabel(_controller.range.value),
@@ -370,6 +398,20 @@ class _DuneTransactionListPageState extends State<DuneTransactionListPage> {
                       : null,
                   onRetry: () => _controller.load(),
                   content: () => Obx(_list),
+                ),
+              ),
+              Positioned(
+                top: 54 + inset,
+                left: 20,
+                right: 76,
+                height: 46,
+                child: _FloatingSearch(
+                  scrolled: _scrolled,
+                  open: _searchOpen,
+                  controller: _search,
+                  focus: _searchFocus,
+                  onChanged: _controller.setQuery,
+                  onClear: _clearSearch,
                 ),
               ),
               if (_controller.allowance.value != null)
@@ -422,7 +464,8 @@ class _DuneTransactionListPageState extends State<DuneTransactionListPage> {
     }
     final more = _controller.isLoadingMore.value ? 1 : 0;
     final byId = {
-      for (final model in _controller.state.value.data ?? const <TransactionModel>[])
+      for (final model
+          in _controller.state.value.data ?? const <TransactionModel>[])
         if (model.id != null) model.id!: model,
     };
     return ListView.builder(
@@ -455,15 +498,18 @@ class _DuneTransactionListPageState extends State<DuneTransactionListPage> {
             spent: entry.spent,
             top: index == 1 ? 11 : 16,
           ),
-          _RowEntry() => _TransactionRow(
+          _RowEntry() => DuneFlightRow(
             key: ValueKey('tx-${entry.item.id}'),
-            item: entry.item,
-            model: byId[entry.item.id],
-            first: entry.first,
-            withDate: entry.withDate,
-            onOpen: () => _openSheet(entry.item.id),
-            onEdit: () => _edit(entry.item.id),
-            onDelete: () => _delete(entry.item.id),
+            id: entry.item.id,
+            child: _TransactionRow(
+              item: entry.item,
+              model: byId[entry.item.id],
+              first: entry.first,
+              withDate: entry.withDate,
+              onOpen: () => _openSheet(entry.item.id),
+              onEdit: () => _edit(entry.item.id),
+              onDelete: () => _delete(entry.item.id),
+            ),
           ),
         };
       },
@@ -510,6 +556,7 @@ final class _RowEntry extends _Entry {
 /// prototipe; di layar pendek total mengecil.
 class _Header extends StatelessWidget {
   const _Header({
+    required this.scroll,
     required this.inset,
     required this.compact,
     required this.label,
@@ -520,6 +567,8 @@ class _Header extends StatelessWidget {
     required this.count,
   });
 
+  /// Gulir daftar: judul besar menyusut ke bilah atas mengikutinya (W08).
+  final ScrollController scroll;
   final double inset;
   final bool compact;
   final String label;
@@ -576,17 +625,20 @@ class _Header extends StatelessWidget {
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: onPeriod,
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: DuneText.body(
-                  context,
-                  size: 13,
-                  weight: FontWeight.w500,
-                  color: tokens.isDay ? tokens.textSoft : tokens.text,
-                  height: 1.5,
-                ).copyWith(shadows: glow),
+              child: DuneLargeTitle(
+                controller: scroll,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: DuneText.body(
+                    context,
+                    size: 13,
+                    weight: FontWeight.w500,
+                    color: tokens.isDay ? tokens.textSoft : tokens.text,
+                    height: 1.5,
+                  ).copyWith(shadows: glow),
+                ),
               ),
             ),
           ),
@@ -596,16 +648,19 @@ class _Header extends StatelessWidget {
           top: (134 - (compact ? 40 : 0)) + inset,
           right: 20,
           height: 60 * k,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: RollingText(
-              formatIdr(expense),
-              style: DuneText.amount(context, size: 50).copyWith(
-                fontWeight: FontWeight.w600,
-                height: 1.2,
-                letterSpacing: -1,
-                shadows: glow,
+          child: DuneLargeTitle(
+            controller: scroll,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: RollingText(
+                formatIdr(expense),
+                style: DuneText.amount(context, size: 50).copyWith(
+                  fontWeight: FontWeight.w600,
+                  height: 1.2,
+                  letterSpacing: -1,
+                  shadows: glow,
+                ),
               ),
             ),
           ),
@@ -614,31 +669,35 @@ class _Header extends StatelessWidget {
           left: 20,
           right: 20,
           top: (198 - (compact ? 56 : 0)) + inset,
-          child: Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(text: '${'Masuk'.tr} '),
-                TextSpan(
-                  text: formatIdr(income),
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: tokens.isDay ? tokens.text : tokens.earn,
+          child: DuneLargeTitle(
+            controller: scroll,
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(text: '${'Masuk'.tr} '),
+                  TextSpan(
+                    text: formatIdr(income),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: tokens.isDay ? tokens.text : tokens.earn,
+                    ),
                   ),
-                ),
-                TextSpan(
-                  text: ' ${'dari @count catatan'.trParams({'count': '$count'})}',
-                ),
-              ],
+                  TextSpan(
+                    text:
+                        ' ${'dari @count catatan'.trParams({'count': '$count'})}',
+                  ),
+                ],
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: DuneText.body(
+                context,
+                size: 14,
+                weight: FontWeight.w400,
+                color: tokens.isDay ? tokens.textSoft : tokens.text,
+                height: 1.6,
+              ).copyWith(shadows: glow),
             ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: DuneText.body(
-              context,
-              size: 14,
-              weight: FontWeight.w400,
-              color: tokens.isDay ? tokens.textSoft : tokens.text,
-              height: 1.6,
-            ).copyWith(shadows: glow),
           ),
         ),
       ],
@@ -766,8 +825,14 @@ class _SkeletonGateState extends State<_SkeletonGate> {
       switchInCurve: Curves.easeOut,
       switchOutCurve: Curves.easeIn,
       child: showSkeleton
-          ? KeyedSubtree(key: const ValueKey('skeleton'), child: widget.skeleton)
-          : KeyedSubtree(key: const ValueKey('content'), child: widget.content()),
+          ? KeyedSubtree(
+              key: const ValueKey('skeleton'),
+              child: widget.skeleton,
+            )
+          : KeyedSubtree(
+              key: const ValueKey('content'),
+              child: widget.content(),
+            ),
     );
   }
 }
@@ -1103,7 +1168,6 @@ class _DayHeader extends StatelessWidget {
 
 class _TransactionRow extends StatelessWidget {
   const _TransactionRow({
-    super.key,
     required this.item,
     required this.model,
     required this.first,
@@ -1126,11 +1190,7 @@ class _TransactionRow extends StatelessWidget {
     final time =
         '${d.hour.toString().padLeft(2, '0')}.${d.minute.toString().padLeft(2, '0')}';
     final method = model == null ? null : PaymentChoice.of(model!)?.label;
-    final parts = [
-      if (withDate) DateLabel.shortDay(d),
-      time,
-      ?method,
-    ];
+    final parts = [if (withDate) DateLabel.shortDay(d), time, ?method];
     return parts.join(', ');
   }
 
@@ -1142,7 +1202,9 @@ class _TransactionRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          border: first ? null : Border(top: BorderSide(color: tokens.hairline)),
+          border: first
+              ? null
+              : Border(top: BorderSide(color: tokens.hairline)),
         ),
         child: DuneSwipeRow(
           onEdit: onEdit,
@@ -1233,7 +1295,9 @@ class _AllowanceStrip extends StatelessWidget {
     final tokens = DuneTokens.of(context);
     final over = allowance.isOver;
     final value = over ? -allowance.leftToday : allowance.leftToday;
-    final fill = tokens.isDay ? const Color(0xFFF0DFC2) : const Color(0xFF2A1C13);
+    final fill = tokens.isDay
+        ? const Color(0xFFF0DFC2)
+        : const Color(0xFF2A1C13);
     return ValueListenableBuilder<bool>(
       valueListenable: folded,
       builder: (context, isFolded, _) => DuneSpringBuilder(
@@ -1260,9 +1324,7 @@ class _AllowanceStrip extends StatelessWidget {
                     child: Container(
                       width: width,
                       height: 46,
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 18 + (-6) * t,
-                      ),
+                      padding: EdgeInsets.symmetric(horizontal: 18 + (-6) * t),
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(23),
                         color: fill,
@@ -1487,7 +1549,11 @@ class _EmptySearch extends StatelessWidget {
                     onTap: onClear,
                     child: SizedBox.square(
                       dimension: 44,
-                      child: Icon(DuneIcons.tutup, size: 20, color: tokens.text),
+                      child: Icon(
+                        DuneIcons.tutup,
+                        size: 20,
+                        color: tokens.text,
+                      ),
                     ),
                   ),
                 ),
@@ -1525,4 +1591,150 @@ class _EmptySearch extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Ikon cari yang muncul di bilah atas setelah kolom cari di daftar tergulir
+/// pergi, lalu melebar menjadi kolom saat diketuk (W14, gerak `cari`) dan
+/// mengecil lagi bila kosong dan tak difokus. Tanpa gerak sistem: langsung
+/// terbuka dan tertutup.
+class _FloatingSearch extends StatelessWidget {
+  const _FloatingSearch({
+    required this.scrolled,
+    required this.open,
+    required this.controller,
+    required this.focus,
+    required this.onChanged,
+    required this.onClear,
+  });
+
+  final ValueListenable<bool> scrolled;
+  final ValueNotifier<bool> open;
+  final TextEditingController controller;
+  final FocusNode focus;
+  final ValueChanged<String> onChanged;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = DuneTokens.of(context);
+    return ListenableBuilder(
+      listenable: Listenable.merge([scrolled, open]),
+      builder: (context, _) {
+        final isOpen = open.value;
+        final shown = scrolled.value || isOpen;
+        return DuneSpringBuilder(
+          target: shown ? 1 : 0,
+          spring: DuneSprings.lentur,
+          builder: (context, appear, _) {
+            if (appear <= 0.001 && !shown) return const SizedBox.shrink();
+            return DuneSpringBuilder(
+              target: isOpen ? 1 : 0,
+              spring: DuneSprings.lentur,
+              builder: (context, v, _) => LayoutBuilder(
+                builder: (context, box) {
+                  const icon = 46.0;
+                  final width =
+                      icon + (box.maxWidth - icon) * v.clamp(0.0, 1.0);
+                  return Align(
+                    alignment: Alignment.centerRight,
+                    child: Opacity(
+                      opacity: appear.clamp(0.0, 1.0),
+                      child: Transform.scale(
+                        scale: 0.8 + 0.2 * appear.clamp(0.0, 1.0),
+                        child: SizedBox(
+                          width: width,
+                          height: icon,
+                          child: v < 0.02
+                              ? DuneRoundButton(
+                                  icon: DuneIcons.cari,
+                                  label: 'Cari'.tr,
+                                  onTap: () => open.value = true,
+                                )
+                              : _expanded(context, tokens, v, box.maxWidth),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _expanded(
+    BuildContext context,
+    DuneTokens tokens,
+    double v,
+    double full,
+  ) => DunePanel48(
+    height: 46,
+    child: ClipRect(
+      // Isi selalu selebar kolom penuh; panel yang masih sempit hanya
+      // menyingkapnya sedikit demi sedikit.
+      child: OverflowBox(
+        alignment: Alignment.centerLeft,
+        minWidth: 0,
+        maxWidth: full,
+        child: SizedBox(
+          width: full,
+          child: Row(
+            children: [
+              const SizedBox(width: 14),
+              Icon(DuneIcons.cari, size: 20, color: tokens.text),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Opacity(
+                  opacity: ((v - 0.3) / 0.7).clamp(0.0, 1.0),
+                  child: TextField(
+                    controller: controller,
+                    focusNode: focus,
+                    onChanged: onChanged,
+                    textInputAction: TextInputAction.search,
+                    cursorColor: tokens.accent,
+                    style: DuneText.body(context, size: 15, height: 1.3),
+                    decoration: InputDecoration(
+                      isCollapsed: true,
+                      filled: false,
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                      hintText: 'Cari catatan atau toko'.tr,
+                      hintStyle: DuneText.body(
+                        context,
+                        size: 15,
+                        weight: FontWeight.w400,
+                        color: tokens.textMuted,
+                        height: 1.3,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Semantics(
+                button: true,
+                label: 'Tutup pencarian'.tr,
+                excludeSemantics: true,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () {
+                    onClear();
+                    open.value = false;
+                    focus.unfocus();
+                  },
+                  child: SizedBox.square(
+                    dimension: 44,
+                    child: Icon(DuneIcons.tutup, size: 20, color: tokens.text),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }

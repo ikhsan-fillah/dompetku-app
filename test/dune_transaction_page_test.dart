@@ -3,7 +3,9 @@ import 'package:dompetku_app/core/i18n/app_translations.dart';
 import 'package:dompetku_app/core/theme/app_theme.dart';
 import 'package:dompetku_app/core/theme/dune/dune_theme.dart';
 import 'package:dompetku_app/core/utils/date_range.dart';
+import 'package:dompetku_app/core/theme/dune/dune_icons.dart';
 import 'package:dompetku_app/core/widgets/dune/dune_ring_chip.dart';
+import 'package:dompetku_app/core/widgets/motion.dart';
 import 'package:dompetku_app/features/budget/models/budget_model.dart';
 import 'package:dompetku_app/features/budget/repositories/budget_repository.dart';
 import 'package:dompetku_app/features/category/models/category_model.dart';
@@ -210,5 +212,77 @@ void main() {
     await _open(tester, day: true, items: []);
     expect(find.text('Belum ada transaksi'), findsOneWidget);
     expect(find.text('Tambah transaksi'), findsOneWidget);
+  });
+
+  testWidgets('ikon cari muncul setelah tergulir, melebar jadi kolom, lalu '
+      'mengecil lagi', (tester) async {
+    final many = [
+      for (var i = 1; i <= 24; i++)
+        _tx(i, TransactionType.expense, 'Belanja $i', 10000 + i, 1, _noon),
+    ];
+    await _open(tester, day: false, items: many);
+    // Di atas, kolom cari ada di daftar; ikon melayang belum tampil.
+    expect(find.byType(TextField), findsOneWidget);
+    expect(find.byIcon(DuneIcons.cari), findsOneWidget);
+
+    await tester.drag(find.byType(ListView), const Offset(0, -300));
+    await tester.pumpAndSettle();
+    // Kolom di daftar sudah tergulir pergi; ikon cari ada di bilah atas.
+    final floating = find.byWidgetPredicate(
+      (w) => w is Semantics && w.properties.label == 'Cari',
+    );
+    expect(floating, findsOneWidget);
+
+    await tester.tap(floating);
+    await tester.pumpAndSettle();
+    final field = find.byType(TextField).last;
+    await tester.enterText(field, 'belanja 7');
+    await tester.pumpAndSettle();
+    expect(Get.find<TransactionController>().query.value, 'belanja 7');
+
+    // Dihapus lalu kehilangan fokus: kolom mengecil lagi menjadi ikon.
+    await tester.enterText(field, '');
+    await tester.pumpAndSettle();
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.label == 'Cari',
+      ),
+      findsOneWidget,
+    );
+    // Tinggal kolom di daftar; kolom melayang sudah menciut jadi ikon.
+    expect(find.byType(TextField), findsOneWidget);
+  });
+
+  testWidgets('judul besar menyusut mengikuti gulir, tidak melompat', (
+    tester,
+  ) async {
+    final many = [
+      for (var i = 1; i <= 24; i++)
+        _tx(i, TransactionType.expense, 'Belanja $i', 10000 + i, 1, _noon),
+    ];
+    await _open(tester, day: false, items: many);
+    final title = find.byType(RollingText);
+    Offset topLeft() => tester.getTopLeft(title);
+    double width() =>
+        tester.getBottomRight(title).dx - tester.getTopLeft(title).dx;
+    final w0 = width();
+    final y0 = topLeft().dy;
+
+    final list = find.byType(ListView);
+    await tester.drag(list, const Offset(0, -35));
+    await tester.pump();
+    final wHalf = width();
+    final yHalf = topLeft().dy;
+    expect(wHalf, lessThan(w0));
+    expect(wHalf, greaterThan(w0 * 0.84));
+    expect(yHalf, lessThan(y0));
+    expect(yHalf, greaterThan(y0 - 13));
+
+    await tester.drag(list, const Offset(0, -200));
+    await tester.pumpAndSettle();
+    expect(width(), closeTo(w0 * 0.84, w0 * 0.01));
+    expect(topLeft().dy, lessThan(y0 - 5));
   });
 }

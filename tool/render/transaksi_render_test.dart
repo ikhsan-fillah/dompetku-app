@@ -17,6 +17,10 @@ void main() {
       Get.find<MainShellController>().select(1);
       await kit.show(const MainShellPage());
       await kit.shot('L12-${RenderKit.suffix(appearance)}');
+      // Digulir 170 piksel: judul besar menyusut, ikon cari muncul di atas.
+      await tester.drag(find.byType(ListView).first, const Offset(0, -170));
+      await tester.pumpAndSettle();
+      await kit.shot('L12g-${RenderKit.suffix(appearance)}');
     });
     testWidgets('render Kosong transaksi ${appearance.name}', (tester) async {
       final kit = RenderKit(tester);
