@@ -15,6 +15,7 @@ import '../../../core/utils/budget_status.dart';
 import '../../../core/utils/date_label.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/utils/formatter.dart';
+import '../../../core/widgets/app_skeleton.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/dune/dune_button.dart';
 import '../../../core/widgets/dune/dune_filter_button.dart';
@@ -204,7 +205,7 @@ class DuneBudgetPage extends StatelessWidget {
       case ResourceStatus.loading:
         return _plain(
           context,
-          const Center(child: CircularProgressIndicator()),
+          const ListSkeleton(),
         );
       case ResourceStatus.empty:
         return _empty(context);

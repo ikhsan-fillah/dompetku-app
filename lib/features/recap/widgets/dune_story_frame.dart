@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../core/theme/dune/dune_icons.dart';
-import '../../../core/theme/dune/dune_theme.dart';
 import '../../../core/theme/dune/dune_tokens.dart';
 import '../../../core/utils/haptics.dart';
 import 'dune_story_kit.dart';

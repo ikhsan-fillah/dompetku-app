@@ -64,12 +64,12 @@ class _Repaint extends ChangeNotifier {
 }
 
 class _Drop {
-  _Drop(this.x, this.y, this.r, [this.v = 60]);
+  _Drop(this.x, this.y, this.r);
 
   final double x;
   double y;
   final double r;
-  double v;
+  double v = 60;
   bool dead = false;
 }
 

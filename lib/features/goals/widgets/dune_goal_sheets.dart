@@ -25,7 +25,6 @@ import '../../../core/widgets/dune/dune_page.dart';
 import '../../../core/widgets/dune/dune_press.dart';
 import '../../../core/widgets/dune/dune_scene.dart';
 import '../../../core/widgets/dune/dune_sheet.dart';
-import '../../../core/widgets/dune/dune_surface.dart';
 import '../../../core/widgets/dune/dune_vessel.dart';
 import '../../../core/widgets/lift_segmented.dart';
 import '../../../core/widgets/motion.dart';
@@ -214,15 +213,13 @@ class _RoundButton extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onTap,
-    this.size = 46,
-    this.keyName,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback? onTap;
-  final double size;
-  final Key? keyName;
+  double get size => 46;
+  Key? get keyName => null;
 
   @override
   Widget build(BuildContext context) {

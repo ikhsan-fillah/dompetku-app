@@ -3,17 +3,13 @@ import 'package:get/get.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/services/appearance_service.dart';
-import '../../../core/constant/domain_enums.dart';
 import '../../../core/state/resource_state.dart';
 import '../../../core/theme/dune/dune_icons.dart';
 import '../../../core/theme/dune/dune_theme.dart';
-import '../../../core/theme/dune/dune_tokens.dart';
-import '../../../core/theme/duotone_icon.dart';
 import '../../../core/widgets/dune/dune_button.dart';
 import '../../../core/widgets/dune/dune_list.dart';
 import '../../../core/widgets/dune/dune_page.dart';
 import '../../../core/widgets/dune/dune_scene.dart';
-import '../../../core/widgets/dune/dune_surface.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text.dart';
@@ -75,9 +71,7 @@ class _CategoryDetailPageState extends State<CategoryDetailPage> {
   );
 
   Widget _duneBody(BuildContext context) {
-    final tokens = DuneTokens.of(context);
     return Obx(() {
-      final category = controller.category.value;
       final current = controller.state.value;
       final sortNewest =
           controller.sort.value == CategoryTransactionSort.newest;

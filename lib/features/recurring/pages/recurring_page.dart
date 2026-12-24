@@ -12,8 +12,6 @@ import '../../../core/theme/dune/dune_theme.dart';
 import '../../../core/widgets/skin_card.dart';
 import '../../../core/widgets/dune/dune_button.dart';
 import '../../../core/widgets/dune/dune_list.dart';
-import '../../../core/widgets/dune/dune_page.dart';
-import '../../../core/widgets/dune/dune_scene.dart';
 import '../../../core/utils/formatter.dart';
 import '../../../core/widgets/app_bar_icon_button.dart';
 import '../../../core/widgets/app_title_bar.dart';

@@ -8,7 +8,6 @@ import '../../../core/services/appearance_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/dune/dune_theme.dart';
 import '../../../core/theme/skin.dart';
-import '../../../core/widgets/app_chip.dart';
 import '../../../core/widgets/dune/dune_page.dart';
 import '../../../core/widgets/dune/dune_scene.dart';
 import '../../../core/theme/dune/dune_tokens.dart';

@@ -14,6 +14,7 @@ import '../../../core/theme/dune/dune_tokens.dart';
 import '../../../core/utils/date_label.dart';
 import '../../../core/utils/formatter.dart';
 import '../../../core/utils/haptics.dart';
+import '../../../core/widgets/app_skeleton.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/dune/dune_button.dart';
 import '../../../core/widgets/dune/dune_list.dart';
@@ -49,9 +50,7 @@ class DuneDraftsBody extends StatelessWidget {
       scene: empty ? DuneScene.kosongDraf : DuneScene.draf,
       title: 'Draf'.tr,
       child: switch (state.status) {
-        ResourceStatus.idle || ResourceStatus.loading => const Center(
-          child: CircularProgressIndicator(),
-        ),
+        ResourceStatus.idle || ResourceStatus.loading => const ListSkeleton(),
         ResourceStatus.error => Center(
           child: DuneMessage(
             icon: DuneIcons.peringatan,

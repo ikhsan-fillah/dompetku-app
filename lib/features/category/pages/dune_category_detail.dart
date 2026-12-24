@@ -4,7 +4,6 @@ import 'package:get/get.dart';
 import '../../../core/constant/domain_enums.dart';
 import '../../../core/i18n/app_language.dart';
 import '../../../core/theme/dune/dune_category.dart';
-import '../../../core/theme/dune/dune_icons.dart';
 import '../../../core/theme/dune/dune_theme.dart';
 import '../../../core/theme/dune/dune_tokens.dart';
 import '../../../core/utils/date_label.dart';

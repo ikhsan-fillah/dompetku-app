@@ -12,6 +12,7 @@ import '../../../core/theme/dune/dune_theme.dart';
 import '../../../core/theme/dune/dune_tokens.dart';
 import '../../../core/utils/formatter.dart';
 import '../../../core/utils/haptics.dart';
+import '../../../core/widgets/app_skeleton.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/dune/dune_button.dart';
 import '../../../core/widgets/dune/dune_list.dart';
@@ -70,7 +71,7 @@ class _DuneGoalsPageState extends State<DuneGoalsPage> {
         return _Frame(
           inset: inset,
           showAdd: false,
-          child: const Center(child: CircularProgressIndicator()),
+          child: const ListSkeleton(),
         );
       case ResourceStatus.error:
         return _Frame(
