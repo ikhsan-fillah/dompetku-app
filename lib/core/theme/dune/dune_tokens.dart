@@ -27,6 +27,10 @@ class DuneTokens extends ThemeExtension<DuneTokens> {
     required this.shadow,
     this.panelRing = const Color(0x00000000),
     this.glassRing = const Color(0x00000000),
+    this.glassInnerTop = const Color(0x00000000),
+    this.glassInnerBottom = const Color(0x00000000),
+    this.glassSaturate = 1,
+    this.glassBrightness = 1,
   });
 
   static const night = DuneTokens(
@@ -55,6 +59,11 @@ class DuneTokens extends ThemeExtension<DuneTokens> {
       Color(0x1F140C08),
     ],
     glassBlur: 20,
+    // Garis dalam kaca Malam: terang di atas, gelap di bawah.
+    glassInnerTop: Color(0x6BFFF4E2),
+    glassInnerBottom: Color(0x59000000),
+    glassSaturate: 1.3,
+    glassBrightness: 0.78,
     shadow: Color(0xE6000000),
   );
 
@@ -86,6 +95,8 @@ class DuneTokens extends ThemeExtension<DuneTokens> {
       Color(0xB3FFFCF6),
     ],
     glassBlur: 11,
+    glassSaturate: 1.35,
+    glassBrightness: 1.06,
     shadow: Color(0x8C543010),
     panelRing: Color(0x52784A1E),
     glassRing: Color(0x5C784A1E),
@@ -143,6 +154,13 @@ class DuneTokens extends ThemeExtension<DuneTokens> {
   final Color panelRing;
   final Color glassRing;
 
+  /// Kaca juga menjenuhkan dan mengubah terang isi di belakangnya, seperti
+  /// `saturate()` dan `brightness()` di prototipe (1 = tidak berubah).
+  final Color glassInnerTop;
+  final Color glassInnerBottom;
+  final double glassSaturate;
+  final double glassBrightness;
+
   @override
   DuneTokens copyWith() => this;
 
@@ -176,6 +194,11 @@ class DuneTokens extends ThemeExtension<DuneTokens> {
       shadow: mix(shadow, other.shadow),
       panelRing: mix(panelRing, other.panelRing),
       glassRing: mix(glassRing, other.glassRing),
+      glassInnerTop: mix(glassInnerTop, other.glassInnerTop),
+      glassInnerBottom: mix(glassInnerBottom, other.glassInnerBottom),
+      glassSaturate: glassSaturate + (other.glassSaturate - glassSaturate) * t,
+      glassBrightness:
+          glassBrightness + (other.glassBrightness - glassBrightness) * t,
     );
   }
 }

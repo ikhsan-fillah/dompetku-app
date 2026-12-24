@@ -180,6 +180,8 @@ void main() {
     await show(tester, const MainShellPage());
     expect(find.byType(DuneHomePage), findsOneWidget);
     expect(find.byType(DuneSky), findsOneWidget);
+    // Blur asli paling banyak dua per halaman (aturan W02).
+    expect(find.byType(BackdropFilter).evaluate().length, lessThanOrEqualTo(2));
     expect(find.text('Halo, Ikzy'), findsOneWidget);
     expect(find.text('Rp 3.420.000'), findsOneWidget);
     await tester.scrollUntilVisible(

@@ -54,6 +54,43 @@ class DunePanel extends StatelessWidget {
   }
 }
 
+/// Matriks warna 5×4 (baris-utama, untuk [ColorFilter.matrix]) yang meniru
+/// `saturate(s)` lalu `brightness(b)` di CSS prototipe. Bobot luminans sama
+/// dengan spesifikasi filter CSS.
+List<double> duneGlassMatrix({
+  required double saturate,
+  required double brightness,
+}) {
+  const r = 0.2126, g = 0.7152, b = 0.0722;
+  final s = saturate;
+  final k = brightness;
+  return [
+    k * (r + (1 - r) * s), k * (g - g * s), k * (b - b * s), 0, 0, //
+    k * (r - r * s), k * (g + (1 - g) * s), k * (b - b * s), 0, 0, //
+    k * (r - r * s), k * (g - g * s), k * (b + (1 - b) * s), 0, 0, //
+    0, 0, 0, 1, 0,
+  ];
+}
+
+/// Penyaring kaca: blur lalu jenuh dan terang, seperti `backdrop-filter`
+/// di prototipe.
+ImageFilter duneGlassFilter(DuneTokens tokens) {
+  final blur = ImageFilter.blur(
+    sigmaX: tokens.glassBlur,
+    sigmaY: tokens.glassBlur,
+  );
+  if (tokens.glassSaturate == 1 && tokens.glassBrightness == 1) return blur;
+  return ImageFilter.compose(
+    outer: ColorFilter.matrix(
+      duneGlassMatrix(
+        saturate: tokens.glassSaturate,
+        brightness: tokens.glassBrightness,
+      ),
+    ),
+    inner: blur,
+  );
+}
+
 /// Kaca buram dengan [BackdropFilter]. Mahal di HP lemah: paling banyak dua
 /// per halaman dan jangan di dalam daftar yang digulir.
 class DuneGlass extends StatelessWidget {
@@ -88,14 +125,13 @@ class DuneGlass extends StatelessWidget {
       child: ClipRRect(
         borderRadius: shape,
         child: BackdropFilter(
-          filter: ImageFilter.blur(
-            sigmaX: tokens.glassBlur,
-            sigmaY: tokens.glassBlur,
-          ),
+          filter: duneGlassFilter(tokens),
           child: CustomPaint(
             foregroundPainter: _RimPainter(
               color: tokens.glassRim,
               radius: radius,
+              innerTop: tokens.glassInnerTop,
+              innerBottom: tokens.glassInnerBottom,
             ),
             child: DecoratedBox(
               decoration: BoxDecoration(
@@ -118,11 +154,21 @@ class DuneGlass extends StatelessWidget {
 
 /// Tepi kaca: terang di sisi atas lalu memudar, atau penuh saat terpilih.
 class _RimPainter extends CustomPainter {
-  _RimPainter({required this.color, required this.radius, this.full = false});
+  _RimPainter({
+    required this.color,
+    required this.radius,
+    this.full = false,
+    this.innerTop = const Color(0x00000000),
+    this.innerBottom = const Color(0x00000000),
+  });
 
   final Color color;
   final double radius;
   final bool full;
+
+  /// Garis 1 piksel di sisi dalam atas dan bawah (kilap dan lekuk kaca).
+  final Color innerTop;
+  final Color innerBottom;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -144,13 +190,41 @@ class _RimPainter extends CustomPainter {
         ],
       ).createShader(rect);
     }
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(rect, Radius.circular(radius - width / 2)),
-      paint,
+    final rrect = RRect.fromRectAndRadius(
+      rect,
+      Radius.circular(radius - width / 2),
     );
+    canvas.drawRRect(rrect, paint);
+    if (innerTop.a > 0 || innerBottom.a > 0) {
+      canvas.save();
+      canvas.clipRRect(rrect);
+      final line = Paint()..strokeWidth = 1;
+      final inset = radius * 0.45;
+      if (innerTop.a > 0) {
+        line.color = innerTop;
+        canvas.drawLine(
+          Offset(inset, 1.5),
+          Offset(size.width - inset, 1.5),
+          line,
+        );
+      }
+      if (innerBottom.a > 0) {
+        line.color = innerBottom;
+        canvas.drawLine(
+          Offset(inset, size.height - 1.5),
+          Offset(size.width - inset, size.height - 1.5),
+          line,
+        );
+      }
+      canvas.restore();
+    }
   }
 
   @override
   bool shouldRepaint(_RimPainter old) =>
-      old.color != color || old.radius != radius || old.full != full;
+      old.color != color ||
+      old.radius != radius ||
+      old.full != full ||
+      old.innerTop != innerTop ||
+      old.innerBottom != innerBottom;
 }
