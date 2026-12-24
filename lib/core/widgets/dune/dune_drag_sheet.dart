@@ -102,7 +102,10 @@ class _DragSheetState<T> extends State<_DragSheet<T>>
     super.initState();
     widget.animation.addListener(_sync);
     _drag.addListener(_sync);
-    _sync();
+    // Setelah bingkai pertama: notifier dibaca oleh pohon yang sedang dibangun.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _sync();
+    });
   }
 
   @override
@@ -174,6 +177,7 @@ class _DragSheetState<T> extends State<_DragSheet<T>>
     final startY = widget.startY;
     Widget sheet = DuneSheetSurface(
       translucent: widget.translucent,
+      warm: widget.scene != null && !widget.translucent,
       child: widget.builder(context),
     );
     if (startY != null) {

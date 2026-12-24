@@ -184,8 +184,8 @@ class DuneScene {
     width: 470,
     dx: -40,
     dy: -120,
-    stops: [0, 0.4, 0.75],
-    alphas: [0.78, 0.55, 0.9],
+    stops: [0, 0.3, 0.75],
+    alphas: [0.38, 0.26, 0.6],
     tintRgb: [30, 13, 6],
   );
 

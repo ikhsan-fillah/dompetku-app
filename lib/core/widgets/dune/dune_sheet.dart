@@ -220,9 +220,14 @@ class DuneSheetSurface extends StatelessWidget {
     super.key,
     required this.child,
     this.translucent = false,
+    this.warm = false,
   });
 
   final Widget child;
+
+  /// Lembar buram berwarna pasir senja (Urutkan, Periode, Tanggal): Malam
+  /// bergradasi cokelat tua, Siang rata mengikuti warna dasar.
+  final bool warm;
 
   /// Lembar tembus pandang di atas latar gambar (Catat); bawaannya buram
   /// berlatar warna dasar.
@@ -238,7 +243,14 @@ class DuneSheetSurface extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: translucent
+          colors: warm
+              ? (tokens.isDay
+                    ? [tokens.background, tokens.background]
+                    : [
+                        Color.lerp(tokens.background, tokens.accent, 0.09)!,
+                        Color.lerp(tokens.background, tokens.accent, 0.02)!,
+                      ])
+              : translucent
               ? (tokens.isDay
                     ? [tokens.panelTop, tokens.panelBottom]
                     : [

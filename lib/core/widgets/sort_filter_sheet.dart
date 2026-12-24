@@ -11,6 +11,7 @@ import '../theme/app_spacing.dart';
 import '../theme/dune/dune_tokens.dart';
 import '../theme/skin.dart';
 import 'dune/dune_sheet.dart';
+import 'dune_sort_filter_sheet.dart';
 import '../utils/date_label.dart';
 import '../utils/formatter.dart';
 import 'app_button.dart';
@@ -73,6 +74,19 @@ Future<SortFilterValue<T>?> showSortFilterSheet<T>(
   bool showDate = true,
   Future<int?> Function(SortFilterValue<T> value)? countFor,
 }) {
+  if (DuneTokens.maybeOf(context) != null) {
+    return showDuneSortFilterSheet<T>(
+      context,
+      value: value,
+      defaultSort: defaultSort,
+      sortOptions: sortOptions,
+      sortLabel: sortLabel,
+      categories: categories,
+      showAmount: showAmount,
+      showDate: showDate,
+      countFor: countFor,
+    );
+  }
   final body = _SortFilterBody<T>(
     initial: value,
     defaultSort: defaultSort,
