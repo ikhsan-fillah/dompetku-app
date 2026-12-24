@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -16,7 +19,12 @@ import '../../../core/widgets/dune/dune_list.dart';
 import '../../../core/widgets/dune/dune_sheet.dart';
 import '../../../core/widgets/dune/dune_surface.dart';
 import '../controllers/profile_controller.dart';
+import '../../drafts/repositories/draft_repository.dart';
+import '../../goals/data/goal_repository.dart';
+import '../../recurring/repositories/recurring_repository_impl.dart';
+import '../../../core/services/shared_prefs_service.dart';
 import '../widgets/dune_cover.dart';
+import '../widgets/dune_medal_strip.dart';
 import '../widgets/reset_data_dialog.dart';
 import '../../../core/widgets/app_switch.dart';
 
@@ -32,15 +40,21 @@ class DuneProfilePage extends StatefulWidget {
 class _DuneProfilePageState extends State<DuneProfilePage> {
   final _controller = Get.find<ProfileController>();
   Worker? _refreshWorker;
+  final _facts = _ProfileFacts();
+  final _medalKey = GlobalKey();
 
   @override
   void initState() {
     super.initState();
     _controller.loadTransactionCount();
+    unawaited(_facts.load());
     if (Get.isRegistered<DataRefreshService>()) {
       _refreshWorker = ever<int>(
         Get.find<DataRefreshService>().version,
-        (_) => _controller.loadTransactionCount(),
+        (_) {
+          _controller.loadTransactionCount();
+          unawaited(_facts.load());
+        },
       );
     }
   }
@@ -108,20 +122,6 @@ class _DuneProfilePageState extends State<DuneProfilePage> {
     }
   }
 
-  static Widget _link(
-    IconData icon,
-    String title,
-    String subtitle,
-    String route, {
-    bool first = false,
-  }) => DuneRow.link(
-    icon: icon,
-    title: title,
-    subtitle: subtitle,
-    first: first,
-    onTap: () => Get.toNamed(route),
-  );
-
   Widget _toggle({
     required IconData icon,
     required String title,
@@ -129,10 +129,11 @@ class _DuneProfilePageState extends State<DuneProfilePage> {
     required RxBool value,
     required ValueChanged<bool> onChanged,
     Widget Function()? extra,
+    bool first = false,
   }) => Obx(
-    () => DuneRow(
-      padding: const EdgeInsets.fromLTRB(18, 9, 14, 9),
-      leading: Icon(icon, size: 23, color: DuneTokens.of(context).accent),
+    () => _ProfileRow(
+      first: first,
+      icon: icon,
       title: title,
       subtitle: subtitle(),
       onTap: () => onChanged(!value.value),
@@ -152,193 +153,409 @@ class _DuneProfilePageState extends State<DuneProfilePage> {
   @override
   Widget build(BuildContext context) {
     final tokens = DuneTokens.of(context);
+    final inset = math.max(0.0, MediaQuery.viewPaddingOf(context).top - 44);
+    final coverHeight =
+        MediaQuery.sizeOf(context).width * duneCoverRatio + inset;
     return Scaffold(
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 130),
+      body: Stack(
         children: [
-          _Cover(controller: _controller, onEditName: _editName),
-          const SizedBox(height: 18),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+          // Daftar menggulir di bawah sampul yang diam; yang lewat ditutup
+          // sampul di y 370.
+          Positioned.fill(
+            child: ListView(
+              padding: EdgeInsets.only(top: coverHeight + 14, bottom: 130),
               children: [
-                DunePanel(
-                  padding: EdgeInsets.zero,
-                  child: Column(
-                    children: [
-                      _link(
-                        DuneIcons.kategori,
-                        'Kategori'.tr,
-                        'Ikon, warna, urutan, favorit'.tr,
-                        AppRoutes.categories,
-                        first: true,
-                      ),
-                      _link(
-                        DuneIcons.laporan,
-                        'Laporan'.tr,
-                        'Perbandingan & insight'.tr,
-                        AppRoutes.report,
-                      ),
-                      _link(
-                        DuneIcons.tabungan,
-                        'Tabungan'.tr,
-                        'Tujuan, target, dan setoran'.tr,
-                        AppRoutes.goals,
-                      ),
-                      _link(
-                        DuneIcons.berulang,
-                        'Transaksi berulang'.tr,
-                        'Tagihan dan langganan berulang'.tr,
-                        AppRoutes.recurring,
-                      ),
-                      _link(
-                        DuneIcons.rekap,
-                        'Rekap'.tr,
-                        'Putar ulang bulan atau tahun mana pun'.tr,
-                        AppRoutes.recaps,
-                      ),
-                      _link(
-                        DuneIcons.medali,
-                        'Medali'.tr,
-                        'Penanda kebiasaan baik yang sudah kamu raih'.tr,
-                        AppRoutes.medals,
-                      ),
-                      _link(
-                        DuneIcons.kalender,
-                        'Kalender'.tr,
-                        'Hari tercatat, runtun, dan tandai hari kosong'.tr,
-                        AppRoutes.calendar,
-                      ),
-                      _link(
-                        DuneIcons.deteksi,
-                        'Deteksi otomatis'.tr,
-                        'Baca notifikasi pembayaran (Android)'.tr,
-                        AppRoutes.autoDetect,
-                      ),
-                      _link(
-                        DuneIcons.draf,
-                        'Draf'.tr,
-                        'Terdeteksi dari notifikasi pembayaran'.tr,
-                        AppRoutes.drafts,
-                      ),
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 24, 4, 10),
-                  child: DuneSectionTitle('Tampilan & data'.tr),
-                ),
-                DunePanel(
-                  padding: EdgeInsets.zero,
-                  child: Column(
-                    children: [
-                      AppearanceBuilder(
-                        builder: (context, appearance) => _link(
-                          DuneIcons.tema,
-                          'Tema'.tr,
-                          appearance.label.tr,
-                          AppRoutes.theme,
-                          first: true,
-                        ),
-                      ),
-                      Obx(
-                        () => DuneRow.link(
-                          icon: DuneIcons.setelan,
-                          title: 'Bahasa'.tr,
-                          subtitle: _languages[_controller.language.value],
-                          onTap: _pickLanguage,
-                        ),
-                      ),
-                      _toggle(
-                        icon: DuneIcons.jam,
-                        title: 'Pengingat harian'.tr,
-                        subtitle: () => _controller.dailyReminder.value
-                            ? 'Pukul @time bila hari itu belum ada catatan'
-                                  .trParams({
-                                    'time': _clock(
-                                      _controller.dailyReminderMinutes.value,
-                                    ),
-                                  })
-                            : 'Mati'.tr,
-                        value: _controller.dailyReminder,
-                        onChanged: _controller.setDailyReminder,
-                        extra: () => DuneChip(
-                          label: _clock(_controller.dailyReminderMinutes.value),
-                          onTap: _pickReminderTime,
-                        ),
-                      ),
-                      _toggle(
-                        icon: DuneIcons.dompet,
-                        title: 'Sembunyikan nominal di widget'.tr,
-                        subtitle: () =>
-                            'Widget layar utama menampilkan Rp ••••'.tr,
-                        value: _controller.widgetHideAmounts,
-                        onChanged: _controller.setWidgetHideAmounts,
-                      ),
-                      _toggle(
-                        icon: DuneIcons.notif,
-                        title: 'Notifikasi draf'.tr,
-                        subtitle: () =>
-                            'Kabari pembayaran terdeteksi, angka di ikon app'
-                                .tr,
-                        value: _controller.draftNotifications,
-                        onChanged: _controller.setDraftNotifications,
-                      ),
-                      _link(
-                        DuneIcons.cadangan,
-                        'Cadangan data'.tr,
-                        'Cadangkan, pulihkan, ekspor Excel'.tr,
-                        AppRoutes.backup,
-                      ),
-                      Obx(() {
-                        final busy = _controller.resettingData.value;
-                        return DuneRow(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 18,
-                            vertical: 13,
-                          ),
-                          leading: Icon(
-                            DuneIcons.hapus,
-                            size: 23,
-                            color: tokens.danger,
-                          ),
-                          title: 'Hapus semua data'.tr,
-                          titleColor: tokens.danger,
-                          subtitle: 'Tidak dapat dibatalkan'.tr,
-                          trailing: busy
-                              ? SizedBox.square(
-                                  dimension: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: tokens.danger,
-                                  ),
-                                )
-                              : null,
-                          onTap: busy
-                              ? null
-                              : () => confirmResetAllData(context, _controller),
-                        );
-                      }),
-                    ],
-                  ),
-                ),
+                DuneMedalStrip(key: _medalKey),
                 const SizedBox(height: 18),
-                Text(
-                  'Tally @version · tanpa akun · tanpa cloud'.trParams({
-                    'version': AppVersion.name,
-                  }),
-                  textAlign: TextAlign.center,
-                  style: DuneText.body(
-                    context,
-                    size: 12,
-                    color: tokens.textMuted,
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      DunePanel(
+                        padding: EdgeInsets.zero,
+                        child: Column(
+                          children: [
+                            _ProfileRow(
+                              first: true,
+                              icon: DuneIcons.kategori,
+                              title: 'Kategori'.tr,
+                              subtitle: 'Ikon, warna, urutan'.tr,
+                              onTap: () => Get.toNamed(AppRoutes.categories),
+                            ),
+                            Obx(
+                              () => _ProfileRow(
+                                icon: DuneIcons.tabungan,
+                                title: 'Tabungan'.tr,
+                                subtitle: _facts.goals.value == null
+                                    ? 'Tujuan, target, dan setoran'.tr
+                                    : '@count tujuan aktif'.trParams({
+                                        'count': '${_facts.goals.value}',
+                                      }),
+                                onTap: () => Get.toNamed(AppRoutes.goals),
+                              ),
+                            ),
+                            Obx(
+                              () => _ProfileRow(
+                                icon: DuneIcons.berulang,
+                                title: 'Transaksi berulang'.tr,
+                                subtitle: _facts.recurring.value == null
+                                    ? 'Tagihan dan langganan berulang'.tr
+                                    : '@count tagihan dan langganan'.trParams({
+                                        'count': '${_facts.recurring.value}',
+                                      }),
+                                onTap: () => Get.toNamed(AppRoutes.recurring),
+                              ),
+                            ),
+                            _ProfileRow(
+                              icon: DuneIcons.deteksi,
+                              title: 'Deteksi otomatis'.tr,
+                              subtitle: 'Baca notifikasi pembayaran'.tr,
+                              onTap: () => Get.toNamed(AppRoutes.autoDetect),
+                            ),
+                            Obx(
+                              () => _ProfileRow(
+                                icon: DuneIcons.draf,
+                                title: 'Draf'.tr,
+                                subtitle: _facts.drafts.value == null
+                                    ? 'Terdeteksi dari notifikasi pembayaran'.tr
+                                    : '@count menunggu konfirmasi'.trParams({
+                                        'count': '${_facts.drafts.value}',
+                                      }),
+                                onTap: () => Get.toNamed(AppRoutes.drafts),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      DunePanel(
+                        padding: EdgeInsets.zero,
+                        child: Column(
+                          children: [
+                            AppearanceBuilder(
+                              builder: (context, appearance) => _ProfileRow(
+                                first: true,
+                                icon: DuneIcons.tema,
+                                title: 'Tema'.tr,
+                                subtitle: appearance.label.tr,
+                                onTap: () => Get.toNamed(AppRoutes.theme),
+                              ),
+                            ),
+                            Obx(
+                              () => _ProfileRow(
+                                icon: DuneIcons.cadangan,
+                                title: 'Cadangan data'.tr,
+                                subtitle: _facts.lastBackup.value == null
+                                    ? 'Cadangkan, pulihkan, ekspor Excel'.tr
+                                    : _backupLabel(_facts.lastBackup.value!),
+                                onTap: () => Get.toNamed(AppRoutes.backup),
+                              ),
+                            ),
+                            Obx(() {
+                              final busy = _controller.resettingData.value;
+                              return _ProfileRow(
+                                icon: DuneIcons.hapus,
+                                iconColor: tokens.danger,
+                                title: 'Hapus semua data'.tr,
+                                subtitle: 'Dari ponsel ini, tidak bisa diurungkan'
+                                    .tr,
+                                trailing: busy
+                                    ? SizedBox.square(
+                                        dimension: 20,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: tokens.danger,
+                                        ),
+                                      )
+                                    : null,
+                                onTap: busy
+                                    ? null
+                                    : () => confirmResetAllData(
+                                        context,
+                                        _controller,
+                                      ),
+                              );
+                            }),
+                          ],
+                        ),
+                      ),
+                      // Tidak tergambar di acuan, tetap ada seperti di klasik.
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(4, 24, 4, 10),
+                        child: DuneSectionTitle('Lainnya'.tr),
+                      ),
+                      DunePanel(
+                        padding: EdgeInsets.zero,
+                        child: Column(
+                          children: [
+                            _ProfileRow(
+                              first: true,
+                              icon: DuneIcons.laporan,
+                              title: 'Laporan'.tr,
+                              subtitle: 'Perbandingan & insight'.tr,
+                              onTap: () => Get.toNamed(AppRoutes.report),
+                            ),
+                            _ProfileRow(
+                              icon: DuneIcons.rekap,
+                              title: 'Rekap'.tr,
+                              subtitle: 'Putar ulang bulan atau tahun mana pun'
+                                  .tr,
+                              onTap: () => Get.toNamed(AppRoutes.recaps),
+                            ),
+                            _ProfileRow(
+                              icon: DuneIcons.medali,
+                              title: 'Medali'.tr,
+                              subtitle:
+                                  'Penanda kebiasaan baik yang sudah kamu raih'
+                                      .tr,
+                              onTap: () => Get.toNamed(AppRoutes.medals),
+                            ),
+                            _ProfileRow(
+                              icon: DuneIcons.kalender,
+                              title: 'Kalender'.tr,
+                              subtitle:
+                                  'Hari tercatat, runtun, dan tandai hari kosong'
+                                      .tr,
+                              onTap: () => Get.toNamed(AppRoutes.calendar),
+                            ),
+                            Obx(
+                              () => _ProfileRow(
+                                icon: DuneIcons.setelan,
+                                title: 'Bahasa'.tr,
+                                subtitle: _languages[_controller.language.value],
+                                onTap: _pickLanguage,
+                              ),
+                            ),
+                            _toggle(
+                              icon: DuneIcons.jam,
+                              title: 'Pengingat harian'.tr,
+                              subtitle: () => _controller.dailyReminder.value
+                                  ? 'Pukul @time bila hari itu belum ada catatan'
+                                        .trParams({
+                                          'time': _clock(
+                                            _controller
+                                                .dailyReminderMinutes
+                                                .value,
+                                          ),
+                                        })
+                                  : 'Mati'.tr,
+                              value: _controller.dailyReminder,
+                              onChanged: _controller.setDailyReminder,
+                              extra: () => DuneChip(
+                                label: _clock(
+                                  _controller.dailyReminderMinutes.value,
+                                ),
+                                onTap: _pickReminderTime,
+                              ),
+                            ),
+                            _toggle(
+                              icon: DuneIcons.dompet,
+                              title: 'Sembunyikan nominal di widget'.tr,
+                              subtitle: () =>
+                                  'Widget layar utama menampilkan Rp ••••'.tr,
+                              value: _controller.widgetHideAmounts,
+                              onChanged: _controller.setWidgetHideAmounts,
+                            ),
+                            _toggle(
+                              icon: DuneIcons.notif,
+                              title: 'Notifikasi draf'.tr,
+                              subtitle: () =>
+                                  'Kabari pembayaran terdeteksi, angka di ikon app'
+                                      .tr,
+                              value: _controller.draftNotifications,
+                              onChanged: _controller.setDraftNotifications,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      Text(
+                        'Tally @version · tanpa akun · tanpa cloud'.trParams({
+                          'version': AppVersion.name,
+                        }),
+                        textAlign: TextAlign.center,
+                        style: DuneText.body(
+                          context,
+                          size: 12,
+                          color: tokens.textMuted,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
           ),
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            height: coverHeight + 10,
+            child: ColoredBox(
+              color: tokens.background,
+              child: Stack(
+                children: [
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 0,
+                    height: coverHeight,
+                    child: _Cover(
+                      controller: _controller,
+                      onEditName: _editName,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ],
+      ),
+    );
+  }
+
+  String _backupLabel(DateTime at) {
+    final now = DateTime.now();
+    final days = DateTime(
+      now.year,
+      now.month,
+      now.day,
+    ).difference(DateTime(at.year, at.month, at.day)).inDays;
+    final time = _clock(at.hour * 60 + at.minute);
+    if (days == 0) return 'Terakhir hari ini, @time'.trParams({'time': time});
+    if (days == 1) return 'Terakhir kemarin, @time'.trParams({'time': time});
+    return 'Terakhir @date'.trParams({
+      'date': '${at.day} ${AppLanguage.monthLong(at.month)} ${at.year}',
+    });
+  }
+}
+
+/// Jumlah yang tampil di subjudul menu Profil. Kosong (null) selama belum
+/// terbaca atau bila sumbernya tidak terpasang; baris lalu memakai
+/// keterangan tetap.
+class _ProfileFacts {
+  final goals = Rxn<int>();
+  final recurring = Rxn<int>();
+  final drafts = Rxn<int>();
+  final lastBackup = Rxn<DateTime>();
+
+  Future<void> load() async {
+    await Future.wait([
+      _try(() async {
+        if (!Get.isRegistered<GoalRepository>()) return;
+        final all = await Get.find<GoalRepository>().getAll();
+        goals.value = all.where((g) => !g.isReached).length;
+      }),
+      _try(() async {
+        if (!Get.isRegistered<RecurringRepositoryImpl>()) return;
+        final all = await Get.find<RecurringRepositoryImpl>().getAll();
+        recurring.value = all.where((r) => r.isActive).length;
+      }),
+      _try(() async {
+        if (!Get.isRegistered<DraftRepository>()) return;
+        drafts.value = await Get.find<DraftRepository>().countPending();
+      }),
+      _try(() async {
+        if (!Get.isRegistered<SharedPrefsService>()) return;
+        lastBackup.value = await Get.find<SharedPrefsService>()
+            .getLastBackupAt();
+      }),
+    ]);
+  }
+
+  static Future<void> _try(Future<void> Function() body) async {
+    try {
+      await body();
+    } catch (_) {
+      // Subjudul tetap keterangan umum.
+    }
+  }
+}
+
+/// Satu baris menu Profil: ikon 22 di x 20, judul 15 dan keterangan 12,5
+/// sebaris tinggi 73 (acuan L48).
+class _ProfileRow extends StatelessWidget {
+  const _ProfileRow({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    this.onTap,
+    this.trailing,
+    this.first = false,
+    this.iconColor,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final VoidCallback? onTap;
+  final Widget? trailing;
+  final bool first;
+  final Color? iconColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = DuneTokens.of(context);
+    final row = DecoratedBox(
+      decoration: BoxDecoration(
+        border: first ? null : Border(top: BorderSide(color: tokens.hairline)),
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 73),
+        child: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(18, 14, 14, 14),
+          child: Row(
+            children: [
+              Icon(icon, size: 22, color: iconColor ?? tokens.accent),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: DuneText.body(
+                        context,
+                        weight: FontWeight.w600,
+                        height: 23 / 15,
+                      ),
+                    ),
+                    if (subtitle != null)
+                      Text(
+                        subtitle!,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: DuneText.body(
+                          context,
+                          size: 12.5,
+                          height: 19 / 12.5,
+                          weight: FontWeight.w400,
+                          color: tokens.textMuted,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              trailing ??
+                  Icon(DuneIcons.kanan, size: 18, color: tokens.textMuted),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (onTap == null) return MergeSemantics(child: row);
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(onTap: onTap, child: row),
+        ),
       ),
     );
   }
@@ -359,13 +576,14 @@ class _Cover extends StatelessWidget {
         Positioned(
           left: 24,
           right: 16,
-          bottom: 6,
+          bottom: 5,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Expanded(
                 child: Obx(() {
                   final count = controller.transactionCount.value;
+                  final since = controller.sinceLabel;
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -383,43 +601,41 @@ class _Cover extends StatelessWidget {
                                   child: Text(
                                     controller.greetingName,
                                     maxLines: 1,
-                                    style: DuneText.amount(
-                                      context,
-                                    ).copyWith(fontWeight: FontWeight.w700),
+                                    style:
+                                        DuneText.amount(
+                                          context,
+                                          size: 48,
+                                        ).copyWith(
+                                          fontWeight: FontWeight.w700,
+                                          height: 1,
+                                        ),
                                   ),
                                 ),
-                              ),
-                              const SizedBox(width: 10),
-                              Icon(
-                                DuneIcons.ubah,
-                                size: 20,
-                                color: tokens.textSoft,
                               ),
                             ],
                           ),
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 8),
                       Text(
-                        count == null
-                            ? ''
-                            : count == 1
-                            ? '1 transaksi tercatat'.tr
-                            : '@count transaksi tercatat'.trParams({
-                                'count': '$count',
-                              }),
-                        style: DuneText.body(context, color: tokens.textSoft),
-                      ),
-                      if (controller.sinceLabel case final since?)
-                        Text(
-                          since,
-                          key: const Key('profile-since'),
-                          style: DuneText.body(
-                            context,
-                            size: 12.5,
-                            color: tokens.textMuted,
-                          ),
+                        since ??
+                            (count == null
+                                ? ''
+                                : count == 1
+                                ? '1 transaksi tercatat'.tr
+                                : '@count transaksi tercatat'.trParams({
+                                    'count': '$count',
+                                  })),
+                        key: const Key('profile-since'),
+                        style: DuneText.body(
+                          context,
+                          weight: FontWeight.w400,
+                          height: 23 / 15,
+                          color: tokens.isDay
+                              ? const Color(0xFF432E1E)
+                              : const Color(0xFFF0D9B8),
                         ),
+                      ),
                     ],
                   );
                 }),
@@ -427,7 +643,7 @@ class _Cover extends StatelessWidget {
               const SizedBox(width: 12),
               Padding(
                 // Di atas penanda urutan sampul.
-                padding: const EdgeInsets.only(bottom: 26),
+                padding: const EdgeInsets.only(bottom: 25),
                 child: DuneIconButton(
                   icon: DuneIcons.galeri,
                   label: 'Ganti sampul profil'.tr,

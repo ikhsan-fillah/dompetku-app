@@ -130,7 +130,7 @@ class _DuneCoverCarouselState extends State<DuneCoverCarousel> {
               Positioned(
                 right: 20,
                 bottom: 14,
-                child: _Dots(count: covers.length, index: page),
+                child: DuneCoverDots(count: covers.length, index: page),
               ),
           ],
         );
@@ -139,8 +139,9 @@ class _DuneCoverCarouselState extends State<DuneCoverCarousel> {
   }
 }
 
-class _Dots extends StatelessWidget {
-  const _Dots({required this.count, required this.index});
+/// Penanda urutan sampul: yang aktif memanjang.
+class DuneCoverDots extends StatelessWidget {
+  const DuneCoverDots({required this.count, required this.index});
 
   final int count;
   final int index;

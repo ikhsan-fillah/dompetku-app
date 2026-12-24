@@ -1,0 +1,20 @@
+/// Terjemahan teks baru kelompok profil tema Dune (L01-L06, L48-L59,
+/// W21, W22, W24). Dipisah dari berkas fitur supaya penggabungan cabang
+/// paralel tidak bentrok.
+const Map<String, String> enDuneProfil = {
+  // L48 Profil
+  'Ikon, warna, urutan': 'Icon, color, order',
+  '@count tujuan aktif': '@count active goals',
+  '@count tagihan dan langganan': '@count bills and subscriptions',
+  '@count menunggu konfirmasi': '@count waiting for confirmation',
+  'Baca notifikasi pembayaran': 'Read payment notifications',
+  'Dari ponsel ini, tidak bisa diurungkan':
+      'From this phone, cannot be undone',
+  'Terakhir hari ini, @time': 'Last today, @time',
+  'Terakhir kemarin, @time': 'Last yesterday, @time',
+  'Terakhir @date': 'Last @date',
+  '@earned dari @total': '@earned of @total',
+  // W21
+  'Tahan untuk menghapus semua data': 'Hold to delete all data',
+  'Lepas sebelum penuh untuk membatalkan.': 'Let go before it fills to cancel.',
+};

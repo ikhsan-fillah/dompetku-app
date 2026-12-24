@@ -1,0 +1,286 @@
+import 'dart:io';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+
+import 'package:dompetku_app/core/services/appearance_service.dart';
+import 'package:dompetku_app/core/services/balance_privacy_service.dart';
+import 'package:dompetku_app/core/services/shared_prefs_service.dart';
+import 'package:dompetku_app/core/state/resource_state.dart';
+import 'package:dompetku_app/core/theme/app_colors.dart';
+import 'package:dompetku_app/core/theme/app_theme.dart';
+import 'package:dompetku_app/core/theme/dune/dune_tokens.dart';
+import 'package:dompetku_app/core/widgets/app_bottom_nav.dart';
+import 'package:dompetku_app/core/widgets/dune/dune_nav_bar.dart';
+import 'package:dompetku_app/core/widgets/dune/dune_sky.dart';
+import 'package:dompetku_app/features/category/repositories/category_repository.dart';
+import 'package:dompetku_app/features/dashboard/controllers/dashboard_controller.dart';
+import 'package:dompetku_app/features/dashboard/models/dashboard_summary_model.dart';
+import 'package:dompetku_app/features/dashboard/models/dashboard_view_models.dart';
+import 'package:dompetku_app/features/dashboard/models/expense_slice.dart';
+import 'package:dompetku_app/features/dashboard/services/financial_calculation_service.dart';
+import 'package:dompetku_app/features/budget/controllers/budget_controller.dart';
+import 'package:dompetku_app/features/budget/models/budget_model.dart';
+import 'package:dompetku_app/features/budget/models/budget_view_model.dart';
+import 'package:dompetku_app/features/budget/repositories/budget_repository.dart';
+import 'package:dompetku_app/features/budget/services/budget_pace_service.dart';
+import 'package:dompetku_app/features/budget/services/daily_allowance_service.dart';
+import 'package:dompetku_app/features/home/pages/dune_home_page.dart';
+import 'package:dompetku_app/features/home/pages/home_page.dart';
+import 'package:dompetku_app/features/home/widgets/dune_home_gate.dart';
+import 'package:dompetku_app/features/profile/controllers/profile_controller.dart';
+import 'package:dompetku_app/features/profile/pages/dune_cover_page.dart';
+import 'package:dompetku_app/features/profile/pages/dune_profile_page.dart';
+import 'package:dompetku_app/features/profile/services/profile_cover_service.dart';
+import 'package:dompetku_app/features/profile/widgets/dune_cover.dart';
+import 'package:dompetku_app/features/shell/controllers/main_shell_controller.dart';
+import 'package:dompetku_app/features/shell/pages/main_shell_page.dart';
+import 'package:dompetku_app/features/transaction/repositories/transaction_repository.dart';
+import 'package:dompetku_app/features/medals/data/medal_repository.dart';
+import 'package:dompetku_app/features/medals/models/medal.dart';
+import 'package:dompetku_app/features/goals/data/goal_repository.dart';
+import 'package:dompetku_app/features/goals/models/savings_goal.dart';
+import 'package:dompetku_app/features/drafts/repositories/draft_repository.dart';
+import 'profil_harness.dart';
+import 'package:dompetku_app/features/recurring/models/recurring_rule.dart';
+import 'package:dompetku_app/features/recurring/repositories/recurring_repository_impl.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _Transactions implements TransactionRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      switch (invocation.memberName) {
+        #count => Future<int>.value(128),
+        #firstTransactionDate => Future<DateTime?>.value(DateTime(2025, 10, 14)),
+        _ => throw UnimplementedError('${invocation.memberName}'),
+      };
+}
+
+class _BudgetRepo implements BudgetRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) async => const [];
+}
+
+class _Budgets extends BudgetController {
+  _Budgets() : super(_BudgetRepo());
+
+  @override
+  // ignore: must_call_super
+  void onInit() {}
+
+  @override
+  Future<void> load({bool silent = false}) async {}
+}
+
+BudgetViewModel _budget(
+  String name,
+  int limit,
+  int used,
+  int category,
+  BudgetPace pace,
+) => BudgetViewModel(
+  budget: BudgetModel(
+    id: category,
+    name: name,
+    amountLimit: limit,
+    categoryId: category,
+    startDate: DateTime(2026, 12, 1),
+    endDate: DateTime(2026, 12, 31),
+    isArchived: false,
+    createdAt: DateTime(2026, 12, 1),
+    updatedAt: DateTime(2026, 12, 1),
+  ),
+  used: used,
+  pace: pace,
+);
+
+class _Categories implements CategoryRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName}');
+}
+
+/// Datanya diisi langsung oleh tes, tidak dari database.
+class _Dashboard extends DashboardController {
+  _Dashboard()
+    : super(_Transactions(), FinancialCalculationService(), _Categories());
+
+  var retries = 0;
+
+  @override
+  // ignore: must_call_super
+  void onInit() {}
+
+  @override
+  Future<void> refreshDashboard({bool silent = false}) async => retries++;
+}
+
+final _data = DashboardData(
+  summary: const DashboardSummaryModel(
+    income: 5000000,
+    expense: 1580000,
+    balance: 3420000,
+  ),
+  trend: const [],
+  previousPeriodExpenseChange: 0,
+  expenses: const [
+    ExpenseSlice(
+      categoryId: 1,
+      name: 'Makanan & minuman',
+      colorValue: 0xFFE57373,
+      amount: 1280000,
+      percent: 81,
+    ),
+    ExpenseSlice(
+      categoryId: 2,
+      name: 'Transportasi',
+      colorValue: 0xFF64B5F6,
+      amount: 300000,
+      percent: 19,
+    ),
+  ],
+  favorites: const [
+    CategoryCardData(
+      categoryId: 1,
+      name: 'Makanan & minuman',
+      iconKey: 'restaurant',
+      colorValue: 0xFFE57373,
+      amount: 1280000,
+      sharePercent: 81,
+    ),
+  ],
+  recent: [
+    RecentTransactionItem(
+      id: 1,
+      title: 'Gaji asisten lab',
+      categoryName: 'Gaji',
+      iconKey: 'payments',
+      colorValue: 0xFF43A047,
+      amount: 1500000,
+      isIncome: true,
+      date: DateTime.now(),
+    ),
+  ],
+  insight: const DashboardInsight(message: 'Belanja naik 18%.'),
+);
+
+
+class _Medals implements MedalRepository {
+  @override
+  Future<List<EarnedMedal>> getAll() async => [
+    for (final k in [
+      MedalKey.mawCacing,
+      MedalKey.tikusGurun,
+      MedalKey.tetesAir,
+      MedalKey.cincinAir,
+      MedalKey.pintuSietch,
+      MedalKey.thumper,
+      MedalKey.bulanKembar,
+    ])
+      EarnedMedal(key: k, earnedAt: DateTime(2026, 1, 1)),
+  ];
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+class _Goals implements GoalRepository {
+  @override
+  Future<List<SavingsGoal>> getAll() async => [
+    for (var i = 0; i < 3; i++)
+      SavingsGoal(
+        name: 'Tujuan $i',
+        emoji: 'x',
+        targetAmount: 100,
+        savedAmount: 10,
+        createdAt: DateTime(2026),
+        updatedAt: DateTime(2026),
+      ),
+  ];
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+class _Rules implements RecurringRepositoryImpl {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+
+  @override
+  Future<List<RecurringRule>> getAll() async => [
+    for (var i = 0; i < 4; i++)
+      RecurringRule(
+        name: 'r$i',
+        type: RecurringType.expense,
+        categoryId: 1,
+        amount: 1,
+        frequency: RecurringFrequency.monthly,
+        startDate: DateTime(2026),
+        mode: RecurringMode.ask,
+        isActive: true,
+        createdAt: DateTime(2026),
+        updatedAt: DateTime(2026),
+      ),
+  ];
+}
+
+class _Drafts implements DraftRepository {
+  @override
+  Future<int> countPending() async => 3;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+void main() {
+  late _Dashboard dashboard;
+
+  Future<void> setUpApp(Appearance appearance) async {
+    Get.reset();
+    final prefs = await setUpPrefs(appearance);
+    Get.put(prefs);
+    Get.put(ProfileCoverService(prefs));
+    Get.put(
+      ProfileController(
+        prefs,
+        transactions: _Transactions(),
+        themeApplier: (_) {},
+      ),
+    );
+    Get.put(MainShellController());
+    dashboard = _Dashboard();
+    Get.put<DashboardController>(dashboard);
+    dashboard.hasAnyTransactions.value = true;
+    dashboard.hasTransactionsInPeriod.value = true;
+    dashboard.state.value = ResourceState.success(_data);
+    Get.put<BudgetController>(_Budgets());
+    Get.put<MedalRepository>(_Medals());
+    Get.put<GoalRepository>(_Goals());
+    Get.put<DraftRepository>(_Drafts());
+    Get.put<RecurringRepositoryImpl>(_Rules());
+  }
+
+  for (final appearance in [Appearance.duneNight, Appearance.duneDay]) {
+    testWidgets('render L48 ${appearance.name}', (tester) async {
+      await loadDuneFonts();
+      await setUpApp(appearance);
+      Get.find<MainShellController>().select(3);
+      await showPage(tester, const MainShellPage());
+      await shot(tester, 'L48-${sideName(appearance)}');
+    });
+  }
+
+  for (final appearance in [Appearance.duneNight, Appearance.duneDay]) {
+    testWidgets('render L49 ${appearance.name}', (tester) async {
+      await loadDuneFonts();
+      await setUpApp(appearance);
+      await showPage(tester, const DuneCoverPage());
+      await shot(tester, 'L49-${sideName(appearance)}');
+    });
+  }
+}

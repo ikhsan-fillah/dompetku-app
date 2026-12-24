@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
@@ -8,7 +10,9 @@ import '../../../core/theme/dune/dune_theme.dart';
 import '../../../core/theme/dune/dune_tokens.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/app_toast.dart';
-import '../../../core/widgets/dune/dune_button.dart';
+import '../../../core/widgets/dune/dune_press.dart';
+import '../../../core/widgets/dune/dune_slider.dart';
+import '../controllers/profile_controller.dart';
 import '../services/profile_cover_service.dart';
 import '../widgets/dune_cover.dart';
 
@@ -108,7 +112,8 @@ class _DuneCoverPageState extends State<DuneCoverPage> {
   Widget _page(BuildContext context) {
     final tokens = DuneTokens.of(context);
     final width = MediaQuery.sizeOf(context).width;
-    final previewHeight = width * duneCoverRatio;
+    final inset = math.max(0.0, MediaQuery.viewPaddingOf(context).top - 44);
+    final previewHeight = width * duneCoverRatio + inset;
     return Scaffold(
       body: Stack(
         children: [
@@ -131,6 +136,46 @@ class _DuneCoverPageState extends State<DuneCoverPage> {
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 260),
                 child: DuneCover(key: ValueKey(_viewing), cover: _viewing),
+              ),
+            ),
+          ),
+          // Nama dan penanda urutan seperti di Profil.
+          Positioned(
+            left: 24,
+            top: 0,
+            height: previewHeight - 36,
+            child: IgnorePointer(
+              child: Align(
+                alignment: Alignment.bottomLeft,
+                child: Obx(
+                  () => Text(
+                    Get.isRegistered<ProfileController>()
+                        ? Get.find<ProfileController>().greetingName
+                        : '',
+                    maxLines: 1,
+                    style: DuneText.amount(context, size: 48).copyWith(
+                      fontWeight: FontWeight.w700,
+                      height: 1,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            right: 20,
+            top: previewHeight - 20,
+            child: IgnorePointer(
+              child: Obx(
+                () => _service.order.length > 1
+                    ? DuneCoverDots(
+                        count: _service.order.length,
+                        index: _service.order.indexOf(_viewing).clamp(
+                          0,
+                          _service.order.length - 1,
+                        ),
+                      )
+                    : const SizedBox.shrink(),
               ),
             ),
           ),
@@ -166,7 +211,7 @@ class _DuneCoverPageState extends State<DuneCoverPage> {
               ),
             ),
           Positioned.fill(
-            top: previewHeight - 14,
+            top: previewHeight + 6,
             child: DecoratedBox(
               decoration: BoxDecoration(
                 borderRadius: const BorderRadius.vertical(
@@ -177,7 +222,12 @@ class _DuneCoverPageState extends State<DuneCoverPage> {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    Color.alphaBlend(tokens.glassTop, tokens.background),
+                    Color.alphaBlend(
+                      tokens.isDay
+                          ? tokens.glassTop.withValues(alpha: 0.2)
+                          : tokens.panelBottom,
+                      tokens.background,
+                    ),
                     tokens.background,
                   ],
                 ),
@@ -185,30 +235,27 @@ class _DuneCoverPageState extends State<DuneCoverPage> {
               child: SafeArea(
                 top: false,
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Semantics(
-                            header: true,
-                            child: Text(
-                              'Sampul Profil'.tr,
-                              style: DuneText.title(context, size: 22),
+                    SizedBox(
+                      height: 44,
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Semantics(
+                              header: true,
+                              child: Text(
+                                'Sampul Profil'.tr,
+                                style: DuneText.title(context, size: 22),
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 12),
-                        ConstrainedBox(
-                          constraints: BoxConstraints(maxWidth: width * 0.4),
-                          child: DuneButton(
-                            label: 'Sudah'.tr,
-                            onPressed: Get.back,
-                          ),
-                        ),
-                      ],
+                          const SizedBox(width: 12),
+                          _DoneButton(label: 'Sudah'.tr, onTap: Get.back),
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 4),
                     Text(
                       'Angka menunjukkan urutan geser. Ketuk angkanya untuk melepas gambar dari Profil.'
                           .tr,
@@ -218,13 +265,12 @@ class _DuneCoverPageState extends State<DuneCoverPage> {
                         color: tokens.textSoft,
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 14),
                     Obx(() => _grid(context)),
-                    // Di bawah kotak gambar, supaya kotaknya tidak bergeser.
-                    if (_viewing.isAdjustable) ...[
-                      const SizedBox(height: 8),
-                      _zoomRow(context),
-                    ],
+                    // Selalu ada supaya kotak gambar tidak bergeser; hanya
+                    // bisa dipakai untuk gambar yang bisa diatur.
+                    const SizedBox(height: 10),
+                    _zoomRow(context),
                   ],
                 ),
               ),
@@ -237,40 +283,57 @@ class _DuneCoverPageState extends State<DuneCoverPage> {
 
   Widget _zoomRow(BuildContext context) {
     final tokens = DuneTokens.of(context);
-    return Row(
-      children: [
-        Text(
-          'Perbesar'.tr,
-          style: DuneText.body(context, size: 14, weight: FontWeight.w600),
-        ),
-        Expanded(
-          child: Obx(() {
-            final frame = _service.frameOf(_viewing);
-            return Slider(
-              value: frame.zoom,
-              min: 1,
-              max: CoverFrame.maxZoom,
-              activeColor: tokens.accent,
-              inactiveColor: tokens.text.withValues(alpha: 0.2),
-              label: '${(frame.zoom * 100).round()}%',
-              semanticFormatterCallback: (value) => '${(value * 100).round()}%',
-              onChanged: (value) => _service.setFrame(
-                _viewing,
-                CoverFrame(zoom: value, x: frame.x, y: frame.y),
+    return Opacity(
+      opacity: _viewing.isAdjustable ? 1 : 0.5,
+      child: Row(
+        children: [
+          SizedBox(
+            width: 84,
+            child: Padding(
+              padding: const EdgeInsets.only(left: 4),
+              child: Text(
+                'Perbesar'.tr,
+                style: DuneText.body(
+                  context,
+                  size: 14,
+                  weight: FontWeight.w600,
+                ),
               ),
-            );
-          }),
-        ),
-        if (_viewing == ProfileCover.photo)
-          TextButton(
-            onPressed: _removePhoto,
-            style: TextButton.styleFrom(
-              foregroundColor: tokens.danger,
-              minimumSize: const Size(48, 48),
             ),
-            child: Text('Hapus'.tr),
           ),
-      ],
+          Expanded(
+            child: Obx(() {
+              final frame = _service.frameOf(_viewing);
+              final percent = (frame.zoom * 100).round();
+              return IgnorePointer(
+                ignoring: !_viewing.isAdjustable,
+                child: DuneSlider(
+                  value: percent,
+                  min: 100,
+                  max: (CoverFrame.maxZoom * 100).round(),
+                  semanticLabel: 'Perbesar'.tr,
+                  semanticValue: '$percent%',
+                  onChanged: (value) => _service.setFrame(
+                    _viewing,
+                    CoverFrame(zoom: value / 100, x: frame.x, y: frame.y),
+                  ),
+                ),
+              );
+            }),
+          ),
+          if (_viewing == ProfileCover.photo)
+            TextButton(
+              onPressed: _removePhoto,
+              style: TextButton.styleFrom(
+                foregroundColor: tokens.danger,
+                minimumSize: const Size(48, 48),
+              ),
+              child: Text('Hapus'.tr),
+            )
+          else
+            const SizedBox(width: 8),
+        ],
+      ),
     );
   }
 
@@ -278,11 +341,11 @@ class _DuneCoverPageState extends State<DuneCoverPage> {
     final photo = _service.photo.value;
     return LayoutBuilder(
       builder: (context, box) {
-        const gap = 14.0;
-        final width = (box.maxWidth - gap * 2) / 3;
+        const gap = 9.0;
+        final width = (box.maxWidth - gap * 2) / 3 - 0.01;
         return Wrap(
           spacing: gap,
-          runSpacing: gap,
+          runSpacing: 14,
           children: [
             for (final cover in ProfileCover.values)
               SizedBox(
@@ -431,13 +494,15 @@ class _AddPhotoTile extends StatelessWidget {
             children: [
               AspectRatio(
                 aspectRatio: 111 / 102,
-                child: Container(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(18),
-                    color: tokens.panelTop,
-                    border: Border.all(width: 1.5, color: tokens.controlRim),
+                child: CustomPaint(
+                  foregroundPainter: _DashedRRect(color: tokens.controlRim),
+                  child: Center(
+                    child: Icon(
+                      DuneIcons.galeri,
+                      size: 26,
+                      color: tokens.accent,
+                    ),
                   ),
-                  child: Icon(DuneIcons.galeri, size: 26, color: tokens.accent),
                 ),
               ),
               const SizedBox(height: 7),
@@ -464,8 +529,84 @@ class _TileLabel extends StatelessWidget {
     style: DuneText.body(
       context,
       size: 12.5,
-      height: 1.3,
+      height: 19 / 12.5,
       weight: FontWeight.w600,
     ),
   );
+}
+
+/// Tombol "Selesai" kecil, kapsul 44 px berwarna rempah.
+class _DoneButton extends StatelessWidget {
+  const _DoneButton({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    child: DunePress(
+      onTap: () {
+        AppHaptics.tick();
+        onTap();
+      },
+      child: DecoratedBox(
+        decoration: const ShapeDecoration(
+          shape: StadiumBorder(),
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFFFFC482), Color(0xFFE8862F)],
+          ),
+        ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44, minWidth: 93),
+          child: Center(
+            widthFactor: 1,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 22),
+              child: Text(
+                label,
+                style: DuneText.body(
+                  context,
+                  weight: FontWeight.w700,
+                  color: const Color(0xFF1A0F08),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Garis putus-putus mengelilingi kotak membulat (kotak "Foto sendiri").
+class _DashedRRect extends CustomPainter {
+  const _DashedRRect({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          (Offset.zero & size).deflate(0.75),
+          const Radius.circular(18),
+        ),
+      );
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    for (final metric in path.computeMetrics()) {
+      for (var d = 0.0; d < metric.length; d += 9) {
+        canvas.drawPath(metric.extractPath(d, math.min(d + 5, metric.length)), paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedRRect old) => old.color != color;
 }
