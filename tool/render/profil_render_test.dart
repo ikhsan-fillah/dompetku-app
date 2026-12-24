@@ -60,6 +60,8 @@ import 'package:dompetku_app/features/profile/pages/theme_page.dart';
 import 'package:dompetku_app/features/recurring/models/recurring_rule.dart';
 import 'package:dompetku_app/features/recurring/controllers/recurring_controller.dart';
 import 'package:dompetku_app/features/recurring/pages/recurring_page.dart';
+import 'package:dompetku_app/features/autodetect/pages/auto_detect_page.dart';
+import 'package:dompetku_app/features/autodetect/services/auto_detect_service.dart';
 import 'package:dompetku_app/features/recurring/pages/recurring_add_sheet.dart';
 import 'package:dompetku_app/features/recurring/controllers/recurring_form_controller.dart';
 import 'package:dompetku_app/features/recurring/repositories/recurring_repository_impl.dart';
@@ -387,6 +389,21 @@ void main() {
       await shot(tester, 'L55-${sideName(appearance)}');
     });
   }
+
+  for (final appearance in [Appearance.duneNight, Appearance.duneDay]) {
+    testWidgets('render L56 ${appearance.name}', (tester) async {
+      await loadDuneFonts();
+      await setUpApp(appearance);
+      SharedPreferences.setMockInitialValues({
+        'displayName': 'Ikzy',
+        'deteksiMati': 'DANA,ShopeePay',
+      });
+      Get.put<AutoDetectService>(_AutoService());
+      await showPage(tester, const AutoDetectPage());
+      await tester.pump();
+      await shot(tester, 'L56-${sideName(appearance)}');
+    });
+  }
 }
 
 class _CategoryRepo implements CategoryRepository {
@@ -533,6 +550,24 @@ class _FormCategories implements CategoryRepository {
     _c(6, 'Kesehatan', 'health_and_safety', AppColors.catHealth),
     _c(7, 'Pendidikan', 'school', AppColors.catEducation),
   ];
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+class _AutoService implements AutoDetectService {
+  @override
+  Future<bool> isAccessEnabled() async => true;
+
+  @override
+  Future<Map<String, int>> pendingBySource() async => {'GoPay': 12, 'OVO': 4, 'BCA mobile': 6};
+
+  @override
+  Future<Map<String, Object?>?> diagnostics() async => {
+    'connectedAt': DateTime(2026, 12, 19, 13, 12).millisecondsSinceEpoch,
+    'disconnectedAt': 0,
+    'batteryExempt': true,
+  };
 
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();

@@ -39,4 +39,25 @@ const Map<String, String> enDuneProfil = {
   'Izin notifikasi ditolak. Aktifkan di pengaturan perangkat supaya pengingat bisa berbunyi.':
       'Notification permission was denied. Turn it on in device settings so reminders can sound.',
   '1 hari sebelum, @time': 'One day before, @time',
+  // L56
+  'Izinkan akses notifikasi supaya pembayaran bisa masuk ke Draf':
+      'Allow notification access so payments can reach Drafts',
+  'Pembayaran masuk ke Draf tanpa perlu membuka app':
+      'Payments go to Drafts without opening the app',
+  'Tidak diketahui': 'Unknown',
+  'Belum terhubung': 'Not connected yet',
+  'Terhubung, @time': 'Connected, @time',
+  'Terputus': 'Disconnected',
+  'Dikecualikan': 'Exempt',
+  'Dibatasi': 'Restricted',
+  'Nonaktif': 'Off',
+  'Diizinkan': 'Allowed',
+  'Belum diizinkan': 'Not allowed yet',
+  'Pendengar': 'Listener',
+  'Penghemat baterai': 'Battery saver',
+  'Isi notifikasi hanya dibaca di ponsel ini dan tidak dikirim ke mana pun.':
+      'Notification contents are only read on this phone and never sent anywhere.',
+  'Catatan teknis': 'Technical notes',
+  'Tampilkan lebih sedikit': 'Show fewer',
+  'Tampilkan @count app lainnya': 'Show @count more apps',
 };

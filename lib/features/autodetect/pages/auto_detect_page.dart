@@ -9,6 +9,7 @@ import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_title_bar.dart';
 import '../../../core/widgets/dune/dune_page.dart';
 import '../../../core/widgets/skin_card.dart';
+import 'dune_auto_detect_view.dart';
 import '../services/auto_detect_service.dart';
 import '../services/auto_detect_settings.dart';
 import '../../../core/widgets/app_switch.dart';
@@ -26,13 +27,13 @@ class _AutoDetectPageState extends State<AutoDetectPage>
   /// Nama sumber persis seperti yang ditulis parser (dipakai juga oleh Kotlin
   /// untuk membaca sakelar mati).
   static const _apps = [
-    'BCA mobile',
     'GoPay',
-    'ShopeePay',
+    'OVO',
     'DANA',
+    'BCA mobile',
+    'ShopeePay',
     'BRImo',
     'Jago',
-    'OVO',
     'LinkAja',
     "Livin' by Mandiri",
     'BNI Mobile',
@@ -120,8 +121,27 @@ class _AutoDetectPageState extends State<AutoDetectPage>
         ? DuneScope(
             isDay: appearance == Appearance.duneDay,
             child: Builder(
-              builder: (context) =>
-                  DunePage(title: 'Deteksi otomatis'.tr, child: _list(context)),
+              builder: (context) => DunePage(
+                title: 'Deteksi otomatis'.tr,
+                child: DuneAutoDetectView(
+                  enabled: _enabled,
+                  onMainSwitch: () => _service.openAccessSettings(),
+                  apps: _apps,
+                  off: _off,
+                  pending: _pending,
+                  onToggleSource: _toggleSource,
+                  diagnostics: _diagnostics,
+                  diagnosticsText: _diagnosticsText(),
+                  saveAuto: _saveAuto,
+                  onSaveAuto: (value) async {
+                    await _settings.setSaveAuto(value);
+                    if (mounted) setState(() => _saveAuto = value);
+                  },
+                  onOpenAccess: () => _service.openAccessSettings(),
+                  onOpenAppDetails: () => _service.openAppDetails(),
+                  onOpenBattery: () => _service.openBatterySettings(),
+                ),
+              ),
             ),
           )
         : Scaffold(
