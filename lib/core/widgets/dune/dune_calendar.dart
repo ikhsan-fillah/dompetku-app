@@ -45,6 +45,7 @@ class DuneCalendar extends StatefulWidget {
 
 class _DuneCalendarState extends State<DuneCalendar> {
   static const _gridInset = 14.0;
+  static const _headerInset = 20.0;
   static const _rowHeight = 46.0;
 
   late DateTime _month = DateTime(
@@ -91,9 +92,11 @@ class _DuneCalendarState extends State<DuneCalendar> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(
-          height: 44,
-          child: Row(
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: _headerInset),
+          child: SizedBox(
+            height: 44,
+            child: Row(
             children: [
               Expanded(
                 child: Align(
@@ -161,16 +164,18 @@ class _DuneCalendarState extends State<DuneCalendar> {
               ),
             ],
           ),
+          ),
         ),
         const SizedBox(height: 12),
-        AnimatedSize(
-          duration: MediaQuery.disableAnimationsOf(context)
-              ? Duration.zero
-              : const Duration(milliseconds: 240),
-          curve: Curves.easeOutCubic,
-          alignment: Alignment.topCenter,
-          child: _pickingMonth ? _months(context) : _days(context),
-        ),
+        if (MediaQuery.disableAnimationsOf(context))
+          _pickingMonth ? _months(context) : _days(context)
+        else
+          AnimatedSize(
+            duration: const Duration(milliseconds: 240),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: _pickingMonth ? _months(context) : _days(context),
+          ),
       ],
     );
   }
@@ -449,9 +454,9 @@ class _DayCell extends StatelessWidget {
               Positioned.fill(
                 child: CustomPaint(
                   painter: _BandPainter(
-                    color: tokens.accent.withValues(
-                      alpha: tokens.isDay ? 0.24 : 0.3,
-                    ),
+                    color: tokens.isDay
+                        ? DuneTokens.night.accent.withValues(alpha: 0.17)
+                        : tokens.accent.withValues(alpha: 0.3),
                     fromCenter: bandFromCenter,
                     toCenter: bandToCenter,
                     roundLeft: roundLeft,
@@ -552,7 +557,18 @@ class _Moon extends StatelessWidget {
       ),
       child: isDay
           ? null
-          : ClipOval(child: DuneImage(DuneArt.moonLargeFull, isDay: false)),
+          : ClipOval(
+              // Bulan dibuat terang hangat seperti di kanvas (kecerahan naik).
+              child: ColorFiltered(
+                colorFilter: const ColorFilter.matrix(<double>[
+                  1.75, 0, 0, 0, 38, //
+                  0, 1.65, 0, 0, 30, //
+                  0, 0, 1.25, 0, 6, //
+                  0, 0, 0, 1, 0, //
+                ]),
+                child: DuneImage(DuneArt.moonLargeFull, isDay: false),
+              ),
+            ),
     ),
   );
 }

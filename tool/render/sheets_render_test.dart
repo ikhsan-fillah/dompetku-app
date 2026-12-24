@@ -5,6 +5,7 @@ import 'package:dompetku_app/core/theme/dune/dune_theme.dart';
 import 'package:dompetku_app/core/theme/category_style.dart';
 import 'package:dompetku_app/core/widgets/sort_filter_sheet.dart';
 import 'package:dompetku_app/core/constant/domain_enums.dart';
+import 'package:dompetku_app/core/widgets/app_date_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -59,6 +60,50 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 900));
       await kit.shot('L13-$s');
+    });
+    testWidgets('render Tanggal $s', (tester) async {
+      final kit = RenderKit(tester);
+      await kit.loadFonts();
+      await kit.setUp(appearance);
+      await kit.show(
+        DuneScope(
+          isDay: appearance == Appearance.duneDay,
+          child: const Scaffold(body: SizedBox.expand()),
+        ),
+      );
+      final context = tester.element(find.byType(Scaffold));
+      showAppDatePicker(
+        context,
+        initialDate: DateTime(2026, 12, 12),
+        firstDate: DateTime(2000),
+        lastDate: DateTime(2026, 12, 31),
+        title: 'Pilih tanggal',
+      );
+      await tester.pump(const Duration(milliseconds: 900));
+      await kit.shot('L26-$s');
+    });
+    testWidgets('render Rentang $s', (tester) async {
+      final kit = RenderKit(tester);
+      await kit.loadFonts();
+      await kit.setUp(appearance);
+      await kit.show(
+        DuneScope(
+          isDay: appearance == Appearance.duneDay,
+          child: const Scaffold(body: SizedBox.expand()),
+        ),
+      );
+      final context = tester.element(find.byType(Scaffold));
+      showAppDateRangePicker(
+        context,
+        initialRange: DateTimeRange(
+          start: DateTime(2026, 12),
+          end: DateTime(2026, 12, 19),
+        ),
+        firstDate: DateTime(2000),
+        lastDate: DateTime(2026, 12, 31),
+      );
+      await tester.pump(const Duration(milliseconds: 900));
+      await kit.shot('L27-$s');
     });
     testWidgets('render Periode $s', (tester) async {
       final kit = RenderKit(tester);

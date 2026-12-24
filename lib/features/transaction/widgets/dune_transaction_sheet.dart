@@ -77,11 +77,9 @@ class _TransactionSheetState extends State<_TransactionSheet> {
     final reduce = MediaQuery.disableAnimationsOf(context);
     final t = widget.transaction;
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-      child: AnimatedSize(
-        duration: reduce ? Duration.zero : const Duration(milliseconds: 320),
-        curve: Curves.easeOutCubic,
-        alignment: Alignment.topCenter,
+      padding: const EdgeInsets.fromLTRB(0, 12, 0, 16),
+      child: _Sized(
+        reduce: reduce,
         child: AnimatedSwitcher(
           duration: reduce ? Duration.zero : const Duration(milliseconds: 220),
           switchInCurve: Curves.easeOutCubic,
@@ -97,7 +95,9 @@ class _TransactionSheetState extends State<_TransactionSheet> {
                     context,
                   ).pop(DuneMoveTransaction(_date)),
                 )
-              : _MenuStep(
+              : _Pad(
+                  key: const ValueKey('menu'),
+                  child: _MenuStep(
                   key: const ValueKey('menu'),
                   title: t.title,
                   subtitle: _subtitle,
@@ -117,6 +117,7 @@ class _TransactionSheetState extends State<_TransactionSheet> {
                     }
                   },
                   onClose: () => Navigator.of(context).pop(),
+                  ),
                 ),
         ),
       ),
@@ -287,20 +288,27 @@ class _MoveStep extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(
-          header: true,
-          child: Text(title, style: DuneText.title(context, size: 22)),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          '$subtitle · ${DateLabel.day(date)}',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: DuneText.body(
-            context,
-            size: 14,
-            weight: FontWeight.w500,
-            color: tokens.accent,
+        _Pad(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(title, style: DuneText.title(context, size: 22)),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '$subtitle · ${DateLabel.day(date)}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: DuneText.body(
+                  context,
+                  size: 14,
+                  weight: FontWeight.w500,
+                  color: tokens.accent,
+                ),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 12),
@@ -312,27 +320,61 @@ class _MoveStep extends StatelessWidget {
           onDayTap: onDate,
         ),
         const SizedBox(height: 14),
-        Row(
-          children: [
-            Expanded(
-              flex: 5,
-              child: DuneButton(
-                label: 'Batal'.tr,
-                kind: DuneButtonKind.ghost,
-                onPressed: onCancel,
+        _Pad(
+          child: Row(
+            children: [
+              Expanded(
+                flex: 5,
+                child: DuneButton(
+                  label: 'Batal'.tr,
+                  kind: DuneButtonKind.ghost,
+                  onPressed: onCancel,
+                ),
               ),
-            ),
-            const SizedBox(width: 11),
-            Expanded(
-              flex: 8,
-              child: DuneButton(
-                label: 'Pindahkan'.tr,
-                onPressed: onConfirm,
+              const SizedBox(width: 11),
+              Expanded(
+                flex: 8,
+                child: DuneButton(
+                  label: 'Pindahkan'.tr,
+                  onPressed: onConfirm,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ],
     );
   }
+}
+
+/// Tinggi lembar mengikuti isinya dengan gerak; tanpa gerak (animasi
+/// dimatikan) langsung berubah, karena AnimatedSize berdurasi nol gagal.
+class _Sized extends StatelessWidget {
+  const _Sized({required this.reduce, required this.child});
+
+  final bool reduce;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => reduce
+      ? child
+      : AnimatedSize(
+          duration: const Duration(milliseconds: 320),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: child,
+        );
+}
+
+/// Tepi 20 piksel untuk isi lembar; kalender selebar lembar.
+class _Pad extends StatelessWidget {
+  const _Pad({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 20),
+    child: child,
+  );
 }

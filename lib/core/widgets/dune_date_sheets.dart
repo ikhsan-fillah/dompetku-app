@@ -91,11 +91,12 @@ class _DateSheetState extends State<_DateSheet> {
   Widget build(BuildContext context) {
     final tokens = DuneTokens.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+      padding: const EdgeInsets.only(top: 8, bottom: 32),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(
+          _Inset(
+            child: SizedBox(
             height: 34,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
@@ -125,6 +126,7 @@ class _DateSheetState extends State<_DateSheet> {
               ],
             ),
           ),
+          ),
           const SizedBox(height: 21),
           DuneCalendar(
             initialMonth: _selected,
@@ -134,7 +136,8 @@ class _DateSheetState extends State<_DateSheet> {
             onDayTap: (day) => setState(() => _selected = day),
           ),
           const Spacer(),
-          Row(
+          _Inset(
+            child: Row(
             children: [
               Expanded(
                 flex: 5,
@@ -153,6 +156,7 @@ class _DateSheetState extends State<_DateSheet> {
                 ),
               ),
             ],
+          ),
           ),
         ],
       ),
@@ -204,11 +208,12 @@ class _RangeSheetState extends State<_RangeSheet> {
     final tokens = DuneTokens.of(context);
     final days = _end.difference(_start).inDays + 1;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+      padding: const EdgeInsets.only(top: 8, bottom: 32),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(
+          _Inset(
+            child: SizedBox(
             height: 34,
             child: Align(
               alignment: Alignment.centerLeft,
@@ -223,8 +228,10 @@ class _RangeSheetState extends State<_RangeSheet> {
               ),
             ),
           ),
+          ),
           const SizedBox(height: 21),
-          Row(
+          _Inset(
+            child: Row(
             children: [
               Expanded(
                 child: _Field(
@@ -251,6 +258,7 @@ class _RangeSheetState extends State<_RangeSheet> {
               ),
             ],
           ),
+          ),
           const SizedBox(height: 16),
           DuneCalendar(
             initialMonth: _focus,
@@ -273,7 +281,8 @@ class _RangeSheetState extends State<_RangeSheet> {
             ),
           ),
           const Spacer(),
-          Row(
+          _Inset(
+            child: Row(
             children: [
               Expanded(
                 flex: 5,
@@ -294,6 +303,7 @@ class _RangeSheetState extends State<_RangeSheet> {
                 ),
               ),
             ],
+          ),
           ),
         ],
       ),
@@ -381,4 +391,17 @@ class _Field extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Isi lembar bertepi 20 piksel; kalender sendiri selebar lembar.
+class _Inset extends StatelessWidget {
+  const _Inset({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 20),
+    child: child,
+  );
 }
