@@ -7,6 +7,7 @@ import '../services/appearance_service.dart';
 import '../theme/app_text.dart';
 import '../theme/dune/dune_theme.dart';
 import '../theme/dune/dune_tokens.dart';
+import 'dune/dune_island.dart';
 
 enum ToastKind { success, error, info, undo }
 
@@ -15,6 +16,9 @@ enum ToastKind { success, error, info, undo }
 /// [duration], bisa ditutup dengan tombol silang atau digeser ke atas.
 abstract final class AppToast {
   static OverlayEntry? _entry;
+
+  /// Kabar dengan Urungkan di Dune bertahan lima detik.
+  static const _undoTime = Duration(seconds: 5);
 
   static void show({
     BuildContext? context,
@@ -48,11 +52,36 @@ abstract final class AppToast {
               if (entry.mounted) entry.remove();
             },
           );
-          return switch (appearance) {
-            Appearance.classic => view,
-            Appearance.duneNight => Theme(data: DuneTheme.night, child: view),
-            Appearance.duneDay => Theme(data: DuneTheme.day, child: view),
-          };
+          if (appearance.isDune) {
+            // Dune: kabar pulau yang mekar dari pil di atas layar (W13).
+            final island = DuneIsland(
+              key: const ValueKey('toast'),
+              title: title,
+              message: message,
+              kind: switch (kind) {
+                ToastKind.success => DuneIslandKind.success,
+                ToastKind.error => DuneIslandKind.error,
+                ToastKind.info => DuneIslandKind.info,
+                ToastKind.undo => DuneIslandKind.undo,
+              },
+              actionLabel: actionLabel,
+              onAction: onAction,
+              duration: actionLabel != null && duration < _undoTime
+                  ? _undoTime
+                  : duration,
+              onDismissed: () {
+                if (_entry == entry) _entry = null;
+                if (entry.mounted) entry.remove();
+              },
+            );
+            return Theme(
+              data: appearance == Appearance.duneDay
+                  ? DuneTheme.day
+                  : DuneTheme.night,
+              child: island,
+            );
+          }
+          return view;
         },
       ),
     );
