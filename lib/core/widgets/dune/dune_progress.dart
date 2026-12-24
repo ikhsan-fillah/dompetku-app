@@ -108,7 +108,8 @@ class _RingPainter extends CustomPainter {
       ..strokeWidth = stroke
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
-    final rect = Offset(stroke / 2, stroke / 2) &
+    final rect =
+        Offset(stroke / 2, stroke / 2) &
         Size(size.width - stroke, size.height - stroke);
     final done = check.value;
     if (done == 0) {
@@ -255,8 +256,9 @@ class _WavePainter extends CustomPainter {
     final path = Path()..moveTo(1.5, mid);
     for (var x = 1.5; x <= size.width - 1.5; x += 2) {
       final edge = math.sin(math.pi * (x / size.width));
-      final y = mid + math.sin(x / size.width * math.pi * 6 - phase) *
-          amplitude * edge;
+      final y =
+          mid +
+          math.sin(x / size.width * math.pi * 6 - phase) * amplitude * edge;
       path.lineTo(x, y);
     }
     canvas.drawPath(path, paint);
@@ -264,9 +266,7 @@ class _WavePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_WavePainter old) =>
-      old.phase != phase ||
-      old.amplitude != amplitude ||
-      old.color != color;
+      old.phase != phase || old.amplitude != amplitude || old.color != color;
 }
 
 /// Satu bentuk 72 titik yang berganti bentuk (W22 `bentuk`), misalnya lembar
@@ -288,27 +288,28 @@ class DuneMorphDots extends StatelessWidget {
   final double size;
 
   /// Lembar persegi panjang tegak.
-  static List<Offset> sheet() => _outline(
-    (t) {
-      // Keliling persegi panjang 0,6 x 0,8 mulai dari tengah atas.
-      const w = 0.3;
-      const h = 0.4;
-      final p = t * 4;
-      final side = p.floor() % 4;
-      final f = p - p.floorToDouble();
-      return switch (side) {
-        0 => Offset(-w + 2 * w * f, -h),
-        1 => Offset(w, -h + 2 * h * f),
-        2 => Offset(w - 2 * w * f, h),
-        _ => Offset(-w, h - 2 * h * f),
-      };
-    },
-  );
+  static List<Offset> sheet() => _outline((t) {
+    // Keliling persegi panjang 0,6 x 0,8 mulai dari tengah atas.
+    const w = 0.3;
+    const h = 0.4;
+    final p = t * 4;
+    final side = p.floor() % 4;
+    final f = p - p.floorToDouble();
+    return switch (side) {
+      0 => Offset(-w + 2 * w * f, -h),
+      1 => Offset(w, -h + 2 * h * f),
+      2 => Offset(w - 2 * w * f, h),
+      _ => Offset(-w, h - 2 * h * f),
+    };
+  });
 
   /// Lingkaran.
   static List<Offset> circle() => _outline(
-    (t) => Offset(math.cos(t * math.pi * 2 - math.pi / 2),
-            math.sin(t * math.pi * 2 - math.pi / 2)) *
+    (t) =>
+        Offset(
+          math.cos(t * math.pi * 2 - math.pi / 2),
+          math.sin(t * math.pi * 2 - math.pi / 2),
+        ) *
         0.42,
   );
 
@@ -354,8 +355,10 @@ class _MorphPainter extends CustomPainter {
     for (var i = 0; i < DuneMorphDots.points; i++) {
       final p = Offset.lerp(shapes[from][i], shapes[to][i], f)!;
       canvas.drawCircle(
-        Offset(size.width / 2 + p.dx * size.width,
-            size.height / 2 + p.dy * size.height),
+        Offset(
+          size.width / 2 + p.dx * size.width,
+          size.height / 2 + p.dy * size.height,
+        ),
         size.width * 0.026,
         paint,
       );

@@ -182,10 +182,8 @@ class _InsetOval extends CustomClipper<Path> {
   final double inset;
 
   @override
-  Path getClip(Size size) => Path()
-    ..addOval(
-      (Offset.zero & size).deflate(size.shortestSide * inset),
-    );
+  Path getClip(Size size) =>
+      Path()..addOval((Offset.zero & size).deflate(size.shortestSide * inset));
 
   @override
   bool shouldReclip(_InsetOval old) => old.inset != inset;

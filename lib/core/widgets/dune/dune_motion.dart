@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../services/appearance_service.dart';
+import 'dune_bloom_origin.dart';
 
 /// Kamera yang bergerak sangat pelan pada gambar besar, misalnya cacing di
 /// Splash dan Beranda. Diam bila HP meminta gerak dikurangi.
@@ -98,6 +99,12 @@ class DuneDepthTransition extends CustomTransition {
     }
     if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
       return FadeTransition(opacity: animation, child: child);
+    }
+    // Dibuka dari kotak yang diketuk (W10 `mekar`): tumbuh dari kotak itu dan
+    // kembali ke sana. Tanpa kotak asal, perpindahan kedalaman di bawah.
+    final from = DuneBloomOrigin.claim(ModalRoute.of(context));
+    if (from != null) {
+      return DuneBloomOrigin.build(context, animation, from, child);
     }
     // drive() dipakai karena fungsi ini dipanggil ulang di setiap bingkai.
     final enter = animation.drive(

@@ -42,7 +42,9 @@ class DuneSlideConfirm extends StatefulWidget {
 
 class _DuneSlideConfirmState extends State<DuneSlideConfirm>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _x = AnimationController.unbounded(vsync: this);
+  late final AnimationController _x = AnimationController.unbounded(
+    vsync: this,
+  );
   double _max = 1;
   bool _done = false;
   bool _passedHalf = false;
@@ -110,8 +112,10 @@ class _DuneSlideConfirmState extends State<DuneSlideConfirm>
       child: ExcludeSemantics(
         child: LayoutBuilder(
           builder: (context, box) {
-            _max = (box.maxWidth - DuneSlideConfirm.handle - 8)
-                .clamp(1.0, double.infinity);
+            _max = (box.maxWidth - DuneSlideConfirm.handle - 8).clamp(
+              1.0,
+              double.infinity,
+            );
             return GestureDetector(
               behavior: HitTestBehavior.opaque,
               onHorizontalDragUpdate: _update,

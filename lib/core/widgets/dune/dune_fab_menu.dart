@@ -19,7 +19,10 @@ abstract final class DuneFabMenuLayout {
 
 /// Pusat tiap tetes: empat tetes membelah dari tombol di busur, 45 derajat
 /// satu sama lain, simetris di atas tombol. Item pertama paling kiri.
-List<Offset> duneFabMenuCenters({required Offset fabCenter, required int count}) {
+List<Offset> duneFabMenuCenters({
+  required Offset fabCenter,
+  required int count,
+}) {
   final start = 90 + (count - 1) / 2 * DuneFabMenuLayout.stepDegrees;
   return [
     for (var i = 0; i < count; i++)
@@ -35,14 +38,15 @@ List<Offset> duneFabMenuCenters({required Offset fabCenter, required int count})
 }
 
 /// Daerah sentuh tiap tetes: lingkaran ditambah namanya di bawah.
-List<Rect> duneFabMenuRects({required Offset fabCenter, required int count}) => [
-  for (final c in duneFabMenuCenters(fabCenter: fabCenter, count: count))
-    Rect.fromCenter(
-      center: c.translate(0, 17),
-      width: DuneFabMenuLayout.cell.width,
-      height: DuneFabMenuLayout.cell.height,
-    ),
-];
+List<Rect> duneFabMenuRects({required Offset fabCenter, required int count}) =>
+    [
+      for (final c in duneFabMenuCenters(fabCenter: fabCenter, count: count))
+        Rect.fromCenter(
+          center: c.translate(0, 17),
+          width: DuneFabMenuLayout.cell.width,
+          height: DuneFabMenuLayout.cell.height,
+        ),
+    ];
 
 /// Lapisan menu tahan-geser bergaya Dune (W12): halaman di belakang gelap dan
 /// buram, empat tetes membelah dari tombol dengan jembatan cair yang putus.
@@ -94,10 +98,13 @@ class DuneFabMenuLayer extends StatelessWidget {
                       sigmaY: 7 * fade,
                     ),
                     child: ColoredBox(
-                      color: (tokens.isDay
-                              ? const Color(0xFFF3E4CB)
-                              : const Color(0xFF100804))
-                          .withValues(alpha: (tokens.isDay ? 0.66 : 0.78) * fade),
+                      color:
+                          (tokens.isDay
+                                  ? const Color(0xFFF3E4CB)
+                                  : const Color(0xFF100804))
+                              .withValues(
+                                alpha: (tokens.isDay ? 0.66 : 0.78) * fade,
+                              ),
                     ),
                   ),
                 ),
@@ -270,7 +277,9 @@ class _Drop extends StatelessWidget {
                       boxShadow: active
                           ? [
                               BoxShadow(
-                                color: const Color(0xFFF29A4A).withValues(alpha: 0.5),
+                                color: const Color(
+                                  0xFFF29A4A,
+                                ).withValues(alpha: 0.5),
                                 blurRadius: 22,
                               ),
                             ]
@@ -389,7 +398,11 @@ class _DripPainter extends CustomPainter {
       final t = ((clock - start) / span).clamp(0.0, 1.0);
       // Jembatan hanya ada saat tetes masih dekat; putus di sekitar 0,55.
       if (t <= 0 || t >= 0.62) continue;
-      final head = Offset.lerp(fabCenter, centers[i], Curves.easeOut.transform(t))!;
+      final head = Offset.lerp(
+        fabCenter,
+        centers[i],
+        Curves.easeOut.transform(t),
+      )!;
       final axis = head - fabCenter;
       final length = axis.distance;
       if (length < 1) continue;

@@ -375,8 +375,7 @@ class DuneVesselState extends State<DuneVessel>
           Image.asset(
             DuneArt.vessel(0),
             fit: BoxFit.contain,
-            cacheWidth: (width * MediaQuery.devicePixelRatioOf(context))
-                .ceil(),
+            cacheWidth: (width * MediaQuery.devicePixelRatioOf(context)).ceil(),
             gaplessPlayback: true,
             excludeFromSemantics: true,
           ),
@@ -459,7 +458,11 @@ class _WaterPainter extends CustomPainter {
             end: Alignment.bottomCenter,
             stops: const [0, 0.55, 1],
             colors: isDay
-                ? const [Color(0xFF5BA9C9), Color(0xFF2F7F9F), Color(0xFF0F4256)]
+                ? const [
+                    Color(0xFF5BA9C9),
+                    Color(0xFF2F7F9F),
+                    Color(0xFF0F4256),
+                  ]
                 : const [
                     Color(0xFF4FA3C4),
                     Color(0xFF2A7391),
@@ -681,8 +684,18 @@ class _CoinPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paths = [
-      [const Offset(-14, 210), const Offset(60, 60), const Offset(150, 60), mouth],
-      [const Offset(404, 250), const Offset(340, 70), const Offset(240, 56), mouth],
+      [
+        const Offset(-14, 210),
+        const Offset(60, 60),
+        const Offset(150, 60),
+        mouth,
+      ],
+      [
+        const Offset(404, 250),
+        const Offset(340, 70),
+        const Offset(240, 56),
+        mouth,
+      ],
     ];
     for (final coin in coins) {
       final t = coin.t;

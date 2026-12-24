@@ -88,10 +88,8 @@ class _DuneDialState extends State<DuneDial>
 
   int get _n => _position.value.round().clamp(widget.min, widget.max);
 
-  double _angleAt(Offset local) => math.atan2(
-    local.dy - DuneDial.size / 2,
-    local.dx - DuneDial.size / 2,
-  ) *
+  double _angleAt(Offset local) =>
+      math.atan2(local.dy - DuneDial.size / 2, local.dx - DuneDial.size / 2) *
       180 /
       math.pi;
 
@@ -147,10 +145,8 @@ class _DuneDialState extends State<DuneDial>
       slider: true,
       label: widget.semanticLabel,
       value: widget.title,
-      increasedValue:
-          '${(widget.value + 1).clamp(widget.min, widget.max)}',
-      decreasedValue:
-          '${(widget.value - 1).clamp(widget.min, widget.max)}',
+      increasedValue: '${(widget.value + 1).clamp(widget.min, widget.max)}',
+      decreasedValue: '${(widget.value - 1).clamp(widget.min, widget.max)}',
       onIncrease: () => _nudge(1),
       onDecrease: () => _nudge(-1),
       child: ExcludeSemantics(
@@ -213,9 +209,15 @@ class _Center extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: tokens.isDay ? const Color(0xFFF4E6CF) : const Color(0xFF22160F),
+          color: tokens.isDay
+              ? const Color(0xFFF4E6CF)
+              : const Color(0xFF22160F),
           boxShadow: const [
-            BoxShadow(color: Color(0x59000000), blurRadius: 8, spreadRadius: -4),
+            BoxShadow(
+              color: Color(0x59000000),
+              blurRadius: 8,
+              spreadRadius: -4,
+            ),
           ],
         ),
         child: Column(
@@ -223,8 +225,11 @@ class _Center extends StatelessWidget {
           children: [
             Text(
               title,
-              style: DuneText.amount(context, size: 27, color: tokens.text)
-                  .copyWith(letterSpacing: -0.4, height: 1.1),
+              style: DuneText.amount(
+                context,
+                size: 27,
+                color: tokens.text,
+              ).copyWith(letterSpacing: -0.4, height: 1.1),
             ),
             if (subtitle != null)
               Text(
@@ -269,8 +274,7 @@ class _DialPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..color = tokens.accent;
     for (var i = 0; i <= count; i++) {
-      final a =
-          (-135 + 270 * i / count - 90) * math.pi / 180;
+      final a = (-135 + 270 * i / count - 90) * math.pi / 180;
       final inner = i % 5 == 0 ? 83.0 : 88.0;
       canvas.drawLine(
         center + Offset(math.cos(a) * inner, math.sin(a) * inner),

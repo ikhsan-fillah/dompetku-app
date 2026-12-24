@@ -99,7 +99,8 @@ class _DuneSwipeRowState extends State<DuneSwipeRow>
     final v = details.velocity.pixelsPerSecond.dx;
     final x = _x.value;
     _stage = 0;
-    if (x <= -DuneSwipeRow.deleteAt || (v < -2200 && x < -DuneSwipeRow.settle)) {
+    if (x <= -DuneSwipeRow.deleteAt ||
+        (v < -2200 && x < -DuneSwipeRow.settle)) {
       _delete(v);
     } else if (x <= -DuneSwipeRow.settle) {
       _opened?.close();

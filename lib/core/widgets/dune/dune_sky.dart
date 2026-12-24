@@ -10,14 +10,14 @@ enum DuneSkyTone {
   senja,
   malam;
 
-  /// Langit menurut jam lokal: fajar 04.00, siang 07.00, senja 16.00, malam
-  /// 19.00. Batasnya pilihan app, bukan hitungan matahari, jadi sama di semua
-  /// kota dan di semua musim.
+  /// Langit menurut jam lokal: fajar 04.00-05.59, siang 06.00-15.59, senja
+  /// 16.00-18.29, malam 18.30-03.59. Batasnya pilihan app, bukan hitungan
+  /// matahari, jadi sama di semua kota dan di semua musim.
   static DuneSkyTone at(DateTime now) {
-    final hour = now.hour;
-    if (hour >= 4 && hour < 7) return fajar;
-    if (hour >= 7 && hour < 16) return siang;
-    if (hour >= 16 && hour < 19) return senja;
+    final minutes = now.hour * 60 + now.minute;
+    if (minutes >= 4 * 60 && minutes < 6 * 60) return fajar;
+    if (minutes >= 6 * 60 && minutes < 16 * 60) return siang;
+    if (minutes >= 16 * 60 && minutes < 18 * 60 + 30) return senja;
     return malam;
   }
 

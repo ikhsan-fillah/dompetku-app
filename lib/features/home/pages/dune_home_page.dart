@@ -11,6 +11,7 @@ import '../../../core/theme/dune/dune_tokens.dart';
 import '../../../core/utils/date_label.dart';
 import '../../../core/utils/formatter.dart';
 import '../../../core/utils/percent_rounding.dart';
+import '../../../core/widgets/dune/dune_bloom_origin.dart';
 import '../../../core/widgets/dune/dune_button.dart';
 import '../../../core/widgets/dune/dune_list.dart';
 import '../../drafts/widgets/drafts_banner.dart';
@@ -322,7 +323,11 @@ class _Shortcut extends StatelessWidget {
       onTap: () => Get.toNamed(route),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: () => Get.toNamed(route),
+        onTap: () {
+          // Halaman tujuan mekar dari kotak pintasan ini (W10).
+          DuneBloomOrigin.mark(context);
+          Get.toNamed(route);
+        },
         child: Column(
           children: [
             Container(

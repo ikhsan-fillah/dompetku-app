@@ -33,9 +33,7 @@ class _DuneWordsState extends State<DuneWords>
     with SingleTickerProviderStateMixin {
   static const _fade = 320;
 
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-  );
+  late final AnimationController _controller = AnimationController(vsync: this);
   late List<String> _words = _split(widget.text);
   bool _started = false;
 
@@ -80,7 +78,8 @@ class _DuneWordsState extends State<DuneWords>
 
   double _alpha(int index) {
     final total = _total.inMilliseconds;
-    final start = widget.delay.inMilliseconds + widget.perWord.inMilliseconds * index;
+    final start =
+        widget.delay.inMilliseconds + widget.perWord.inMilliseconds * index;
     final now = _controller.value * total;
     return Curves.easeOut.transform(((now - start) / _fade).clamp(0.0, 1.0));
   }
@@ -106,7 +105,9 @@ class _DuneWordsState extends State<DuneWords>
                 children: [
                   for (var i = 0; i < _words.length; i++)
                     TextSpan(
-                      text: i == _words.length - 1 ? _words[i] : '${_words[i]} ',
+                      text: i == _words.length - 1
+                          ? _words[i]
+                          : '${_words[i]} ',
                       style: TextStyle(
                         color: base.withValues(alpha: base.a * _alpha(i)),
                       ),

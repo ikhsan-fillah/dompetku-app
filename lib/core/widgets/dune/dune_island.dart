@@ -44,8 +44,7 @@ class DuneIsland extends StatefulWidget {
   State<DuneIsland> createState() => _DuneIslandState();
 }
 
-class _DuneIslandState extends State<DuneIsland>
-    with TickerProviderStateMixin {
+class _DuneIslandState extends State<DuneIsland> with TickerProviderStateMixin {
   bool _open = false;
   bool _content = false;
   bool _closing = false;
