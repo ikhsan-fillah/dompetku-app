@@ -51,6 +51,8 @@ const Map<String, String> enBudget = {
   'Hampir habis • Sisa @amount': 'Almost used up • Left @amount',
   'Melebihi batas @amount': 'Over the limit by @amount',
   '@used dari @limit': '@used of @limit',
+  '@used dari @limit, keseluruhan': '@used of @limit, overall',
+  '@action @name': '@action @name',
   '@used dari @limit · keseluruhan': '@used of @limit · overall',
   'Arsipkan anggaran?': 'Archive budget?',
   'Per kategori': 'By category',

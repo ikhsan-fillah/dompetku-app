@@ -16,10 +16,12 @@ import '../../../core/utils/formatter.dart';
 import '../../../core/widgets/dune/dune_button.dart';
 import '../../../core/widgets/dune/dune_list.dart';
 import '../../../core/widgets/dune/dune_page.dart';
+import '../../../core/widgets/dune/dune_scene.dart';
 import '../../../core/widgets/dune/dune_surface.dart';
 import '../controllers/budget_controller.dart';
 import '../models/budget_view_model.dart';
 import '../widgets/confirm_delete_budget.dart';
+import 'dune_budget_archive.dart';
 import '../../../core/widgets/app_dialog.dart';
 
 /// Layar daftar anggaran terarsip dengan opsi pulihkan.
@@ -78,6 +80,7 @@ class _BudgetArchivePageState extends State<BudgetArchivePage> {
   Widget _duneBody(BuildContext context) {
     return DunePage(
       title: 'Anggaran terarsip'.tr,
+      scene: DuneScene.anggaran,
       child: Obx(() {
         final current = controller.archived.value;
         switch (current.status) {
@@ -103,58 +106,12 @@ class _BudgetArchivePageState extends State<BudgetArchivePage> {
               ),
             );
           case ResourceStatus.success:
-            final items = current.data!;
-            return RefreshIndicator(
+            return DuneBudgetArchiveList(
+              items: current.data!,
               onRefresh: controller.loadArchived,
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                children: [
-                  DunePanel(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Column(
-                      children: [
-                        for (var i = 0; i < items.length; i++)
-                          DuneRow(
-                            first: i == 0,
-                            title: items[i].budget.name,
-                            subtitle:
-                                (items[i].isOverall
-                                        ? '@used dari @limit · keseluruhan'
-                                        : '@used dari @limit')
-                                    .tr
-                                    .replaceAll(
-                                      '@used',
-                                      formatIdr(items[i].used),
-                                    )
-                                    .replaceAll(
-                                      '@limit',
-                                      formatIdr(items[i].budget.amountLimit),
-                                    ),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                DuneIconButton(
-                                  icon: DuneIcons.pulihkan,
-                                  label: 'Pulihkan'.tr,
-                                  onPressed: () => _confirmRestore(items[i]),
-                                ),
-                                DuneIconButton(
-                                  icon: DuneIcons.hapus,
-                                  label: 'Hapus'.tr,
-                                  onPressed: () => confirmDeleteBudget(
-                                    context,
-                                    controller,
-                                    items[i],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+              onRestore: _confirmRestore,
+              onDelete: (item) =>
+                  confirmDeleteBudget(context, controller, item),
             );
         }
       }),
