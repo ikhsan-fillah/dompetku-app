@@ -5,6 +5,9 @@ import '../../../core/theme/dune/dune_assets.dart';
 import '../../../core/theme/dune/dune_icons.dart';
 import '../../../core/theme/dune/dune_theme.dart';
 import '../../../core/theme/dune/dune_tokens.dart';
+import '../../../core/i18n/app_language.dart';
+import '../../../core/utils/date_label.dart';
+import '../../../core/utils/date_range.dart';
 import '../../../core/utils/formatter.dart';
 import '../../../core/widgets/dune/dune_list.dart';
 import '../../../core/widgets/dune/dune_mark.dart';
@@ -16,10 +19,21 @@ import '../../dashboard/models/dashboard_summary_model.dart';
 
 /// Gerbang Beranda: mulut cacing pasir di balik kartu saldo dari kaca.
 class DuneHomeGate extends StatelessWidget {
-  const DuneHomeGate({super.key, required this.summary});
+  const DuneHomeGate({
+    super.key,
+    required this.summary,
+    this.range,
+    this.onPickPeriod,
+  });
 
   /// Null selama data dimuat.
   final DashboardSummaryModel? summary;
+
+  /// Periode yang sedang dilihat; menentukan label "Saldo Desember".
+  final DateRange? range;
+
+  /// Ketuk label saldo membuka pilihan periode.
+  final VoidCallback? onPickPeriod;
 
   @override
   Widget build(BuildContext context) {
@@ -71,7 +85,11 @@ class DuneHomeGate extends StatelessWidget {
                   padding: EdgeInsets.fromLTRB(12, 178 * s, 12, 12),
                   child: DuneGlass(
                     padding: const EdgeInsets.all(16),
-                    child: _Balance(summary: summary),
+                    child: _Balance(
+                      summary: summary,
+                      range: range,
+                      onPickPeriod: onPickPeriod,
+                    ),
                   ),
                 ),
               ],
@@ -84,14 +102,17 @@ class DuneHomeGate extends StatelessWidget {
 }
 
 class _Balance extends StatelessWidget {
-  const _Balance({required this.summary});
+  const _Balance({required this.summary, this.range, this.onPickPeriod});
 
   final DashboardSummaryModel? summary;
+  final DateRange? range;
+  final VoidCallback? onPickPeriod;
 
   @override
   Widget build(BuildContext context) {
     final tokens = DuneTokens.of(context);
     final data = summary;
+    final month = range == null ? null : DateLabel.monthOf(range!);
     if (data == null) {
       return Semantics(
         label: 'Memuat'.tr,
@@ -123,13 +144,35 @@ class _Balance extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: Text(
-                'Saldo periode ini'.tr,
-                style: DuneText.body(
-                  context,
-                  size: 13,
-                  weight: FontWeight.w600,
-                  color: tokens.textSoft,
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Semantics(
+                  button: onPickPeriod != null,
+                  child: GestureDetector(
+                    key: const ValueKey('balance-period'),
+                    behavior: HitTestBehavior.opaque,
+                    onTap: onPickPeriod,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 44),
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        widthFactor: 1,
+                        child: Text(
+                          month == null
+                              ? 'Saldo periode ini'.tr
+                              : 'Saldo @month'.trParams({
+                                  'month': AppLanguage.monthLong(month),
+                                }),
+                          style: DuneText.body(
+                            context,
+                            size: 13,
+                            weight: FontWeight.w600,
+                            color: tokens.textSoft,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -159,6 +202,8 @@ class _Balance extends StatelessWidget {
         Text(
           data.balance < 0
               ? 'Lebih banyak air yang keluar'.tr
+              : month != null
+              ? 'Air tersimpan bulan ini'.tr
               : 'Air yang masih tersimpan'.tr,
           style: DuneText.tale(context, size: 16),
         ),

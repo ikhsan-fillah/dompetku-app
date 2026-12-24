@@ -13,6 +13,7 @@ import '../../../core/utils/formatter.dart';
 import '../../../core/utils/percent_rounding.dart';
 import '../../../core/widgets/dune/dune_button.dart';
 import '../../../core/widgets/dune/dune_list.dart';
+import '../../../core/widgets/dune/dune_scene.dart';
 import '../../../core/widgets/dune/dune_sheet.dart';
 import '../../../core/widgets/dune/dune_sky.dart';
 import '../../../core/widgets/dune/dune_surface.dart';
@@ -110,7 +111,15 @@ class DuneHomePage extends StatelessWidget {
                 children: [
                   _Header(controller: controller),
                   const SizedBox(height: 10),
-                  if (!failed) DuneHomeGate(summary: state.data?.summary),
+                  if (!failed)
+                    DuneHomeGate(
+                      summary: state.data?.summary,
+                      range: controller.range.value,
+                      onPickPeriod: () => PeriodPickerSheet.show(
+                        classicContext(context),
+                        controller,
+                      ),
+                    ),
                   const SizedBox(height: 18),
                   const _Shortcuts(),
                   const SizedBox(height: 18),
@@ -153,16 +162,19 @@ class _Backdrop extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = DuneTokens.of(context);
     final base = tokens.background;
+    final k = MediaQuery.sizeOf(context).width / 390;
     const dusk = Color(0xFF180B05);
     return RepaintBoundary(
       child: Stack(
         fit: StackFit.expand,
         children: [
-          ClipRect(
-            child: Transform.scale(
-              scale: 1.2,
-              child: DuneImage(DuneArt.desert, isDay: tokens.isDay),
-            ),
+          // Letak gambar mengikuti prototipe: lebar 470, x -40, y -175 pada
+          // bingkai 390 (DuneScene.beranda).
+          Positioned(
+            left: DuneScene.beranda.dx * k,
+            top: DuneScene.beranda.dy * k,
+            width: DuneScene.beranda.width * k,
+            child: DuneImage(DuneScene.beranda.art, isDay: tokens.isDay),
           ),
           // Langit ikut jam: fajar, siang, senja, atau malam.
           DuneSky(isDay: tokens.isDay),
@@ -204,58 +216,55 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final profile = Get.find<ProfileController>();
-    return Obx(() {
-      final period = DateLabel.range(controller.range.value);
-      return Row(
-        children: [
-          const SizedBox(width: 4),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  period,
-                  style: DuneText.body(
-                    context,
-                    size: 13,
-                    color: DuneTokens.of(context).textSoft,
-                  ),
+    final today = DateLabel.weekdayDate(DateTime.now());
+    return Row(
+      children: [
+        const SizedBox(width: 4),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                today,
+                style: DuneText.body(
+                  context,
+                  size: 13,
+                  color: DuneTokens.of(context).textSoft,
                 ),
-                Text(
-                  'Halo, @name'.trParams({'name': profile.greetingName}),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: DuneText.title(
-                    context,
-                    size: 22,
-                  ).copyWith(fontWeight: FontWeight.w800),
-                ),
-              ],
-            ),
+              ),
+              Text(
+                'Halo, @name'.trParams({'name': profile.greetingName}),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: DuneText.title(
+                  context,
+                  size: 22,
+                ).copyWith(fontWeight: FontWeight.w800),
+              ),
+            ],
           ),
-          const SizedBox(width: 10),
-          DuneIconButton(
-            icon: DuneIcons.kalender,
-            label: 'Pilih periode, @label'.trParams({'label': period}),
-            onPressed: () =>
-                PeriodPickerSheet.show(classicContext(context), controller),
+        ),
+        const SizedBox(width: 10),
+        DuneIconButton(
+          icon: DuneIcons.kalender,
+          label: 'Kalender'.tr,
+          onPressed: () => Get.toNamed(AppRoutes.calendar),
+        ),
+        const SizedBox(width: 10),
+        PendingDraftCount(
+          builder: (context, count) => DuneIconButton(
+            icon: DuneIcons.draf,
+            badge: count,
+            label: switch (count) {
+              0 => 'Draf'.tr,
+              1 => '1 draf menunggumu'.tr,
+              _ => '@count draf menunggumu'.trParams({'count': '$count'}),
+            },
+            onPressed: () => Get.toNamed(AppRoutes.drafts),
           ),
-          const SizedBox(width: 10),
-          PendingDraftCount(
-            builder: (context, count) => DuneIconButton(
-              icon: DuneIcons.draf,
-              badge: count,
-              label: switch (count) {
-                0 => 'Draf'.tr,
-                1 => '1 draf menunggumu'.tr,
-                _ => '@count draf menunggumu'.trParams({'count': '$count'}),
-              },
-              onPressed: () => Get.toNamed(AppRoutes.drafts),
-            ),
-          ),
-        ],
-      );
-    });
+        ),
+      ],
+    );
   }
 }
 
@@ -267,13 +276,12 @@ class _Shortcuts extends StatelessWidget {
     ('Tabungan', DuneIcons.tabungan, AppRoutes.goals),
     ('Berulang', DuneIcons.berulang, AppRoutes.recurring),
     ('Rekap', DuneIcons.rekap, AppRoutes.recaps),
-    ('Kalender', DuneIcons.kalender, AppRoutes.calendar),
   ];
 
   @override
   Widget build(BuildContext context) {
-    // Lima pintasan sebaris; saat teks diperbesar jadi tiga per baris.
-    final perRow = MediaQuery.textScalerOf(context).scale(10) > 11.5 ? 3 : 5;
+    // Empat pintasan sebaris; saat teks sangat diperbesar jadi dua per baris.
+    final perRow = MediaQuery.textScalerOf(context).scale(10) > 16 ? 2 : 4;
     return Column(
       children: [
         for (var start = 0; start < _items.length; start += perRow) ...[
@@ -315,8 +323,8 @@ class _Shortcut extends StatelessWidget {
         child: Column(
           children: [
             Container(
-              width: 52,
-              height: 52,
+              width: 58,
+              height: 58,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(color: tokens.panelRim),
@@ -328,7 +336,7 @@ class _Shortcut extends StatelessWidget {
               ),
               child: Icon(
                 icon,
-                size: 23,
+                size: 26,
                 color: tokens.isDay ? tokens.accent : const Color(0xFFF2C48A),
               ),
             ),
@@ -381,8 +389,8 @@ class _SpendingPanel extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           DuneSectionTitle(
-            'Pengeluaran per kategori'.tr,
-            action: spent ? 'Laporan'.tr : null,
+            'Ke mana uangmu pergi'.tr,
+            action: spent ? 'Detail'.tr : null,
             onAction: () => Get.toNamed(AppRoutes.report),
           ),
           if (!spent)
@@ -586,7 +594,7 @@ class _RecentPanel extends StatelessWidget {
         children: [
           DuneSectionTitle(
             'Transaksi terbaru'.tr,
-            action: 'Lihat semua'.tr,
+            action: 'Semua'.tr,
             onAction: () {
               if (Get.isRegistered<MainShellController>()) {
                 Get.find<MainShellController>().select(1);

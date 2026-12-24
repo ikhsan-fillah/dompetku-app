@@ -1,7 +1,10 @@
+import 'dart:ui' as ui;
+
 import 'package:dompetku_app/core/theme/dune/dune_theme.dart';
 import 'package:dompetku_app/core/theme/dune/dune_tokens.dart';
 import 'package:dompetku_app/core/widgets/dune/dune_surface.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -57,6 +60,53 @@ void main() {
       expect(text, contains('blur'));
       final tokens = isDay ? DuneTokens.day : DuneTokens.night;
       expect(tokens.glassSaturate, greaterThan(1));
+    });
+  }
+
+  // Bayangan kaca hanya boleh jatuh di luar kotak. BackdropFilter memburamkan
+  // apa pun yang sudah tergambar di belakangnya, termasuk bayangan kotaknya
+  // sendiri; bayangan yang bocor ke dalam membuat kaca tampak cokelat kotor.
+  for (final entry in {
+    'DuneGlass': (Widget child) => DuneGlass(child: child),
+    'DunePanel': (Widget child) => DunePanel(child: child),
+  }.entries) {
+    testWidgets('${entry.key} Siang: pusatnya tidak digelapkan bayangan', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(400, 300);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: DuneTheme.day,
+          home: RepaintBoundary(
+            key: const ValueKey('shot'),
+            child: Scaffold(
+              backgroundColor: const Color(0xFFEAD7B9),
+              body: Center(
+                child: SizedBox(
+                  width: 300,
+                  height: 120,
+                  child: entry.value(const SizedBox.expand()),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final boundary = tester.renderObject<RenderRepaintBoundary>(
+        find.byKey(const ValueKey('shot')),
+      );
+      final pixel = await tester.runAsync(() async {
+        final image = await boundary.toImage();
+        final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+        final i = ((150 * image.width) + 200) * 4;
+        return [data!.getUint8(i), data.getUint8(i + 1), data.getUint8(i + 2)];
+      });
+      // Pasir #EAD7B9 ditimpa putih .86: pusatnya harus lebih terang dari pasir.
+      final luminance =
+          (0.2126 * pixel![0] + 0.7152 * pixel[1] + 0.0722 * pixel[2]) / 255;
+      expect(luminance, greaterThan(0.85));
     });
   }
 }

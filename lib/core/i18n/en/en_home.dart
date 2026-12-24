@@ -14,6 +14,10 @@ const Map<String, String> enHome = {
   'Tidak ada transaksi pada periode ini. Coba pilih periode lain.':
       'No transactions in this period. Try another period.',
   'Saldo periode ini': 'Balance this period',
+  'Saldo @month': '@month balance',
+  'Air tersimpan bulan ini': 'Water saved this month',
+  'Ke mana uangmu pergi': 'Where your money goes',
+  'Detail': 'Details',
   'Halo, @name': 'Hello, @name',
   'Pilih periode, @label': 'Choose period, @label',
   '1 Minggu': '1 Week',

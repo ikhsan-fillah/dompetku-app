@@ -54,6 +54,15 @@ class DuneScene {
   const DuneScene.latar({DuneArt art = DuneArt.desertBlur, double dy = -250})
     : this(art: art, dy: dy);
 
+  /// Beranda: gurun senja penuh di belakang gerbang cacing. Bayangannya
+  /// digambar sendiri oleh Beranda karena langit ikut jam (DuneSky).
+  static const beranda = DuneScene(
+    art: DuneArt.desert,
+    width: 470,
+    dx: -40,
+    dy: -175,
+  );
+
   /// Transaksi: gurun jelas di atas, lalu memudar ke latar.
   static const transaksi = DuneScene(
     art: DuneArt.desert,

@@ -1,4 +1,7 @@
+import 'dart:math' as math;
 import 'dart:ui';
+
+import 'package:flutter/foundation.dart';
 
 import 'package:flutter/material.dart';
 
@@ -23,6 +26,12 @@ class DunePanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = DuneTokens.of(context);
     return CustomPaint(
+      painter: tokens.isDay
+          ? _OutsideShadowPainter(
+              radius: radius,
+              shadows: _panelShadows(tokens),
+            )
+          : null,
       foregroundPainter: _RimPainter(
         color: selected ? tokens.accent : tokens.panelRim,
         radius: radius,
@@ -31,17 +40,6 @@ class DunePanel extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(radius),
-          boxShadow: tokens.isDay
-              ? [
-                  BoxShadow(color: tokens.panelRing, spreadRadius: 1),
-                  BoxShadow(
-                    color: tokens.shadow.withValues(alpha: 0.4),
-                    blurRadius: 16,
-                    spreadRadius: -10,
-                    offset: const Offset(0, 8),
-                  ),
-                ]
-              : null,
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
@@ -52,6 +50,61 @@ class DunePanel extends StatelessWidget {
       ),
     );
   }
+
+  static List<BoxShadow> _panelShadows(DuneTokens tokens) => [
+    BoxShadow(color: tokens.panelRing, spreadRadius: 1),
+    BoxShadow(
+      color: tokens.shadow.withValues(alpha: 0.4),
+      blurRadius: 16,
+      spreadRadius: -10,
+      offset: const Offset(0, 8),
+    ),
+  ];
+}
+
+/// Bayangan yang hanya jatuh di luar kotak, seperti `box-shadow` di CSS.
+/// `BoxShadow` biasa juga menggambar di bawah kotak; untuk kotak tembus
+/// pandang atau kaca ([BackdropFilter] ikut memburamkan bayangan itu) hasilnya
+/// kotor dan terlalu gelap.
+class _OutsideShadowPainter extends CustomPainter {
+  _OutsideShadowPainter({required this.radius, required this.shadows});
+
+  final double radius;
+  final List<BoxShadow> shadows;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final box = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      Radius.circular(radius),
+    );
+    final outside = Path.combine(
+      PathOperation.difference,
+      Path()..addRect(
+        Rect.fromLTWH(-2000, -2000, size.width + 4000, size.height + 4000),
+      ),
+      Path()..addRRect(box),
+    );
+    canvas.save();
+    canvas.clipPath(outside);
+    for (final shadow in shadows) {
+      final rect = box.outerRect
+          .shift(shadow.offset)
+          .inflate(shadow.spreadRadius);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          rect,
+          Radius.circular(math.max(0, radius + shadow.spreadRadius)),
+        ),
+        shadow.toPaint(),
+      );
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_OutsideShadowPainter old) =>
+      old.radius != radius || !listEquals(old.shadows, shadows);
 }
 
 /// Matriks warna 5×4 (baris-utama, untuk [ColorFilter.matrix]) yang meniru
@@ -109,10 +162,10 @@ class DuneGlass extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = DuneTokens.of(context);
     final shape = BorderRadius.circular(radius);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: shape,
-        boxShadow: [
+    return CustomPaint(
+      painter: _OutsideShadowPainter(
+        radius: radius,
+        shadows: [
           if (tokens.isDay) BoxShadow(color: tokens.glassRing, spreadRadius: 1),
           BoxShadow(
             color: tokens.shadow,

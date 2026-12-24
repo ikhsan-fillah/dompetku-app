@@ -1,9 +1,11 @@
 import 'dart:io';
 
+import 'package:dompetku_app/core/i18n/app_language.dart';
 import 'package:dompetku_app/core/services/appearance_service.dart';
 import 'package:dompetku_app/core/services/balance_privacy_service.dart';
 import 'package:dompetku_app/core/services/shared_prefs_service.dart';
 import 'package:dompetku_app/core/state/resource_state.dart';
+import 'package:dompetku_app/core/utils/date_label.dart';
 import 'package:dompetku_app/core/theme/app_theme.dart';
 import 'package:dompetku_app/core/theme/dune/dune_tokens.dart';
 import 'package:dompetku_app/core/widgets/app_bottom_nav.dart';
@@ -30,6 +32,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'support/dune_asset.dart';
 
 class _Transactions implements TransactionRepository {
   @override
@@ -196,6 +199,52 @@ void main() {
     expect(find.byType(DuneHomePage), findsNothing);
     expect(find.text('128 transaksi tercatat'), findsOneWidget);
   });
+
+  for (final appearance in [Appearance.duneNight, Appearance.duneDay]) {
+    testWidgets(
+      'Beranda ${appearance.name} mengikuti acuan: kepala, saldo, pintasan',
+      (tester) async {
+        await setUpApp(appearance);
+        await show(tester, const MainShellPage());
+        final now = DateTime.now();
+        // Kepala: hari dan tanggal, bukan rentang periode.
+        expect(find.text(DateLabel.weekdayDate(now)), findsOneWidget);
+        // Label saldo memuat nama bulan dan membuka pilihan periode.
+        final month = DateLabel.monthOf(
+          Get.find<DashboardController>().range.value,
+        );
+        expect(month, isNotNull);
+        final label = find.byKey(const ValueKey('balance-period'));
+        expect(label, findsOneWidget);
+        expect(
+          find.descendant(
+            of: label,
+            matching: find.text('Saldo ${AppLanguage.monthLong(month!)}'),
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('Air tersimpan bulan ini'), findsOneWidget);
+        // Empat pintasan, Kalender pindah ke kepala.
+        for (final name in ['Laporan', 'Tabungan', 'Berulang', 'Rekap']) {
+          expect(find.text(name), findsWidgets);
+        }
+        expect(find.text('Kalender'), findsNothing);
+        expect(find.byTooltip('Kalender'), findsOneWidget);
+        expect(find.text('Ke mana uangmu pergi'), findsOneWidget);
+        expect(find.text('Detail'), findsOneWidget);
+        // Gambar latar: gurun senja (Malam) atau siang (Siang) di letak prototipe.
+        final art = findDuneAsset(
+          appearance == Appearance.duneDay ? 'gurun-siang' : 'gurun-senja',
+        );
+        // Latar Beranda, dan gambar gerbang bila berkas pribadinya tidak ada.
+        expect(art, findsWidgets);
+        final rect = tester.getRect(art.first);
+        expect(rect.left, closeTo(-40, 0.5));
+        expect(rect.top, closeTo(-175, 0.5));
+        expect(rect.width, closeTo(470, 0.5));
+      },
+    );
+  }
 
   for (final appearance in [Appearance.classic, Appearance.duneNight]) {
     testWidgets('Beranda ${appearance.name}: ikon mata menyembunyikan saldo', (

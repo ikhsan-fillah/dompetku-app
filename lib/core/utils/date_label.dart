@@ -21,6 +21,20 @@ abstract final class DateLabel {
     return day(date);
   }
 
+  /// "Kamis, 24 Desember": hari dan tanggal untuk kepala Beranda.
+  static String weekdayDate(DateTime date) =>
+      '${AppLanguage.weekdayLong(date.weekday)}, ${date.day} ${AppLanguage.monthLong(date.month)}';
+
+  /// Nomor bulan (1-12) bila [range] mulai tanggal 1 dan berakhir di bulan
+  /// yang sama (bulan berjalan atau bulan utuh); selain itu null.
+  static int? monthOf(DateRange range) {
+    final start = range.start;
+    final end = range.end;
+    if (start.day != 1) return null;
+    if (start.year != end.year || start.month != end.month) return null;
+    return start.month;
+  }
+
   static String range(DateRange range) {
     final start = range.start;
     final end = range.end;
