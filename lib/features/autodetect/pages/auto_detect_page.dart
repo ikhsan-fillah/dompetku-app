@@ -11,6 +11,7 @@ import '../../../core/widgets/dune/dune_page.dart';
 import '../../../core/widgets/skin_card.dart';
 import '../services/auto_detect_service.dart';
 import '../services/auto_detect_settings.dart';
+import '../../../core/widgets/app_switch.dart';
 
 /// Auto-detect (Android): privasi, izin, pilihan app, dan mode simpan.
 class AutoDetectPage extends StatefulWidget {
@@ -177,10 +178,9 @@ class _AutoDetectPageState extends State<AutoDetectPage>
               ),
             ),
           ),
-          Switch(
+          AppSwitch(
             key: Key('source-switch-$app'),
             value: on,
-            activeTrackColor: skin.isDune ? skin.accent : AppColors.ink,
             onChanged: (value) => _toggleSource(app, value),
           ),
         ],
@@ -242,20 +242,23 @@ class _AutoDetectPageState extends State<AutoDetectPage>
               ? 'Aktif: pembayaran yang terdeteksi langsung dicatat ke kategori Lainnya. Ubah kategorinya nanti di Transaksi.'
                     .tr
               : 'Nonaktif: pembayaran yang terdeteksi menunggu di Draf.'.tr,
-          child: SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            activeTrackColor: Skin.of(context).isDune
-                ? Skin.of(context).accent
-                : null,
-            title: Text(
-              'Simpan otomatis'.tr,
-              style: Skin.of(context).body(context),
-            ),
-            value: _saveAuto,
-            onChanged: (value) async {
-              await _settings.setSaveAuto(value);
-              if (mounted) setState(() => _saveAuto = value);
-            },
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Simpan otomatis'.tr,
+                  style: Skin.of(context).body(context),
+                ),
+              ),
+              AppSwitch(
+                key: const Key('save-auto-switch'),
+                value: _saveAuto,
+                onChanged: (value) async {
+                  await _settings.setSaveAuto(value);
+                  if (mounted) setState(() => _saveAuto = value);
+                },
+              ),
+            ],
           ),
         ),
         _Card(

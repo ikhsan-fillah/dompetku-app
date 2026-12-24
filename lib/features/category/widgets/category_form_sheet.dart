@@ -11,6 +11,7 @@ import '../../../core/widgets/dune/dune_sheet.dart';
 import '../controllers/category_controller.dart';
 import '../models/category_model.dart';
 import '../utils/category_icons.dart';
+import '../../../core/widgets/app_switch.dart';
 
 Future<bool> showCategorySheet(
   BuildContext context, {
@@ -212,15 +213,8 @@ class _CategoryFormSheetState extends State<CategoryFormSheet> {
                     ),
                   ),
                 ),
-                Switch.adaptive(
+                AppSwitch(
                   value: _isFavorite,
-                  activeTrackColor: skin.pick,
-                  activeThumbColor: skin.onInk,
-                  inactiveTrackColor: skin.line,
-                  inactiveThumbColor: Colors.white,
-                  trackOutlineColor: WidgetStateProperty.all(
-                    Colors.transparent,
-                  ),
                   onChanged: (value) => setState(() => _isFavorite = value),
                 ),
               ],

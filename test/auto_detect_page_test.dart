@@ -7,6 +7,7 @@ import 'package:dompetku_app/features/autodetect/services/auto_detect_service.da
 import 'package:dompetku_app/features/autodetect/services/auto_detect_settings.dart';
 import 'package:dompetku_app/features/drafts/models/draft_model.dart';
 import 'package:dompetku_app/features/drafts/repositories/draft_repository.dart';
+import 'package:dompetku_app/core/widgets/app_switch.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -155,7 +156,9 @@ void main() {
       'Dimatikan',
     );
     expect(
-      tester.widget<Switch>(find.byKey(const Key('source-switch-OVO'))).value,
+      tester
+          .widget<AppSwitch>(find.byKey(const Key('source-switch-OVO')))
+          .value,
       isFalse,
     );
   });

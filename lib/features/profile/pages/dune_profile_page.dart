@@ -18,6 +18,7 @@ import '../../../core/widgets/dune/dune_surface.dart';
 import '../controllers/profile_controller.dart';
 import '../widgets/dune_cover.dart';
 import '../widgets/reset_data_dialog.dart';
+import '../../../core/widgets/app_switch.dart';
 
 /// Profil tema Dune: sampul yang bisa digeser, nama besar, lalu menu yang sama
 /// dengan ProfilePage klasik.
@@ -142,7 +143,7 @@ class _DuneProfilePageState extends State<DuneProfilePage> {
             Flexible(
               child: FittedBox(fit: BoxFit.scaleDown, child: extra()),
             ),
-          Switch(value: value.value, onChanged: onChanged),
+          AppSwitch(value: value.value, onChanged: onChanged),
         ],
       ),
     ),

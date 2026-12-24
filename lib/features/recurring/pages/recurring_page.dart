@@ -25,6 +25,7 @@ import 'recurring_add_sheet.dart';
 import '../../../core/widgets/motion.dart';
 import '../../../core/widgets/swipe_actions.dart';
 import '../../../core/widgets/app_toast.dart';
+import '../../../core/widgets/app_switch.dart';
 
 /// Daftar recurring: item aktif/nonaktif lewat sakelar. Nonaktif tidak dihapus.
 class RecurringPage extends StatefulWidget {
@@ -450,11 +451,7 @@ class _RuleTile extends StatelessWidget {
                   ],
                 ),
               ),
-              Switch(
-                value: rule.isActive,
-                activeTrackColor: skin.isDune ? skin.accent : AppColors.ink,
-                onChanged: onToggle,
-              ),
+              AppSwitch(value: rule.isActive, onChanged: onToggle),
             ],
           ),
         ),

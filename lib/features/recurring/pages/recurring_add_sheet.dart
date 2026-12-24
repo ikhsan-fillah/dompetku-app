@@ -19,6 +19,7 @@ import '../controllers/recurring_form_controller.dart';
 import '../models/recurring_rule.dart';
 import '../services/recurring_reminders.dart';
 import '../../../core/widgets/app_date_picker.dart';
+import '../../../core/widgets/app_switch.dart';
 
 /// Sheet tambah atau ubah recurring (§9.2). [edit] mengisi form dengan aturan
 /// yang sudah ada. Simpan menutup sheet bila berhasil.
@@ -509,13 +510,8 @@ class _ReminderSection extends StatelessWidget {
                   ],
                 ),
               ),
-              Switch.adaptive(
+              AppSwitch(
                 value: on,
-                activeTrackColor: skin.pick,
-                activeThumbColor: skin.onInk,
-                inactiveTrackColor: skin.line,
-                inactiveThumbColor: Colors.white,
-                trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
                 onChanged: (value) => onChanged(value ? 0 : null),
               ),
             ],

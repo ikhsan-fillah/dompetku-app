@@ -18,6 +18,7 @@ import '../../../app/routes/app_routes.dart';
 import '../controllers/profile_controller.dart';
 import '../widgets/profile_header.dart';
 import '../widgets/reset_data_dialog.dart';
+import '../../../core/widgets/app_switch.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -247,15 +248,8 @@ class _ProfilePageState extends State<ProfilePage> {
                           ),
                           onTap: _pickReminderTime,
                         ),
-                      Switch.adaptive(
+                      AppSwitch(
                         value: _controller.dailyReminder.value,
-                        activeTrackColor: AppColors.ink,
-                        activeThumbColor: AppColors.paper,
-                        inactiveTrackColor: AppColors.line,
-                        inactiveThumbColor: Colors.white,
-                        trackOutlineColor: WidgetStateProperty.all(
-                          Colors.transparent,
-                        ),
                         onChanged: _controller.setDailyReminder,
                       ),
                     ],
@@ -272,15 +266,8 @@ class _ProfilePageState extends State<ProfilePage> {
                   subtitle: 'Widget layar utama menampilkan Rp ••••'.tr,
                   iconBackground: AppColors.paper2,
                   iconColor: AppColors.ink,
-                  trailing: Switch.adaptive(
+                  trailing: AppSwitch(
                     value: _controller.widgetHideAmounts.value,
-                    activeTrackColor: AppColors.ink,
-                    activeThumbColor: AppColors.paper,
-                    inactiveTrackColor: AppColors.line,
-                    inactiveThumbColor: Colors.white,
-                    trackOutlineColor: WidgetStateProperty.all(
-                      Colors.transparent,
-                    ),
                     onChanged: _controller.setWidgetHideAmounts,
                   ),
                   onTap: () => _controller.setWidgetHideAmounts(
@@ -296,15 +283,8 @@ class _ProfilePageState extends State<ProfilePage> {
                       'Kabari pembayaran terdeteksi, angka di ikon app'.tr,
                   iconBackground: AppColors.paper2,
                   iconColor: AppColors.ink,
-                  trailing: Switch.adaptive(
+                  trailing: AppSwitch(
                     value: _controller.draftNotifications.value,
-                    activeTrackColor: AppColors.ink,
-                    activeThumbColor: AppColors.paper,
-                    inactiveTrackColor: AppColors.line,
-                    inactiveThumbColor: Colors.white,
-                    trackOutlineColor: WidgetStateProperty.all(
-                      Colors.transparent,
-                    ),
                     onChanged: _controller.setDraftNotifications,
                   ),
                   onTap: () => _controller.setDraftNotifications(
