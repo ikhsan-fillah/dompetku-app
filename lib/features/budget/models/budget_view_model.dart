@@ -1,12 +1,17 @@
 import '../../../core/utils/budget_status.dart';
+import '../services/budget_pace_service.dart';
 import 'budget_model.dart';
 
 /// Model siap-tampil untuk daftar anggaran.
 class BudgetViewModel {
-  const BudgetViewModel({required this.budget, required this.used});
+  const BudgetViewModel({required this.budget, required this.used, this.pace});
 
   final BudgetModel budget;
   final int used;
+
+  /// Pengeluaran hari ini, pekan ini, dan rata-rata sehari; null bila
+  /// anggaran belum mulai atau datanya tidak dihitung.
+  final BudgetPace? pace;
 
   int get remaining => budget.amountLimit - used;
 

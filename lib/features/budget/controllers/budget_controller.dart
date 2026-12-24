@@ -10,6 +10,7 @@ import '../models/budget_model.dart';
 import '../models/budget_view_model.dart';
 import '../repositories/budget_repository.dart';
 import '../services/budget_list_service.dart';
+import '../services/budget_pace_service.dart';
 import '../services/daily_allowance_service.dart';
 import '../../category/models/category_model.dart';
 import '../../../core/constant/domain_enums.dart';
@@ -40,6 +41,9 @@ class BudgetController extends GetxController {
 
   /// Nama tampil kategori menurut id, untuk judul baris anggaran.
   final categoryNames = <int, String>{}.obs;
+
+  /// Kunci ikon dan warna tersimpan kategori, untuk tampilan yang bergambar.
+  final categoryStyles = <int, ({String iconKey, int colorValue})>{}.obs;
   final _listService = const BudgetListService();
 
   /// Saring kategori dari lembar "Urutkan & saring" (kosong = semua).
@@ -104,6 +108,14 @@ class BudgetController extends GetxController {
         for (final category in all)
           if (category.id != null) category.id!: category.displayName,
       });
+      categoryStyles.assignAll({
+        for (final category in all)
+          if (category.id != null)
+            category.id!: (
+              iconKey: category.iconKey,
+              colorValue: category.colorValue,
+            ),
+      });
       expenseCategories.assignAll(
         all.where(
           (c) =>
@@ -130,9 +142,18 @@ class BudgetController extends GetxController {
       final budgets = await _repository.getAll();
       final transactions = await _loadTransactions(budgets);
       if (requestId != _requestId) return;
+      final now = _clock();
       final items = [
         for (final budget in budgets)
-          BudgetViewModel(budget: budget, used: _usedFor(budget, transactions)),
+          BudgetViewModel(
+            budget: budget,
+            used: _usedFor(budget, transactions),
+            pace: BudgetPaceService.compute(
+              budget: budget,
+              expenses: transactions,
+              now: now,
+            ),
+          ),
       ];
       allowance.value = DailyAllowanceService.compute(
         budgets: budgets,

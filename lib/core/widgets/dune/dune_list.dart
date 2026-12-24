@@ -277,7 +277,9 @@ class DuneMeter extends StatelessWidget {
                   colors: [
                     Color.lerp(
                       fill,
-                      tokens.isDay ? Colors.white : const Color(0xFF1A0D06),
+                      tokens.isDay
+                          ? const Color(0xFF2B1D14)
+                          : const Color(0xFF1A0D06),
                       0.34,
                     )!,
                     fill,

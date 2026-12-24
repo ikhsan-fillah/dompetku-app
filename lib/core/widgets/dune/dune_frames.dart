@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/dune/dune_assets.dart';
+import '../../utils/haptics.dart';
 
 /// Jam pasir atau bejana dari 21 bingkai gambar. Saat pertama tampil, isinya
 /// bergerak dari [from] ke [value] setelah bingkai yang dilewati siap di
@@ -12,6 +13,7 @@ class DuneFrames extends StatefulWidget {
     required this.value,
     required this.width,
     required this.semanticLabel,
+    this.haptic = false,
   }) : from = 1,
        _path = DuneArt.hourglass,
        _ratio = 818 / 480;
@@ -22,12 +24,16 @@ class DuneFrames extends StatefulWidget {
     required this.value,
     required this.width,
     required this.semanticLabel,
+    this.haptic = false,
   }) : from = 0,
        _path = DuneArt.vessel,
        _ratio = 682 / 400;
 
   final double value;
   final double width;
+
+  /// Bergetar sekali saat isinya berkurang (pasir terkuras karena belanja).
+  final bool haptic;
 
   /// Null bila angkanya sudah tertulis di sebelah gambar.
   final String? semanticLabel;
@@ -68,6 +74,7 @@ class _DuneFramesState extends State<DuneFrames>
   void didUpdateWidget(DuneFrames old) {
     super.didUpdateWidget(old);
     if (old.value == widget.value) return;
+    if (widget.haptic && widget.value < old.value) AppHaptics.press();
     _start = old.value * _controller.value + _start * (1 - _controller.value);
     _play();
   }
