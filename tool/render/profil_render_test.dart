@@ -58,6 +58,8 @@ import 'package:dompetku_app/core/theme/dune/dune_icons.dart';
 import 'package:dompetku_app/core/widgets/dune/dune_switch.dart';
 import 'package:dompetku_app/features/profile/pages/theme_page.dart';
 import 'package:dompetku_app/features/recurring/models/recurring_rule.dart';
+import 'package:dompetku_app/features/recurring/controllers/recurring_controller.dart';
+import 'package:dompetku_app/features/recurring/pages/recurring_page.dart';
 import 'package:dompetku_app/features/recurring/repositories/recurring_repository_impl.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -348,6 +350,17 @@ void main() {
       await shot(tester, 'L53-${sideName(appearance)}');
     });
   }
+
+  for (final appearance in [Appearance.duneNight, Appearance.duneDay]) {
+    testWidgets('render L54 ${appearance.name}', (tester) async {
+      await loadDuneFonts();
+      await setUpApp(appearance);
+      Get.put(RecurringController(_RecStore(), clock: () => DateTime(2026, 12, 19)));
+      await showPage(tester, const RecurringPage());
+      await tester.pump();
+      await shot(tester, 'L54-${sideName(appearance)}');
+    });
+  }
 }
 
 class _CategoryRepo implements CategoryRepository {
@@ -436,6 +449,35 @@ class _DetailRepo implements TransactionRepository, TransactionPageRepository {
     required int categoryId,
     DateRange? range,
   }) async => const CategoryTransactionSummary(total: 726800, count: 14);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+class _RecStore implements RecurringStore {
+  static RecurringRule _r(String name, int amount, DateTime start, int day) =>
+      RecurringRule(
+        id: day,
+        name: name,
+        type: RecurringType.expense,
+        categoryId: 1,
+        amount: amount,
+        frequency: RecurringFrequency.monthly,
+        dayOfMonth: start.day,
+        startDate: start,
+        mode: RecurringMode.auto,
+        isActive: true,
+        createdAt: DateTime(2026),
+        updatedAt: DateTime(2026),
+      );
+
+  @override
+  Future<List<RecurringRule>> getAll() async => [
+    _r('Kos bulanan', 850000, DateTime(2026, 1, 1), 1),
+    _r('Spotify Premium', 54990, DateTime(2026, 1, 22), 2),
+    _r('Iuran himpunan', 20000, DateTime(2026, 1, 5), 3),
+    _r('Paket data Telkomsel', 75000, DateTime(2026, 1, 25), 4),
+  ];
 
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();

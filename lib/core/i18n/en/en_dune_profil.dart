@@ -26,4 +26,9 @@ const Map<String, String> enDuneProfil = {
   // L53
   'Pratinjau ikon': 'Icon preview',
   'Nama kategori sudah dipakai.': 'This category name is already used.',
+  // L54
+  'Berikutnya': 'Next',
+  'Tagihan tetap per bulan': 'Fixed bills per month',
+  'Tercatat otomatis saat jatuh tempo.': 'Recorded automatically when due.',
+  'Dijeda': 'Paused',
 };

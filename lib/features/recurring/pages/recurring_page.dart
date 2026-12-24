@@ -21,6 +21,7 @@ import '../controllers/recurring_controller.dart';
 import '../models/recurring_rule.dart';
 import '../services/recurring_next.dart';
 import '../services/recurring_totals.dart';
+import 'dune_recurring_view.dart';
 import 'recurring_add_sheet.dart';
 import '../../../core/widgets/motion.dart';
 import '../../../core/widgets/swipe_actions.dart';
@@ -53,6 +54,30 @@ class _RecurringPageState extends State<RecurringPage> {
   Future<void> _add(RecurringController controller) async {
     final saved = await showRecurringAddSheet(context);
     if (saved) await controller.load();
+  }
+
+  Future<void> _editRule(
+    RecurringController controller,
+    RecurringRule rule,
+  ) async {
+    final saved = await showRecurringAddSheet(context, edit: rule);
+    if (saved) await controller.load();
+  }
+
+  Future<void> _deleteRule(
+    RecurringController controller,
+    RecurringRule rule,
+  ) async {
+    final ok = await controller.remove(rule.id!);
+    if (!ok) return;
+    AppToast.show(
+      title: 'Transaksi berulang dihapus'.tr,
+      message: rule.name,
+      kind: ToastKind.undo,
+      actionLabel: 'Urungkan'.tr,
+      onAction: () => controller.restoreRule(rule),
+      duration: const Duration(seconds: 4),
+    );
   }
 
   Widget _body(BuildContext context, RecurringController controller) {
@@ -129,17 +154,12 @@ class _RecurringPageState extends State<RecurringPage> {
       builder: (context, appearance) => appearance.isDune
           ? DuneScope(
               isDay: appearance == Appearance.duneDay,
-              child: Builder(
-                builder: (context) => DunePage(
-                  scene: DuneScene.berulang,
-                  title: title,
-                  action: DuneIconButton(
-                    icon: DuneIcons.tambah,
-                    label: 'Tambah transaksi berulang'.tr,
-                    onPressed: () => _add(controller),
-                  ),
-                  child: _body(context, controller),
-                ),
+              child: DuneRecurringView(
+                controller: controller,
+                title: 'Berulang'.tr,
+                onAdd: () => _add(controller),
+                onEdit: (rule) => _editRule(controller, rule),
+                onDelete: (rule) => _deleteRule(controller, rule),
               ),
             )
           : Scaffold(
