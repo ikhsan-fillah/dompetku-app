@@ -1002,21 +1002,89 @@ class _FlowBar extends StatelessWidget {
     child: _SpringFill(
       fraction: fraction.clamp(0.0, 1.0),
       delay: delay,
-      builder: (context, value) => Align(
-        alignment: Alignment.centerLeft,
-        child: FractionallySizedBox(
-          widthFactor: value.clamp(0.0, 1.0).toDouble().clamp(0.02, 1.0),
-          heightFactor: 1,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(8),
-              gradient: LinearGradient(colors: [from, to]),
-            ),
-          ),
-        ),
+      builder: (context, value) => _FillBar(
+        value: value,
+        radius: 8,
+        minFraction: 0.02,
+        from: from,
+        to: to,
       ),
     ),
   );
+}
+
+/// Batang terisi yang digambar langsung: isinya tumbuh tanpa mengubah ukuran
+/// widget, jadi tidak memicu tata letak ulang, dan ujungnya tetap bulat.
+class _FillBar extends StatelessWidget {
+  const _FillBar({
+    required this.value,
+    required this.radius,
+    required this.from,
+    required this.to,
+    this.track,
+    this.minFraction = 0,
+  });
+
+  final double value;
+  final double radius;
+  final Color from;
+  final Color to;
+  final Color? track;
+  final double minFraction;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.expand(
+    child: CustomPaint(
+      painter: _FillBarPainter(
+        value: value.clamp(minFraction, 1.0).toDouble(),
+        radius: radius,
+        from: from,
+        to: to,
+        track: track,
+      ),
+    ),
+  );
+}
+
+class _FillBarPainter extends CustomPainter {
+  const _FillBarPainter({
+    required this.value,
+    required this.radius,
+    required this.from,
+    required this.to,
+    required this.track,
+  });
+
+  final double value;
+  final double radius;
+  final Color from;
+  final Color to;
+  final Color? track;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = Radius.circular(radius);
+    if (track != null) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(Offset.zero & size, r),
+        Paint()..color = track!,
+      );
+    }
+    final fill = Rect.fromLTWH(0, 0, size.width * value, size.height);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(fill, r),
+      Paint()
+        ..shader = LinearGradient(colors: [from, to]).createShader(fill),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_FillBarPainter old) =>
+      old.value != value ||
+      old.radius != radius ||
+      old.from != from ||
+      old.to != to ||
+      old.track != track;
 }
 
 class _Remaining extends StatelessWidget {
@@ -1593,22 +1661,13 @@ class _MiniBar extends StatelessWidget {
       child: _SpringFill(
         fraction: fraction.clamp(0.0, 1.0),
         delay: delay,
-        builder: (context, value) => ClipRRect(
-          borderRadius: BorderRadius.circular(3),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              ColoredBox(color: tokens.panelRim.withValues(alpha: 0.5)),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: FractionallySizedBox(
-                  widthFactor: value.clamp(0.03, 1.0),
-                  heightFactor: 1,
-                  child: ColoredBox(color: color),
-                ),
-              ),
-            ],
-          ),
+        builder: (context, value) => _FillBar(
+          value: value,
+          radius: 3,
+          minFraction: 0.03,
+          from: color,
+          to: color,
+          track: tokens.panelRim.withValues(alpha: 0.5),
         ),
       ),
     );

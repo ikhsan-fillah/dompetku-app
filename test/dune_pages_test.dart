@@ -28,6 +28,7 @@ import 'package:dompetku_app/features/profile/widgets/dune_cover.dart';
 import 'package:dompetku_app/features/shell/controllers/main_shell_controller.dart';
 import 'package:dompetku_app/features/shell/pages/main_shell_page.dart';
 import 'package:dompetku_app/features/transaction/repositories/transaction_repository.dart';
+import 'package:dompetku_app/core/widgets/dune/dune_wheel.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -268,7 +269,7 @@ void main() {
     });
   }
 
-  testWidgets('Profil Dune: jam pengingat punya pilihan cepat dan jam bebas', (
+  testWidgets('Profil Dune: jam pengingat punya pilihan cepat dan roda jam', (
     tester,
   ) async {
     await setUpApp(Appearance.duneNight);
@@ -279,21 +280,22 @@ void main() {
     await tester.tap(find.text('21.00').first);
     await tester.pumpAndSettle();
     expect(find.text('19.00'), findsOneWidget);
-    expect(find.byKey(const Key('reminder-hour')), findsOneWidget);
+    expect(find.byKey(const Key('reminder-wheel')), findsOneWidget);
 
-    await tester.enterText(find.byKey(const Key('reminder-hour')), '25');
-    await tester.pump();
-    expect(find.text('Jam 00-23, menit 00-59.'), findsOneWidget);
-
-    await tester.enterText(find.byKey(const Key('reminder-hour')), '18');
-    await tester.enterText(find.byKey(const Key('reminder-minute')), '45');
-    await tester.pump();
+    // Pilihan cepat memutar roda ke 19.00; menggeser roda jam dua angka
+    // menjadikannya 21.00, lalu roda menit satu angka menjadikannya 21.01.
+    await tester.tap(find.text('19.00'));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(DuneWheel).at(0), const Offset(0, -88));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(DuneWheel).at(1), const Offset(0, -44));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Simpan'));
     await tester.tap(find.text('Simpan'));
     await tester.pumpAndSettle();
     expect(
       Get.find<ProfileController>().dailyReminderMinutes.value,
-      18 * 60 + 45,
+      21 * 60 + 1,
     );
   });
 
