@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/dune/dune_theme.dart';
+import '../../utils/haptics.dart';
+import 'dune_press.dart';
 import '../../theme/dune/dune_tokens.dart';
 
 /// [primary] rempah untuk aksi utama, [water] untuk tabungan dan cadangan,
@@ -54,64 +56,72 @@ class DuneButton extends StatelessWidget {
     return Semantics(
       button: true,
       enabled: enabled,
-      child: DecoratedBox(
-        decoration: ShapeDecoration(
-          shape: kind == DuneButtonKind.ghost
-              ? StadiumBorder(side: BorderSide(color: tokens.controlRim))
-              : _shape,
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: enabled
-                ? colors
-                : [
-                    for (final color in colors)
-                      color.withValues(alpha: color.a * 0.45),
-                  ],
-          ),
-        ),
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            customBorder: _shape,
-            onTap: enabled ? onPressed : null,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 52),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 10,
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    if (loading) ...[
-                      SizedBox.square(
-                        dimension: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: ink,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                    ] else if (icon != null) ...[
-                      Icon(icon, size: 20, color: ink),
-                      const SizedBox(width: 10),
+      child: DunePress(
+        enabled: enabled,
+        child: DecoratedBox(
+          decoration: ShapeDecoration(
+            shape: kind == DuneButtonKind.ghost
+                ? StadiumBorder(side: BorderSide(color: tokens.controlRim))
+                : _shape,
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: enabled
+                  ? colors
+                  : [
+                      for (final color in colors)
+                        color.withValues(alpha: color.a * 0.45),
                     ],
-                    Flexible(
-                      child: Text(
-                        label,
-                        textAlign: TextAlign.center,
-                        style: DuneText.body(
-                          context,
-                          size: 16,
-                          weight: FontWeight.w700,
-                          color: ink,
+            ),
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              customBorder: _shape,
+              onTap: enabled
+                  ? () {
+                      AppHaptics.tick();
+                      onPressed!();
+                    }
+                  : null,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 52),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 10,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (loading) ...[
+                        SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: ink,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                      ] else if (icon != null) ...[
+                        Icon(icon, size: 20, color: ink),
+                        const SizedBox(width: 10),
+                      ],
+                      Flexible(
+                        child: Text(
+                          label,
+                          textAlign: TextAlign.center,
+                          style: DuneText.body(
+                            context,
+                            size: 16,
+                            weight: FontWeight.w700,
+                            color: ink,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
