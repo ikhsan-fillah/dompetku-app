@@ -25,6 +25,8 @@ class DuneTokens extends ThemeExtension<DuneTokens> {
     required this.glassFill,
     required this.glassBlur,
     required this.shadow,
+    this.panelRing = const Color(0x00000000),
+    this.glassRing = const Color(0x00000000),
   });
 
   static const night = DuneTokens(
@@ -68,8 +70,10 @@ class DuneTokens extends ThemeExtension<DuneTokens> {
     danger: Color(0xFFA23A1E),
     gold: Color(0xFF7A5C16),
     hairline: Color(0x1F2B1D14),
-    panelTop: Color(0x60FFFAF0),
-    panelBottom: Color(0x41FFFAF0),
+    // Kaca tipis kanvas Siang: .62 di atas, .42 di bawah, dengan cincin gelap
+    // tipis di luar supaya kartu terbaca di atas pasir terang.
+    panelTop: Color(0x9EFFFAF0),
+    panelBottom: Color(0x6BFFFAF0),
     panelRim: Color(0x5AFFFFFF),
     glassTop: Color(0x9EFFFAF0),
     glassBottom: Color(0x61FFF6E6),
@@ -83,6 +87,8 @@ class DuneTokens extends ThemeExtension<DuneTokens> {
     ],
     glassBlur: 11,
     shadow: Color(0x8C543010),
+    panelRing: Color(0x52784A1E),
+    glassRing: Color(0x5C784A1E),
   );
 
   static DuneTokens of(BuildContext context) {
@@ -132,6 +138,11 @@ class DuneTokens extends ThemeExtension<DuneTokens> {
   final double glassBlur;
   final Color shadow;
 
+  /// Cincin gelap 1 px di luar kartu kaca tipis dan kaca utama. Hanya Siang;
+  /// bening di Malam.
+  final Color panelRing;
+  final Color glassRing;
+
   @override
   DuneTokens copyWith() => this;
 
@@ -163,6 +174,8 @@ class DuneTokens extends ThemeExtension<DuneTokens> {
       ],
       glassBlur: glassBlur + (other.glassBlur - glassBlur) * t,
       shadow: mix(shadow, other.shadow),
+      panelRing: mix(panelRing, other.panelRing),
+      glassRing: mix(glassRing, other.glassRing),
     );
   }
 }

@@ -31,6 +31,17 @@ class DunePanel extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(radius),
+          boxShadow: tokens.isDay
+              ? [
+                  BoxShadow(color: tokens.panelRing, spreadRadius: 1),
+                  BoxShadow(
+                    color: tokens.shadow.withValues(alpha: 0.4),
+                    blurRadius: 16,
+                    spreadRadius: -10,
+                    offset: const Offset(0, 8),
+                  ),
+                ]
+              : null,
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
@@ -65,6 +76,7 @@ class DuneGlass extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: shape,
         boxShadow: [
+          if (tokens.isDay) BoxShadow(color: tokens.glassRing, spreadRadius: 1),
           BoxShadow(
             color: tokens.shadow,
             blurRadius: 40,
