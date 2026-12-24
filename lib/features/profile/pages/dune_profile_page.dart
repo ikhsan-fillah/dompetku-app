@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../../../core/widgets/dune/dune_wheel.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
@@ -719,31 +720,9 @@ class _ReminderTimeBody extends StatefulWidget {
 class _ReminderTimeBodyState extends State<_ReminderTimeBody> {
   static const _quick = [19 * 60, 20 * 60, 21 * 60];
 
-  late final _hour = TextEditingController(
-    text: (widget.initial ~/ 60).toString().padLeft(2, '0'),
-  );
-  late final _minute = TextEditingController(
-    text: (widget.initial % 60).toString().padLeft(2, '0'),
-  );
+  late int _minutes = widget.initial.clamp(0, 24 * 60 - 1);
 
-  @override
-  void dispose() {
-    _hour.dispose();
-    _minute.dispose();
-    super.dispose();
-  }
-
-  int? get _value {
-    final h = int.tryParse(_hour.text);
-    final m = int.tryParse(_minute.text);
-    if (h == null || m == null || h > 23 || m > 59) return null;
-    return h * 60 + m;
-  }
-
-  void _setQuick(int minutes) => setState(() {
-    _hour.text = (minutes ~/ 60).toString().padLeft(2, '0');
-    _minute.text = (minutes % 60).toString().padLeft(2, '0');
-  });
+  void _setQuick(int minutes) => setState(() => _minutes = minutes);
 
   static String _clock(int minutes) =>
       '${(minutes ~/ 60).toString().padLeft(2, '0')}.'
@@ -752,40 +731,7 @@ class _ReminderTimeBodyState extends State<_ReminderTimeBody> {
   @override
   Widget build(BuildContext context) {
     final tokens = DuneTokens.of(context);
-    final value = _value;
-    OutlineInputBorder border(Color color) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(16),
-      borderSide: BorderSide(color: color),
-    );
-    Widget field(Key key, TextEditingController controller, String hint) =>
-        SizedBox(
-          width: 80,
-          child: TextField(
-            key: key,
-            controller: controller,
-            keyboardType: TextInputType.number,
-            textAlign: TextAlign.center,
-            maxLength: 2,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            onChanged: (_) => setState(() {}),
-            style: DuneText.amount(context, size: 26),
-            decoration: InputDecoration(
-              counterText: '',
-              hintText: hint,
-              hintStyle: DuneText.body(
-                context,
-                size: 12,
-                color: tokens.textSoft,
-              ),
-              filled: true,
-              fillColor: tokens.glassTop,
-              contentPadding: const EdgeInsets.symmetric(vertical: 12),
-              enabledBorder: border(tokens.controlRim),
-              focusedBorder: border(const Color(0xFFE8862F)),
-              border: border(tokens.controlRim),
-            ),
-          ),
-        );
+    final value = _minutes;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -812,36 +758,19 @@ class _ReminderTimeBodyState extends State<_ReminderTimeBody> {
           style: DuneText.body(context, size: 13, color: tokens.textSoft),
         ),
         const SizedBox(height: 8),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            field(const Key('reminder-hour'), _hour, 'Jam'.tr),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              child: Text(':', style: DuneText.amount(context, size: 28)),
-            ),
-            field(const Key('reminder-minute'), _minute, 'Menit'.tr),
-          ],
+        // Roda jam 3D (W06): hasilnya sama dengan kolom jam : menit di klasik.
+        DuneTimeWheel(
+          key: const Key('reminder-wheel'),
+          hour: value ~/ 60,
+          minute: value % 60,
+          hourLabel: 'Jam'.tr,
+          minuteLabel: 'Menit'.tr,
+          onChanged: (h, m) => setState(() => _minutes = h * 60 + m),
         ),
-        if (value == null) ...[
-          const SizedBox(height: 8),
-          Center(
-            child: Text(
-              'Jam 00-23, menit 00-59.'.tr,
-              style: DuneText.body(
-                context,
-                size: 12,
-                color: const Color(0xFFE88A6C),
-              ),
-            ),
-          ),
-        ],
         const SizedBox(height: 20),
         DuneButton(
           label: 'Simpan'.tr,
-          onPressed: value == null
-              ? null
-              : () => Navigator.of(context).pop(value),
+          onPressed: () => Navigator.of(context).pop(value),
         ),
       ],
     );
