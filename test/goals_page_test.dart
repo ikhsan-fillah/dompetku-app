@@ -190,7 +190,7 @@ void main() {
             textScale: scale,
             percent: 16,
           );
-          expect(find.byType(DunePage), findsOneWidget);
+          expect(find.byType(DuneBackdrop), findsOneWidget);
           expect(
             findDuneAsset(
               appearance == Appearance.duneDay
@@ -202,13 +202,20 @@ void main() {
           expect(find.text('Rp 1.250.000'), findsOneWidget);
           expect(find.text('13%'), findsOneWidget);
           expect(
-            find.textContaining('Rencana sisihkan Rp 800.000 per bulan'),
+            find.textContaining('Sisihkan Rp 800.000 per bulan'),
             findsOneWidget,
           );
 
-          await tester.tap(find.text('Laptop baru'));
+          // Riwayat dibuka dari tombolnya di halaman, lalu lembar ditutup.
+          await tester.tap(find.text('Riwayat'));
           await tester.pumpAndSettle();
-          expect(find.text('Riwayat'), findsOneWidget);
+          expect(find.textContaining('Saldo awal'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+          await tester.tapAt(const Offset(180, 20));
+          await tester.pumpAndSettle();
+
+          await tester.tap(find.text('Setor'));
+          await tester.pumpAndSettle();
           await tester.tap(find.byKey(const Key('goal-step-plus')));
           await tester.pump();
           await tester.enterText(

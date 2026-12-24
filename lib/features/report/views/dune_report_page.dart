@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:dompetku_app/features/trend/services/trend_style_preference.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -65,6 +66,15 @@ class _DuneReportPageState extends State<DuneReportPage> {
   final Set<int> _closed = <int>{};
   final Set<int> _opened = <int>{};
   DateTime? _seenMonth;
+
+  @override
+  void initState() {
+    super.initState();
+    // Pilihan garis/batang bertahan antar buka, sama seperti di tema klasik.
+    TrendStylePreference.loadAsLine().then((line) {
+      if (mounted && line == _bars) setState(() => _bars = !line);
+    });
+  }
 
   bool _isCurrent(DateTime month) {
     final now = DateTime.now();
@@ -319,7 +329,10 @@ class _DuneReportPageState extends State<DuneReportPage> {
               trend: trend,
               bars: _bars,
               scrub: _scrub,
-              onBars: (v) => setState(() => _bars = v),
+              onBars: (v) {
+                setState(() => _bars = v);
+                TrendStylePreference.saveAsLine(!v);
+              },
               onScrub: (v) => setState(() => _scrub = v),
               month: month,
             ),
@@ -869,29 +882,44 @@ class _FlowRow extends StatelessWidget {
               height: 1.55,
             ),
           ),
-          const Spacer(),
-          Text(
-            amount,
-            style: DuneText.body(
-              context,
-              size: 14,
-              weight: FontWeight.w700,
-              height: 1.55,
-            ),
-          ),
-          if (tag.isNotEmpty) ...[
-            const SizedBox(width: 10),
-            Text(
-              tag,
-              style: DuneText.body(
-                context,
-                size: 12.5,
-                weight: FontWeight.w600,
-                color: tagColor,
-                height: 1.4,
+          // Angka dan tag mengecil bila ruang tidak cukup (teks besar, layar
+          // sempit) alih-alih meluap.
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      amount,
+                      style: DuneText.body(
+                        context,
+                        size: 14,
+                        weight: FontWeight.w700,
+                        height: 1.55,
+                      ),
+                    ),
+                    if (tag.isNotEmpty) ...[
+                      const SizedBox(width: 10),
+                      Text(
+                        tag,
+                        style: DuneText.body(
+                          context,
+                          size: 12.5,
+                          weight: FontWeight.w600,
+                          color: tagColor,
+                          height: 1.4,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
             ),
-          ],
+          ),
         ],
       ),
     );
@@ -1085,25 +1113,35 @@ class _Daily extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Text(
-                label,
-                style: DuneText.body(
-                  context,
-                  size: 14,
-                  weight: FontWeight.w400,
-                  color: tokens.textSoft,
-                  height: 1.55,
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: DuneText.body(
+                    context,
+                    size: 14,
+                    weight: FontWeight.w400,
+                    color: tokens.textSoft,
+                    height: 1.55,
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
               if (shownIndex != null)
-                RollingText(
-                  formatIdr(amount),
-                  style: DuneText.body(
-                    context,
-                    size: 16,
-                    weight: FontWeight.w700,
-                    height: 1.2,
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: RollingText(
+                      formatIdr(amount),
+                      style: DuneText.body(
+                        context,
+                        size: 16,
+                        weight: FontWeight.w700,
+                        height: 1.2,
+                      ),
+                    ),
                   ),
                 ),
             ],
@@ -1249,14 +1287,15 @@ class _CategoryRow extends StatelessWidget {
           child: Column(
             children: [
               if (!first) const _Divider(),
-              SizedBox(
-                height: first ? 70 : 69,
+              ConstrainedBox(
+                constraints: BoxConstraints(minHeight: first ? 70 : 69),
                 child: Row(
                   children: [
                     _Disc(icon: DuneCategory.icon(item.iconKey), color: color),
                     const SizedBox(width: 13),
                     Expanded(
                       child: Column(
+                        mainAxisSize: MainAxisSize.min,
                         mainAxisAlignment: MainAxisAlignment.center,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -1475,8 +1514,8 @@ class _ProviderRow extends StatelessWidget {
     final tokens = DuneTokens.of(context);
     final name = PaymentProvider.label(p.provider!);
     final known = PaymentProvider.byKey(p.provider);
-    return SizedBox(
-      height: 38,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 38),
       child: Row(
         children: [
           const SizedBox(width: 6),
@@ -1499,8 +1538,12 @@ class _ProviderRow extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Text(
+                Flexible(
+                  child: Text(
                   '@count catatan'.trParams({'count': '${p.count}'}),
+                  maxLines: 1,
+                  overflow: TextOverflow.fade,
+                  softWrap: false,
                   style: DuneText.body(
                     context,
                     size: 13,
@@ -1509,6 +1552,7 @@ class _ProviderRow extends StatelessWidget {
                         ? const Color(0xFF533B29)
                         : const Color(0xFFBFA789),
                     height: 1.5,
+                  ),
                   ),
                 ),
               ],
