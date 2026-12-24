@@ -13,6 +13,7 @@ import 'package:dompetku_app/features/transaction/repositories/transaction_repos
 import 'package:dompetku_app/features/transaction/widgets/dune_transaction_form.dart';
 import 'package:dompetku_app/features/transaction/widgets/transaction_form_sheet.dart';
 import 'package:flutter/material.dart';
+import 'package:dompetku_app/core/widgets/dune/dune_progress.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -74,6 +75,7 @@ Future<_Transactions> _open(
   Size size = const Size(390, 844),
   double textScale = 1,
   Appearance appearance = Appearance.duneNight,
+  bool animate = false,
 }) async {
   await tester.binding.setSurfaceSize(size);
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -92,7 +94,7 @@ Future<_Transactions> _open(
       theme: AppTheme.light,
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context).copyWith(
-          disableAnimations: true,
+          disableAnimations: !animate,
           textScaler: TextScaler.linear(textScale),
         ),
         child: child!,
@@ -177,7 +179,9 @@ void main() {
 
   testWidgets('jumlah nol tidak bisa disimpan', (tester) async {
     final repository = await _open(tester);
-    await tester.tap(find.text('Simpan transaksi'));
+    // Jumlah kosong: tombol meminta mengisi dulu, dan mengetuknya tetap
+    // menampilkan pesan (sambil mengguncang nominal).
+    await tester.tap(find.text('Isi jumlah dulu'));
     await tester.pumpAndSettle();
     expect(find.text('Nominal harus lebih dari nol.'), findsOneWidget);
     expect(repository.inserted, isEmpty);
@@ -294,12 +298,114 @@ void main() {
     expect(tester.takeException(), isNull);
     await _tap(tester, find.text('Detail tambahan'));
     expect(tester.takeException(), isNull);
-    expect(find.text('Simpan transaksi'), findsOneWidget);
+    expect(find.text('Isi jumlah dulu'), findsOneWidget);
   });
 
   testWidgets('Siang tampil tanpa galat', (tester) async {
     await _open(tester, appearance: Appearance.duneDay);
     expect(tester.takeException(), isNull);
     expect(find.text('Catat keuangan'), findsOneWidget);
+  });
+
+  testWidgets('tulisan tombol berganti saat jumlah terisi', (tester) async {
+    await _open(tester);
+    expect(find.text('Isi jumlah dulu'), findsOneWidget);
+    expect(find.text('Simpan transaksi'), findsNothing);
+    await tester.enterText(
+      find.byKey(const ValueKey('dune-amount-input')),
+      '9000',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Simpan transaksi'), findsOneWidget);
+    expect(find.text('Isi jumlah dulu'), findsNothing);
+  });
+
+  testWidgets('tulisan tombol berubah huruf lalu kembali ke teks biasa', (
+    tester,
+  ) async {
+    await _open(tester, animate: true);
+    await tester.enterText(
+      find.byKey(const ValueKey('dune-amount-input')),
+      '9000',
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 120));
+    // Di tengah peralihan tulisan tujuan sudah bisa ditemukan.
+    expect(find.text('Simpan transaksi'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text('Simpan transaksi'), findsOneWidget);
+  });
+
+  testWidgets('memilih jenis catatan mengganti pengeluaran jadi pemasukan', (
+    tester,
+  ) async {
+    await _open(tester);
+    await tester.tap(find.text('Pemasukan'));
+    await tester.pumpAndSettle();
+    expect(
+      Get.find<TransactionFormController>().type.value,
+      TransactionType.income,
+    );
+  });
+
+  for (final animate in [false, true]) {
+    testWidgets(
+      'ketuk simpan dua kali cepat hanya menyimpan satu catatan '
+      '(animasi ${animate ? 'nyala' : 'mati'})',
+      (tester) async {
+        final repository = await _open(tester, animate: animate);
+        await tester.enterText(
+          find.byKey(const ValueKey('dune-amount-input')),
+          '4000',
+        );
+        await tester.pumpAndSettle();
+        final save = find.text('Simpan transaksi');
+        await tester.tap(save);
+        await tester.tap(save, warnIfMissed: false);
+        await tester.pumpAndSettle();
+        expect(repository.inserted, hasLength(1));
+        expect(find.text('Catat keuangan'), findsNothing);
+      },
+    );
+  }
+
+  testWidgets('menyimpan memainkan cincin lalu centang sebelum menutup', (
+    tester,
+  ) async {
+    final repository = await _open(tester, animate: true);
+    await tester.enterText(
+      find.byKey(const ValueKey('dune-amount-input')),
+      '4000',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Simpan transaksi'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    // Data sudah tersimpan, lembar belum menutup.
+    expect(repository.inserted, hasLength(1));
+    expect(find.text('Catat keuangan'), findsOneWidget);
+    expect(find.byType(DuneProgressRing), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text('Catat keuangan'), findsNothing);
+  });
+
+  testWidgets('tombol simpan terbelah: pilihan draf muncul dari panah', (
+    tester,
+  ) async {
+    final repository = await _open(tester);
+    await tester.enterText(
+      find.byKey(const ValueKey('dune-amount-input')),
+      '7000',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Simpan sebagai draf'), findsNothing);
+    await tester.tap(find.byKey(const Key('save-branch')));
+    await tester.pumpAndSettle();
+    expect(find.text('Simpan sebagai draf'), findsOneWidget);
+    expect(find.text('Simpan dan tambah lagi'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('save-branch')));
+    await tester.pumpAndSettle();
+    expect(find.text('Simpan sebagai draf'), findsNothing);
+    expect(repository.inserted, isEmpty);
   });
 }

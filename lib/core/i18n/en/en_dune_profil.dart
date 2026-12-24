@@ -91,4 +91,5 @@ const Map<String, String> enDuneProfil = {
   'Hapus angka': 'Delete digit',
   'Pakai': 'Use',
   'Lepas pilihan': 'Clear selection',
+  'Isi jumlah dulu': 'Enter an amount first',
 };

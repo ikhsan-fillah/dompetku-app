@@ -425,3 +425,102 @@ Future<void> duneFlyProcess(
   entry.dispose();
   controller.dispose();
 }
+
+/// Percik kecil yang memancar dari tengah sekali, saat [active] berubah
+/// menjadi true (W04 `proses`). Tidak menangkap sentuhan dan boleh melewati
+/// batas induknya. Dengan "kurangi gerak" tidak tergambar.
+class DuneSparks extends StatefulWidget {
+  const DuneSparks({
+    super.key,
+    required this.active,
+    required this.color,
+    this.reach = 34,
+  });
+
+  final bool active;
+  final Color color;
+
+  /// Jarak terjauh percik dari tengah.
+  final double reach;
+
+  @override
+  State<DuneSparks> createState() => _DuneSparksState();
+}
+
+class _DuneSparksState extends State<DuneSparks>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 620),
+  );
+
+  @override
+  void didUpdateWidget(DuneSparks old) {
+    super.didUpdateWidget(old);
+    if (widget.active && !old.active) {
+      if (!(MediaQuery.maybeDisableAnimationsOf(context) ?? false)) {
+        _controller.forward(from: 0);
+      }
+    } else if (!widget.active) {
+      _controller.value = 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: CustomPaint(
+      painter: _SparkPainter(
+        progress: _controller,
+        color: widget.color,
+        reach: widget.reach,
+      ),
+    ),
+  );
+}
+
+class _SparkPainter extends CustomPainter {
+  _SparkPainter({
+    required this.progress,
+    required this.color,
+    required this.reach,
+  }) : super(repaint: progress);
+
+  final Animation<double> progress;
+  final Color color;
+  final double reach;
+
+  static const _count = 14;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final t = progress.value;
+    if (t <= 0 || t >= 1) return;
+    final center = size.center(Offset.zero);
+    final out = Curves.easeOutCubic.transform(t);
+    final fade = (1 - t).clamp(0.0, 1.0);
+    final paint = Paint()
+      ..style = PaintingStyle.fill
+      ..color = color.withValues(alpha: color.a * fade);
+    for (var i = 0; i < _count; i++) {
+      final angle = (i / _count) * math.pi * 2 + (i.isOdd ? 0.12 : 0);
+      // Percik bergantian dekat dan jauh supaya tidak seperti roda.
+      final distance = reach * (i.isEven ? 1 : 0.68) * out + 6;
+      final radius = (i.isEven ? 2.6 : 1.8) * (1 - t * 0.6);
+      canvas.drawCircle(
+        center + Offset(math.cos(angle), math.sin(angle)) * distance,
+        radius,
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SparkPainter old) =>
+      old.color != color || old.reach != reach;
+}
