@@ -16,6 +16,12 @@ import '../../../core/utils/formatter.dart';
 import '../services/recap_calculation_service.dart';
 import '../services/recap_data_loader.dart';
 import '../../../core/i18n/app_language.dart';
+import '../widgets/dune_monthly_card_data.dart';
+import '../widgets/dune_monthly_story.dart';
+import '../widgets/dune_monthly_story_more.dart';
+import '../widgets/dune_story_frame.dart';
+import '../../../core/services/appearance_service.dart';
+import '../../../core/theme/dune/dune_theme.dart';
 import '../widgets/recap_widgets.dart';
 import '../widgets/story_frame.dart';
 import '../widgets/story_scene.dart';
@@ -24,10 +30,18 @@ import 'yearly_recap_page.dart';
 
 /// Recap satu bulan dalam bentuk story: 8 kartu, auto-advance 6 detik.
 class MonthlyRecapPage extends StatelessWidget {
-  const MonthlyRecapPage({super.key, required this.year, required this.month});
+  const MonthlyRecapPage({
+    super.key,
+    required this.year,
+    required this.month,
+    this.initialCard = 0,
+  });
 
   final int year;
   final int month;
+
+  /// Kartu yang dibuka lebih dulu (dipakai tes render tema Dune).
+  final int initialCard;
 
   @override
   Widget build(BuildContext context) {
@@ -85,11 +99,70 @@ class MonthlyRecapPage extends StatelessWidget {
           // Membuka rekap dua bulan berurutan memberi medali.
           unawaited(Get.find<MedalWatcher>().recapOpened(year, month));
         }
-        return StoryFrame(
-          footer: 'Tally · ${recapMonthNames[month - 1]} $year',
-          cards: _cards(recap, data),
+        return AppearanceBuilder(
+          builder: (context, appearance) => appearance.isDune
+              ? DuneScope(
+                  isDay: appearance == Appearance.duneDay,
+                  child: Builder(
+                    builder: (context) => _duneStory(recap, data),
+                  ),
+                )
+              : StoryFrame(
+                  footer: 'Tally · ${recapMonthNames[month - 1]} $year',
+                  cards: _cards(recap, data),
+                ),
         );
       },
+    );
+  }
+
+  /// Kartu Rekap bulanan bertema Dune (L30-L39). Isi dan datanya sama dengan
+  /// kartu klasik; hanya rupa dan geraknya yang berbeda.
+  Widget _duneStory(MonthlyRecap recap, RecapData data) {
+    final streakDays = SpendingCalendarService.completeMonthDays(
+      month: DateTime(year, month),
+      recorded: SpendingCalendarService.recordedDays(
+        data.transactions,
+        data.noSpend,
+      ),
+      now: DateTime.now(),
+    );
+    final count =
+        8 + (recap.dailyLimit != null ? 1 : 0) + (streakDays != null ? 1 : 0);
+    final card = MonthlyCardData(
+      recap: recap,
+      data: data,
+      cardCount: count,
+      streakDays: streakDays,
+    );
+    return DuneStoryFrame(
+      label: 'Rekap @name'.trParams({'name': card.name}),
+      initialIndex: initialCard,
+      cards: [
+        DuneStoryCard(
+          auto: false,
+          bottomHold: 100,
+          builder: (_) => DuneMonthCover(card: card),
+        ),
+        DuneStoryCard(builder: (_) => DuneMonthTotal(card: card)),
+        DuneStoryCard(builder: (_) => DuneMonthDays(card: card)),
+        DuneStoryCard(builder: (_) => DuneMonthCategory(card: card)),
+        DuneStoryCard(builder: (_) => DuneMonthReceipt(card: card)),
+        DuneStoryCard(builder: (_) => DuneMonthRegulars(card: card)),
+        if (recap.dailyLimit != null)
+          DuneStoryCard(builder: (_) => DuneMonthLimit(card: card)),
+        DuneStoryCard(builder: (_) => DuneMonthReport(card: card)),
+        if (streakDays != null)
+          DuneStoryCard(
+            fixedDay: true,
+            builder: (_) => DuneMonthStreak(card: card),
+          ),
+        DuneStoryCard(
+          auto: false,
+          bottomHold: 170,
+          builder: (_) => DuneMonthSaved(card: card),
+        ),
+      ],
     );
   }
 

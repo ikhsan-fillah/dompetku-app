@@ -137,32 +137,43 @@ class RekapFixture {
       for (var d = 1; d <= 30; d++)
         if (!quiet.contains(d)) d,
     ];
-    var k = 0;
-    int nextDay() => days[k++ % days.length];
+    // Hari termahal (14 Nov) hanya memuat satu belanjaan: Rp 245.000.
+    final others = [for (final d in days) if (d != 14) d];
+    // Makanan: 22 pembelian, Rp 584.000.
     for (var i = 0; i < 22; i++) {
-      _add(11, days[i], 1, i == 0 ? 584000 - 21 * 26500 : 26500,
-          merchant: i < 9
-              ? 'Warung Bu Sri'
-              : i < 13
-              ? 'Kopi Tuku Margonda'
-              : 'Makan siang $i');
+      _add(
+        11,
+        others[i % others.length],
+        1,
+        i < 9
+            ? 18000
+            : i < 13
+            ? 23000
+            : (i == 21 ? 38000 : 36500),
+        merchant: i < 9
+            ? 'Warung Bu Sri'
+            : i < 13
+            ? 'Kopi Tuku Margonda'
+            : 'Makan siang $i',
+      );
     }
     _add(11, 14, 2, 245000, merchant: 'Toko Laptop');
     for (var i = 0; i < 5; i++) {
-      _add(11, nextDay() == 14 ? 15 : days[(i * 3 + 2) % days.length], 2,
-          22200,
+      _add(11, others[(i * 4 + 3) % others.length], 2, 22200,
           merchant: 'Indomaret Point Kukusan');
     }
     for (var i = 0; i < 3; i++) {
-      _add(11, days[i * 7 + 1], 3, i == 0 ? 340000 - 2 * 100000 : 100000,
+      _add(11, others[(i * 7 + 1) % others.length], 3,
+          i == 0 ? 140000 : 100000,
           title: 'Tagihan $i');
     }
     for (var i = 0; i < 14; i++) {
-      _add(11, days[(i * 2) % days.length], 4, 15000, title: 'Ojek $i');
+      _add(11, others[(i * 2) % others.length], 4, 15000, title: 'Ojek $i');
     }
-    _add(11, days[4], 5, 37000, merchant: 'Indomaret Point Kukusan');
-    _add(11, days[10], 5, 46500, title: 'Film');
-    _add(11, days[15], 5, 46500, title: 'Musik');
+    _add(11, others[4], 5, 37000, merchant: 'Indomaret Point Kukusan');
+    _add(11, others[10], 5, 46500, title: 'Film');
+    _add(11, others[15], 5, 46500, title: 'Musik');
+    _add(11, 1, 6, 4500000, title: 'Gaji', income: true);
 
     // Anggaran: batas bulanan keseluruhan dan empat batas kategori di November.
     for (var m = 1; m <= 12; m++) {
