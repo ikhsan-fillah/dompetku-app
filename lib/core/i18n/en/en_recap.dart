@@ -118,6 +118,14 @@ const Map<String, String> enRecap = {
   'Bulan · @year': 'Month · @year',
   'Rekap @year · sejauh ini': '@year recap · so far',
   'Rekap @year': '@year recap',
+  'Rekap @name': '@name recap',
+  'Kamu mencatat setiap hari di bulan @name, seperti muad’dib yang bertahan dengan sedikit air.':
+      'You logged every day in @name, like Muad’Dib surviving on very little water.',
+  'Makin besar bulannya, makin banyak yang keluar. @a dan @b paling berat.':
+      'The bigger the month, the more went out. @a and @b weighed the most.',
+  'Itu rentetan terpanjangmu tahun ini. Totalnya ada @days hari tanpa belanja.':
+      'That was your longest streak this year: @days days without spending.',
+
   '@label · sejauh ini': '@label · so far',
   '@amount\ndibelanjakan': '@amount\nspent',
   // Rekap dan Medali bertema Dune

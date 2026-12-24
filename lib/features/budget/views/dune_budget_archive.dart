@@ -122,7 +122,12 @@ class _ArchivedRow extends StatelessWidget {
                 const SizedBox(height: 9),
                 Row(
                   children: [
-                    _RestorePill(onTap: onRestore, name: item.budget.name),
+                    Flexible(
+                      child: _RestorePill(
+                        onTap: onRestore,
+                        name: item.budget.name,
+                      ),
+                    ),
                     const SizedBox(width: 6),
                     Semantics(
                       button: true,
@@ -190,14 +195,19 @@ class _RestorePill extends StatelessWidget {
             children: [
               Icon(DuneIcons.pulihkan, size: 20, color: tokens.text),
               const SizedBox(width: 8),
-              Text(
-                'Pulihkan'.tr,
-                style: DuneText.body(
-                  context,
-                  size: 14,
-                  weight: FontWeight.w600,
-                  color: tokens.text,
-                  height: 1.4,
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    'Pulihkan'.tr,
+                    style: DuneText.body(
+                      context,
+                      size: 14,
+                      weight: FontWeight.w600,
+                      color: tokens.text,
+                      height: 1.4,
+                    ),
+                  ),
                 ),
               ),
             ],

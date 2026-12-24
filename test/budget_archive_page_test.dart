@@ -116,8 +116,15 @@ void main() {
       expect(find.byType(DunePage), findsOneWidget);
       expect(find.text('Lama'), findsOneWidget);
       expect(find.text('Aktif'), findsNothing);
-      expect(find.byTooltip('Pulihkan'), findsOneWidget);
-      expect(find.byTooltip('Hapus'), findsOneWidget);
+      bool labelled(String label) => find
+          .byWidgetPredicate(
+            (w) => w is Semantics && w.properties.label == label,
+          )
+          .evaluate()
+          .length ==
+          1;
+      expect(labelled('Pulihkan Lama'), isTrue);
+      expect(labelled('Hapus Lama'), isTrue);
       expect(tester.takeException(), isNull);
       expect(controller.archived.value.status, ResourceStatus.success);
     });

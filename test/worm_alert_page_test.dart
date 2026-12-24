@@ -57,8 +57,15 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   }
 
-  String text(WidgetTester tester, String key) =>
-      tester.widget<Text>(find.byKey(Key(key))).data!;
+  /// Teks sebuah elemen berkunci; "Rp" dan angkanya dirangkai spasi tak
+  /// terputus, jadi disamakan ke spasi biasa.
+  String text(WidgetTester tester, String key) {
+    final keyed = find.byKey(Key(key));
+    final finder = tester.widget(keyed) is Text
+        ? keyed
+        : find.descendant(of: keyed, matching: find.byType(Text)).first;
+    return tester.widget<Text>(finder).data!.replaceAll('\u00A0', ' ');
+  }
 
   for (final appearance in Appearance.values) {
     for (final scale in [1.0, 1.3]) {

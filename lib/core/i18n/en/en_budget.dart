@@ -1,4 +1,8 @@
 const Map<String, String> enBudget = {
+  'Sama dengan bulan lalu': 'Same as last month',
+  '@count kali': '@count times',
+  'Jika tombolnya abu-abu (Android 13+), buka Info aplikasi, ketuk ⋮ > "Izinkan pengaturan terbatas", lalu kembali dan aktifkan.':
+      'If the button is greyed out (Android 13+), open App info, tap ⋮ > "Allow restricted settings", then come back and turn it on.',
   'Terpakai @used dari @limit, dan masih ada @days hari sampai akhir periode.':
       'Spent @used of @limit, with @days days left until the end of the period.',
   'Batas anggaran': 'Budget limit',

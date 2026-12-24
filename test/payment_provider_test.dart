@@ -53,7 +53,7 @@ void main() {
     ]);
     expect(
       PaymentProvider.shown(PaymentMethod.bankTransfer).map((p) => p.key),
-      ['bca', 'bri', 'bni', 'mandiri', 'jago'],
+      ['jago', 'bri', 'bca', 'bni', 'mandiri'],
     );
     expect(PaymentProvider.shown(PaymentMethod.qris), isEmpty);
   });
