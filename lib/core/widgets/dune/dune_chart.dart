@@ -226,10 +226,12 @@ class _DuneDayChartState extends State<DuneDayChart>
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTapDown: (d) => _scrub(d.localPosition.dx, width),
-            onTapUp: (_) =>
-                Future<void>.delayed(const Duration(milliseconds: 2400), () {
-                  if (mounted) _end();
-                }),
+            onTapUp: (_) => Future<void>.delayed(
+              const Duration(milliseconds: 2400),
+              () {
+                if (mounted) _end();
+              },
+            ),
             onHorizontalDragStart: (d) => _scrub(d.localPosition.dx, width),
             onHorizontalDragUpdate: (d) => _scrub(d.localPosition.dx, width),
             onHorizontalDragEnd: (_) => _end(),
@@ -262,8 +264,7 @@ class _ChartPainter extends CustomPainter {
 
   final _DuneDayChartState state;
 
-  double _x(int i, int n, double width) =>
-      6 + i * (width - 12) / math.max(1, n - 1);
+  double _x(int i, int n, double width) => 6 + i * (width - 12) / math.max(1, n - 1);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -355,8 +356,7 @@ class _ChartPainter extends CustomPainter {
         final local = ((grow * 1.5) - (i / n) * 0.5).clamp(0.0, 1.0);
         final top = has ? math.min(ys[i], d - 3.0) : d - 3.0;
         final shownTop = d - (d - top) * local;
-        final bottom =
-            (shownTop + 3) + (d - (shownTop + 3)) * bar.clamp(0.0, 1.0);
+        final bottom = (shownTop + 3) + (d - (shownTop + 3)) * bar.clamp(0.0, 1.0);
         final dim = has && state._target != null && state._target != i;
         final paint = Paint()
           ..color = (has ? w.color : w.trackColor).withValues(

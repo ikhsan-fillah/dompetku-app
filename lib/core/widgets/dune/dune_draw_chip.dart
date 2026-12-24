@@ -56,7 +56,11 @@ class DuneDrawChip extends StatelessWidget {
                   child: DecoratedBox(
                     decoration: ShapeDecoration(
                       shape: const StadiumBorder(),
-                      color: Color.lerp(tokens.panelTop, tokens.text, fill),
+                      color: Color.lerp(
+                        tokens.panelTop,
+                        tokens.text,
+                        fill,
+                      ),
                     ),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(

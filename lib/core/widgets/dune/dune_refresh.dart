@@ -208,5 +208,6 @@ class _SunPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_SunPainter old) => old.pull != pull || old.color != color;
+  bool shouldRepaint(_SunPainter old) =>
+      old.pull != pull || old.color != color;
 }

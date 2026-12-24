@@ -74,9 +74,7 @@ class _DuneHoldButtonState extends State<DuneHoldButton>
     final tokens = DuneTokens.of(context);
     final reduce = MediaQuery.disableAnimationsOf(context);
     const red = Color(0xFFB8482A);
-    final ink = tokens.isDay
-        ? const Color(0xFF7A2A14)
-        : const Color(0xFFF2A98C);
+    final ink = tokens.isDay ? const Color(0xFF7A2A14) : const Color(0xFFF2A98C);
     return Semantics(
       button: true,
       enabled: !widget.busy,
@@ -130,9 +128,7 @@ class _DuneHoldButtonState extends State<DuneHoldButton>
                               context,
                               size: 16,
                               weight: FontWeight.w700,
-                              color: value > 0.5
-                                  ? const Color(0xFFFFF1E8)
-                                  : ink,
+                              color: value > 0.5 ? const Color(0xFFFFF1E8) : ink,
                             ),
                           ),
                         ),
