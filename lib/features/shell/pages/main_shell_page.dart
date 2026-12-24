@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -127,28 +129,42 @@ class MainShellPage extends GetView<MainShellController> {
 }
 
 class _NavSlot extends StatelessWidget {
-  const _NavSlot({required this.child});
+  const _NavSlot({required this.child, this.dune = false});
 
   final Widget child;
+
+  /// Tema Dune: batang 12 dari kiri dan kanan, 18 dari bawah (prototipe).
+  final bool dune;
 
   @override
   Widget build(BuildContext context) => Positioned(
     left: 0,
     right: 0,
     bottom: 0,
-    child: SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-        child: child,
-      ),
-    ),
+    child: dune
+        ? Padding(
+            padding: EdgeInsets.fromLTRB(
+              12,
+              0,
+              12,
+              // Di perangkat dengan gestur sistem, batang naik secukupnya.
+              18 + math.max(0, MediaQuery.viewPaddingOf(context).bottom - 10),
+            ),
+            child: child,
+          )
+        : SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+              child: child,
+            ),
+          ),
   );
 }
 
 /// Tab dan navigasi tema Dune. Tab yang belum punya versi Dune tetap klasik,
 /// dan navigasinya memakai warna Siang supaya terbaca di atas kertas terang.
-class _DuneBody extends StatelessWidget {
+class _DuneBody extends StatefulWidget {
   const _DuneBody({
     required this.isDay,
     required this.tab,
@@ -164,30 +180,56 @@ class _DuneBody extends StatelessWidget {
   final Widget nav;
 
   @override
+  State<_DuneBody> createState() => _DuneBodyState();
+}
+
+class _DuneBodyState extends State<_DuneBody> {
+  /// Navigasi mengecil saat halaman digulir ke bawah.
+  final _compact = ValueNotifier<bool>(false);
+
+  @override
+  void didUpdateWidget(_DuneBody old) {
+    super.didUpdateWidget(old);
+    if (old.tab != widget.tab) _compact.value = false;
+  }
+
+  @override
+  void dispose() {
+    _compact.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final dunePage = page;
+    final isDay = widget.isDay;
+    final tab = widget.tab;
+    final classicPage = widget.classicPage;
+    final dunePage = widget.page;
     final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     return Stack(
       children: [
         Positioned.fill(
-          child: AnimatedSwitcher(
-            duration: reduce
-                ? Duration.zero
-                : const Duration(milliseconds: 300),
-            switchInCurve: Curves.easeOutCubic,
-            switchOutCurve: Curves.easeInCubic,
-            transitionBuilder: (child, animation) => FadeTransition(
-              opacity: animation,
-              child: ScaleTransition(
-                scale: animation.drive(Tween(begin: 1.03, end: 1)),
-                child: child,
+          child: DuneNavScrollListener(
+            compact: _compact,
+            child: AnimatedSwitcher(
+              duration: reduce
+                  ? Duration.zero
+                  : const Duration(milliseconds: 300),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeInCubic,
+              transitionBuilder: (child, animation) => FadeTransition(
+                opacity: animation,
+                child: ScaleTransition(
+                  scale: animation.drive(Tween(begin: 1.03, end: 1)),
+                  child: child,
+                ),
               ),
-            ),
-            child: KeyedSubtree(
-              key: ValueKey(tab),
-              child: dunePage == null
-                  ? ColoredBox(color: AppColors.paper, child: classicPage())
-                  : DuneScope(isDay: isDay, child: dunePage),
+              child: KeyedSubtree(
+                key: ValueKey(tab),
+                child: dunePage == null
+                    ? ColoredBox(color: AppColors.paper, child: classicPage())
+                    : DuneScope(isDay: isDay, child: dunePage),
+              ),
             ),
           ),
         ),
@@ -196,7 +238,10 @@ class _DuneBody extends StatelessWidget {
           child: Stack(
             children: [
               if (dunePage != null) const _NavFade(),
-              _NavSlot(child: nav),
+              _NavSlot(
+                dune: true,
+                child: DuneNavShrink(compact: _compact, child: widget.nav),
+              ),
             ],
           ),
         ),

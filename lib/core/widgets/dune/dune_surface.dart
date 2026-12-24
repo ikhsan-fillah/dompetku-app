@@ -27,10 +27,7 @@ class DunePanel extends StatelessWidget {
     final tokens = DuneTokens.of(context);
     return CustomPaint(
       painter: tokens.isDay
-          ? _OutsideShadowPainter(
-              radius: radius,
-              shadows: _panelShadows(tokens),
-            )
+          ? OutsideShadowPainter(radius: radius, shadows: _panelShadows(tokens))
           : null,
       foregroundPainter: _RimPainter(
         color: selected ? tokens.accent : tokens.panelRim,
@@ -66,8 +63,8 @@ class DunePanel extends StatelessWidget {
 /// `BoxShadow` biasa juga menggambar di bawah kotak; untuk kotak tembus
 /// pandang atau kaca ([BackdropFilter] ikut memburamkan bayangan itu) hasilnya
 /// kotor dan terlalu gelap.
-class _OutsideShadowPainter extends CustomPainter {
-  _OutsideShadowPainter({required this.radius, required this.shadows});
+class OutsideShadowPainter extends CustomPainter {
+  OutsideShadowPainter({required this.radius, required this.shadows});
 
   final double radius;
   final List<BoxShadow> shadows;
@@ -103,7 +100,7 @@ class _OutsideShadowPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_OutsideShadowPainter old) =>
+  bool shouldRepaint(OutsideShadowPainter old) =>
       old.radius != radius || !listEquals(old.shadows, shadows);
 }
 
@@ -163,7 +160,7 @@ class DuneGlass extends StatelessWidget {
     final tokens = DuneTokens.of(context);
     final shape = BorderRadius.circular(radius);
     return CustomPaint(
-      painter: _OutsideShadowPainter(
+      painter: OutsideShadowPainter(
         radius: radius,
         shadows: [
           if (tokens.isDay) BoxShadow(color: tokens.glassRing, spreadRadius: 1),
