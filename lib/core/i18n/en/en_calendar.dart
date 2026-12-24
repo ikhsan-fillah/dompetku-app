@@ -32,4 +32,9 @@ const Map<String, String> enCalendar = {
   'Tandai tidak belanja': 'Mark as no spending',
   'Bulan penuh berarti pengeluaran hari itu tiga kali rata-rata harian bulan ini atau lebih.':
       'A full moon means that day’s spending was three times this month’s daily average or more.',
+  'Bulan purnama: 3x rata-rata harian.': 'Full moon: 3x the daily average.',
+  'Makin penuh bulannya, makin banyak belanjanya': 'The fuller the moon, the more spent',
+  'Tanpa belanja': 'No spending',
+  'Hari boros': 'Splurge day',
+  'Terbesar: @title @amount': 'Largest: @title @amount',
 };
