@@ -180,8 +180,10 @@ void main() {
           expect(find.text('Konfirmasi semua'), findsOneWidget);
           expect(find.text('Ojek 1'), findsOneWidget);
           expect(find.text('Transport'), findsOneWidget);
-          expect(find.text('Konfirmasi'), findsOneWidget);
-          expect(find.text('Abaikan'), findsOneWidget);
+          // Tiga tombol bulat: buang, ubah, simpan.
+          expect(find.byTooltip('Buang draf'), findsOneWidget);
+          expect(find.byTooltip('Ubah draf'), findsOneWidget);
+          expect(find.byTooltip('Simpan draf'), findsOneWidget);
           expect(tester.takeException(), isNull);
 
           await tester.tap(find.byKey(const Key('draft-category')));

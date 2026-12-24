@@ -261,3 +261,32 @@ class _RenderMeasure extends RenderProxyBox {
     onHeight(size.height);
   }
 }
+
+/// Isi lembar tarik yang mengisi tinggi lembar (`Spacer` mendorong tombol ke
+/// bawah) tetapi bisa digulir bila layar pendek atau teks diperbesar, supaya
+/// tidak meluap. [padding] dikurangkan dari tinggi minimum.
+class DuneSheetBody extends StatelessWidget {
+  const DuneSheetBody({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.only(top: 8, bottom: 32),
+  });
+
+  final Widget child;
+  final EdgeInsets padding;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => SingleChildScrollView(
+      padding: padding,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          minHeight: box.hasBoundedHeight
+              ? (box.maxHeight - padding.vertical).clamp(0.0, double.infinity)
+              : 0,
+        ),
+        child: IntrinsicHeight(child: child),
+      ),
+    ),
+  );
+}

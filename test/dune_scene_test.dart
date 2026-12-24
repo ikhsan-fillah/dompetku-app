@@ -18,12 +18,9 @@ Future<void> _pump(
   await tester.pumpWidget(
     MediaQuery(
       data: MediaQueryData(size: Size(width, 844), disableAnimations: true),
-      child: DuneScope(
-        isDay: isDay,
-        child: Directionality(
-          textDirection: TextDirection.ltr,
-          child: DuneBackdrop(scene: scene),
-        ),
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: DuneScope(isDay: isDay, child: DuneBackdrop(scene: scene)),
       ),
     ),
   );

@@ -607,7 +607,13 @@ class _FrontCardState extends State<_FrontCard>
   Widget _content(BuildContext context) {
     final tokens = DuneTokens.of(context);
     final income = draft.kind == TransactionType.income;
-    return Padding(
+    return LayoutBuilder(
+      builder: (context, box) => SingleChildScrollView(
+        // Teks besar: isi kartu bisa digulir, tidak meluap.
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: box.maxHeight),
+          child: IntrinsicHeight(
+            child: Padding(
       padding: const EdgeInsets.fromLTRB(22, 23, 22, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -695,6 +701,10 @@ class _FrontCardState extends State<_FrontCard>
             child: _Chips(draft: draft, controller: widget.controller),
           ),
         ],
+      ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -821,7 +831,10 @@ class _Chips extends StatelessWidget {
       }
     }
 
-    return Row(
+    // Wrap: pada teks besar chip turun ke baris berikutnya.
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
       children: [
         if (category != null) ...[
           _Pill(
@@ -831,7 +844,6 @@ class _Chips extends StatelessWidget {
             filled: true,
             onTap: change,
           ),
-          const SizedBox(width: 8),
           _Pill(label: 'Ganti kategori'.tr, onTap: change),
         ] else
           _Pill(
@@ -873,7 +885,6 @@ class _Pill extends StatelessWidget {
         child: Container(
           height: 36,
           padding: EdgeInsets.symmetric(horizontal: icon == null ? 16 : 18),
-          alignment: Alignment.center,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(999),
             color: filled
@@ -883,15 +894,20 @@ class _Pill extends StatelessWidget {
                       : tokens.background.withValues(alpha: 0.6)),
             border: filled ? null : Border.all(color: tokens.controlRim),
           ),
-          child: Row(
+          child: Center(
+            widthFactor: 1,
+            child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               if (icon != null) ...[
                 Icon(icon, size: 18, color: ink),
                 const SizedBox(width: 8),
               ],
-              Text(
+              Flexible(
+                child: Text(
                 label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: DuneText.body(
                   context,
                   size: 13,
@@ -900,7 +916,9 @@ class _Pill extends StatelessWidget {
                   height: 1.2,
                 ),
               ),
+              ),
             ],
+          ),
           ),
         ),
       ),

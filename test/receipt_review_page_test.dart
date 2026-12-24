@@ -119,6 +119,12 @@ void main() {
         (tester) async {
           await open(tester, appearance: appearance, scale: scale);
           expect(find.text('Indomie goreng x4'), findsOneWidget);
+          // Pada teks besar barang terakhir ada di bawah layar.
+          await tester.scrollUntilVisible(
+            find.text('Sabun cuci piring'),
+            100,
+            scrollable: find.byType(Scrollable).first,
+          );
           expect(find.text('Sabun cuci piring'), findsOneWidget);
           expect(find.byKey(const Key('receipt-items-match')), findsOneWidget);
           expect(

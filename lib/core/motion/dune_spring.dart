@@ -76,6 +76,7 @@ class _DuneSpringBuilderState extends State<DuneSpringBuilder>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   bool _reduce = false;
+  bool _started = false;
 
   @override
   void initState() {
@@ -90,7 +91,22 @@ class _DuneSpringBuilderState extends State<DuneSpringBuilder>
   void didChangeDependencies() {
     super.didChangeDependencies();
     _reduce = MediaQuery.disableAnimationsOf(context);
-    if (_reduce) _jump();
+    if (_reduce) {
+      _jump();
+    } else if (!_started) {
+      // Nilai awal berbeda dari tujuan: bergerak sejak pertama tampil.
+      _started = true;
+      if (_controller.value != widget.target) {
+        _controller.animateWith(
+          SpringSimulation(
+            widget.spring,
+            _controller.value,
+            widget.target,
+            _controller.velocity,
+          ),
+        );
+      }
+    }
   }
 
   @override

@@ -73,25 +73,38 @@ void main() {
   }
 
   Future<void> toTop(WidgetTester tester) async {
-    await tester.drag(find.byType(ListView), const Offset(0, 1500));
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 1500));
     await tester.pumpAndSettle();
   }
 
-  Future<void> flow(WidgetTester tester) async {
-    expect(find.text('Desember 2026'), findsOneWidget);
+  Future<void> flow(WidgetTester tester, {bool dune = false}) async {
+    // Dune menulis bulan saja di judul; klasik memakai bulan dan tahun.
+    final month = (String name) => dune ? name : '$name 2026';
+    expect(find.text(month('Desember')), findsOneWidget);
     expect(find.text('Runtun 4 hari'), findsOneWidget);
     // Hari ini terpilih: dua transaksi, yang terbesar disebut.
-    expect(find.text('23 Des 2026'), findsOneWidget);
-    expect(find.text('Pengeluaran Rp 100.000'), findsOneWidget);
-    expect(find.text('Terbesar: Sepatu (Rp 90.000)'), findsOneWidget);
-    expect(find.textContaining('Hari boros'), findsOneWidget);
+    if (dune) {
+      expect(find.text('Rabu, 23 Des'), findsOneWidget);
+      expect(find.text('−Rp 100.000'), findsOneWidget);
+      expect(
+        find.textContaining('Terbesar: Sepatu Rp 90.000'),
+        findsOneWidget,
+      );
+      // Hari boros ditandai bulan purnama dan disebut di rincian.
+      expect(find.textContaining('Bulan purnama'), findsOneWidget);
+    } else {
+      expect(find.text('23 Des 2026'), findsOneWidget);
+      expect(find.text('Pengeluaran Rp 100.000'), findsOneWidget);
+      expect(find.text('Terbesar: Sepatu (Rp 90.000)'), findsOneWidget);
+      expect(find.textContaining('Hari boros'), findsOneWidget);
+    }
     expect(tester.takeException(), isNull);
 
     // Hari kosong bisa ditandai, lalu diurungkan.
     await tapKey(tester, 'calendar-day-19');
-    expect(find.text('Belum ada catatan'), findsWidgets);
+    expect(find.textContaining('Belum ada catatan'), findsWidgets);
     await tapKey(tester, 'calendar-patch');
-    expect(find.text('Ditandai tidak belanja'), findsWidgets);
+    expect(find.textContaining('Ditandai tidak belanja'), findsWidgets);
     await toTop(tester);
     expect(find.text('Runtun 6 hari'), findsOneWidget);
     expect(noSpend.days, {DateTime(2026, 12, 19)});
@@ -103,15 +116,15 @@ void main() {
     // Hari depan tidak bisa ditandai.
     await toTop(tester);
     await tapKey(tester, 'calendar-day-27');
-    expect(find.text('Belum tiba'), findsWidgets);
+    expect(find.textContaining('Belum tiba'), findsWidgets);
     expect(find.byKey(const Key('calendar-patch')), findsNothing);
 
     // Bulan berjalan tidak bisa dilewati; mundur ke November.
     await toTop(tester);
     await tapKey(tester, 'calendar-next');
-    expect(find.text('Desember 2026'), findsOneWidget);
+    expect(find.text(month('Desember')), findsOneWidget);
     await tapKey(tester, 'calendar-prev');
-    expect(find.text('November 2026'), findsOneWidget);
+    expect(find.text(month('November')), findsOneWidget);
     expect(tester.takeException(), isNull);
   }
 
@@ -137,7 +150,7 @@ void main() {
           );
           expect(findDuneAsset('moon-krelln'), findsOneWidget);
           expect(findDuneAsset('moon-muaddib'), findsOneWidget);
-          await flow(tester);
+          await flow(tester, dune: true);
         },
       );
     }

@@ -90,8 +90,7 @@ class _DateSheetState extends State<_DateSheet> {
   @override
   Widget build(BuildContext context) {
     final tokens = DuneTokens.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(top: 8, bottom: 32),
+    return DuneSheetBody(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -207,8 +206,7 @@ class _RangeSheetState extends State<_RangeSheet> {
   Widget build(BuildContext context) {
     final tokens = DuneTokens.of(context);
     final days = _end.difference(_start).inDays + 1;
-    return Padding(
-      padding: const EdgeInsets.only(top: 8, bottom: 32),
+    return DuneSheetBody(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

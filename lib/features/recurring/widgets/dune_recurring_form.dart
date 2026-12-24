@@ -155,6 +155,8 @@ class DuneRecurringForm extends StatelessWidget {
         height: 21,
         child: Text(
           text,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: DuneText.body(
             context,
             size: 13.5,
@@ -263,11 +265,20 @@ class DuneRecurringForm extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: SizedBox(
             height: 44,
-            child: Row(
-              children: [
-                Expanded(child: _label(context, tokens, 'Berulang setiap'.tr)),
-                _StartDate(date: startDate, onTap: onPickDate),
-              ],
+            child: LayoutBuilder(
+              builder: (context, box) => Row(
+                children: [
+                  Expanded(
+                    child: _label(context, tokens, 'Berulang setiap'.tr),
+                  ),
+                  // Tanggal mulai boleh selebar yang ia butuhkan, tetapi
+                  // paling banyak dua pertiga baris (teks besar, layar sempit).
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: box.maxWidth * 0.66),
+                    child: _StartDate(date: startDate, onTap: onPickDate),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -543,8 +554,10 @@ class _CategoryRow extends StatelessWidget {
         ),
       );
     }
+    // Nama kategori mengikuti ukuran teks; tinggi barisnya ikut membesar.
+    final label = MediaQuery.textScalerOf(context).scale(19);
     return SizedBox(
-      height: 76,
+      height: 57 + label.ceilToDouble(),
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -653,13 +666,17 @@ class _StartDate extends StatelessWidget {
                   color: color,
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  label,
-                  style: DuneText.body(
-                    context,
-                    size: 14,
-                    weight: FontWeight.w600,
-                    color: color,
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: DuneText.body(
+                      context,
+                      size: 14,
+                      weight: FontWeight.w600,
+                      color: color,
+                    ),
                   ),
                 ),
               ],

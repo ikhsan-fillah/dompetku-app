@@ -113,7 +113,7 @@ class _PeriodSheetState extends State<_PeriodSheet> {
   @override
   Widget build(BuildContext context) {
     final tokens = DuneTokens.of(context);
-    return Padding(
+    return DuneSheetBody(
       padding: const EdgeInsets.fromLTRB(20, 3, 20, 32),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

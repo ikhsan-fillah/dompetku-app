@@ -270,7 +270,7 @@ class _DuneCalendarState extends State<DuneCalendar> {
     final inBand =
         end != null && end != start && !date.isBefore(start) && !date.isAfter(end);
     return _DayCell(
-      key: ValueKey('dune-day-$day'),
+      key: ValueKey('date-${date.year}-${date.month}-${date.day}'),
       day: day,
       date: date,
       enabled: enabled,

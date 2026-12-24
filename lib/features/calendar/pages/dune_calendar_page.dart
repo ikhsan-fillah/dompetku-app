@@ -251,7 +251,11 @@ class _ScrollState extends State<_Scroll> with SingleTickerProviderStateMixin {
             },
             child: SizedBox(
               height: 360,
-              child: Stack(
+              child: LayoutBuilder(
+                builder: (context, box) {
+                  // 52 px per kolom pada bingkai 390; menyempit di layar kecil.
+                  final pitch = (box.maxWidth - 26) / 7;
+                  return Stack(
                 children: [
                   Positioned.fill(
                     child: IgnorePointer(
@@ -270,9 +274,9 @@ class _ScrollState extends State<_Scroll> with SingleTickerProviderStateMixin {
                   for (var i = 0; i < cells.length; i++)
                     if (cells[i] != null)
                       Positioned(
-                        left: 14.0 + (i % 7) * 52,
+                        left: 14.0 + (i % 7) * pitch,
                         top: (i ~/ 7) * 60.0,
-                        width: 50,
+                        width: pitch - 2,
                         height: 56,
                         child: _DayCell(
                           day: cells[i]!,
@@ -281,11 +285,16 @@ class _ScrollState extends State<_Scroll> with SingleTickerProviderStateMixin {
                           isFuture: cells[i]!.date.isAfter(today),
                           onTap: () => _tap(
                             cells[i]!.date,
-                            Offset(14.0 + (i % 7) * 52 + 25, (i ~/ 7) * 60.0 + 28),
+                            Offset(
+                              14.0 + (i % 7) * pitch + (pitch - 2) / 2,
+                              (i ~/ 7) * 60.0 + 28,
+                            ),
                           ),
                         ),
                       ),
                 ],
+                  );
+                },
               ),
             ),
           ),
@@ -388,22 +397,36 @@ class _Legend extends StatelessWidget {
         border: ring ? Border.all(color: tokens.earn, width: 2) : null,
       ),
     );
-    return Row(
+    Widget item(bool ring, String label) => Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        dot(ring: true),
+        dot(ring: ring),
         const SizedBox(width: 8),
-        Text('Tanpa belanja'.tr, style: style),
-        const SizedBox(width: 22),
-        dot(ring: false),
-        const SizedBox(width: 8),
-        Text('Hari boros'.tr, style: style),
-        const Spacer(),
-        if (streak > 0)
+        Flexible(child: Text(label, style: style)),
+      ],
+    );
+    // Wrap: di layar sempit atau teks besar keterangan turun ke baris baru.
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Wrap(
+            spacing: 22,
+            runSpacing: 4,
+            children: [
+              item(true, 'Tanpa belanja'.tr),
+              item(false, 'Hari boros'.tr),
+            ],
+          ),
+        ),
+        if (streak > 0) ...[
+          const SizedBox(width: 12),
           Text(
             'Runtun @count hari'.trParams({'count': '$streak'}),
             key: const Key('calendar-streak'),
             style: style.copyWith(color: tokens.textMuted),
           ),
+        ],
       ],
     );
   }
@@ -502,7 +525,12 @@ class _DayCellState extends State<_DayCell>
             child: Column(
               children: [
                 const SizedBox(height: 1),
-                Text(
+                // Kotak hari berukuran tetap: angkanya mengecil bila teks besar.
+                SizedBox(
+                  height: 19,
+                  child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
                   '${day.date.day}',
                   maxLines: 1,
                   style: DuneText.body(
@@ -515,6 +543,8 @@ class _DayCellState extends State<_DayCell>
                         ? tokens.textMuted
                         : tokens.text,
                     height: 1.5,
+                  ),
+                  ),
                   ),
                 ),
                 const SizedBox(height: 4),

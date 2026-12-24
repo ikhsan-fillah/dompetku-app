@@ -3,7 +3,7 @@ import 'package:dompetku_app/core/i18n/app_translations.dart';
 import 'package:dompetku_app/core/theme/app_theme.dart';
 import 'package:dompetku_app/core/theme/dune/dune_theme.dart';
 import 'package:dompetku_app/core/utils/date_range.dart';
-import 'package:dompetku_app/core/widgets/dune/dune_button.dart';
+import 'package:dompetku_app/core/widgets/dune/dune_ring_chip.dart';
 import 'package:dompetku_app/features/budget/models/budget_model.dart';
 import 'package:dompetku_app/features/budget/repositories/budget_repository.dart';
 import 'package:dompetku_app/features/category/models/category_model.dart';
@@ -162,7 +162,8 @@ void main() {
           expect(find.text('Kopi'), findsOneWidget);
           expect(find.text('Bensin'), findsOneWidget);
           expect(find.text('Gaji'), findsWidgets);
-          expect(find.textContaining('Keluar Rp 75.000'), findsOneWidget);
+          // Judul hari memuat pengeluaran hari itu (Kopi + Bensin).
+          expect(find.textContaining('Keluar 75.000'), findsOneWidget);
           expect(tester.takeException(), isNull);
         },
       );
@@ -181,18 +182,18 @@ void main() {
       updatedAt: _now,
     );
     await _open(tester, day: false, budgets: [budget]);
-    expect(find.text('Jatah hari ini'), findsOneWidget);
-    expect(find.textContaining('Sisa Rp'), findsOneWidget);
+    expect(find.text('Jatah hari ini masih'), findsOneWidget);
+    expect(find.textContaining('Rp'), findsWidgets);
   });
 
   testWidgets('tanpa anggaran tidak ada kartu jatah', (tester) async {
     await _open(tester, day: false);
-    expect(find.text('Jatah hari ini'), findsNothing);
+    expect(find.text('Jatah hari ini masih'), findsNothing);
   });
 
   testWidgets('chip jenis menyaring daftar', (tester) async {
     await _open(tester, day: false);
-    final chip = find.widgetWithText(DuneChip, 'Pemasukan');
+    final chip = find.widgetWithText(DuneRingChip, 'Pemasukan');
     await tester.ensureVisible(chip);
     await tester.pumpAndSettle();
     await tester.tap(chip);

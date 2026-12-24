@@ -74,7 +74,16 @@ class _DuneProviderRingState extends State<DuneProviderRing> {
 
   int? _hit(Offset local, Size size) {
     for (var i = 0; i < _slots.length; i++) {
-      if ((_at(i, size, 1) - local).distance <= _logo / 2 + 6) return i;
+      final at = _at(i, size, 1);
+      if ((at - local).distance <= _logo / 2 + 6) return i;
+      // Nama di bawah logo ikut bisa diketuk.
+      final label = Rect.fromLTWH(
+        at.dx - 36,
+        at.dy + _logo / 2,
+        72,
+        24,
+      );
+      if (label.contains(local)) return i;
     }
     return null;
   }

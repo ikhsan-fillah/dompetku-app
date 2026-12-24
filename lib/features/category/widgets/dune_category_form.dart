@@ -601,26 +601,35 @@ class _ColorGrid extends StatelessWidget {
     const perRow = 8;
     final rows = (palette.length / perRow).ceil();
     final active = _activeIndex();
-    return Column(
-      children: [
-        for (var r = 0; r < rows; r++) ...[
-          if (r > 0) const SizedBox(height: 2),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              for (var c = 0; c < perRow; c++)
-                if (r * perRow + c < palette.length)
-                  _ColorCell(
-                    value: palette[r * perRow + c],
-                    selected: r * perRow + c == active,
-                    onTap: () => onTap(palette[r * perRow + c]),
-                  )
-                else
-                  const SizedBox(width: 44, height: 44),
+    return LayoutBuilder(
+      builder: (context, box) {
+        // Sel 44 bila muat; di layar sempit mengecil agar delapan sel muat.
+        final cell = box.maxWidth.isFinite
+            ? (box.maxWidth / perRow).clamp(0.0, 44.0)
+            : 44.0;
+        return Column(
+          children: [
+            for (var r = 0; r < rows; r++) ...[
+              if (r > 0) const SizedBox(height: 2),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  for (var c = 0; c < perRow; c++)
+                    if (r * perRow + c < palette.length)
+                      _ColorCell(
+                        value: palette[r * perRow + c],
+                        selected: r * perRow + c == active,
+                        size: cell,
+                        onTap: () => onTap(palette[r * perRow + c]),
+                      )
+                    else
+                      SizedBox(width: cell, height: cell),
+                ],
+              ),
             ],
-          ),
-        ],
-      ],
+          ],
+        );
+      },
     );
   }
 }
@@ -630,11 +639,13 @@ class _ColorCell extends StatelessWidget {
     required this.value,
     required this.selected,
     required this.onTap,
+    this.size = 44,
   });
 
   final int value;
   final bool selected;
   final VoidCallback onTap;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
@@ -651,7 +662,7 @@ class _ColorCell extends StatelessWidget {
             onTap();
           },
           child: SizedBox.square(
-            dimension: 44,
+            dimension: size,
             child: Center(
               child: AnimatedContainer(
                 duration: reduce

@@ -86,7 +86,12 @@ void main() {
         expect(find.text('Pilih tanggal'), findsOneWidget);
         expect(tester.takeException(), isNull);
 
+        await tester.ensureVisible(find.byKey(const ValueKey('date-2026-12-15')));
+        await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey('date-2026-12-15')));
+        await tester.pumpAndSettle();
+        // Di teks besar lembar Dune bisa digulir; tombol dibawa ke layar.
+        await tester.ensureVisible(find.text('Pilih'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Pilih'));
         await tester.pumpAndSettle();
@@ -126,7 +131,13 @@ void main() {
         1.3,
       );
       expect(find.text('Kosong'), findsOneWidget);
-      expect(find.text('Terjadi kendala'), findsOneWidget);
+      // Dune memakai pesan sebagai judul besar; klasik memakai judul tetap.
+      expect(
+        find.text(appearance.isDune ? 'Gagal memuat.' : 'Terjadi kendala'),
+        findsOneWidget,
+      );
+      await tester.ensureVisible(find.text('Coba lagi'));
+      await tester.pump();
       await tester.tap(find.text('Coba lagi'));
       expect(retried, 1);
       expect(tester.takeException(), isNull);

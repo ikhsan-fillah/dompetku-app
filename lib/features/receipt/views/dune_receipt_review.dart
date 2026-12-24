@@ -193,24 +193,36 @@ class _Top extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = DuneTokens.of(context);
     final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    return SizedBox(
-      height: 156,
-      child: Stack(
-        clipBehavior: Clip.none,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 156),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Positioned(
-            left: 25,
-            top: 24,
-            child: Transform.rotate(
-              angle: -4 * math.pi / 180,
-              child: _Paper(merchant: merchant, total: total),
+          SizedBox(
+            width: 138,
+            height: 156,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Positioned(
+                  left: 25,
+                  top: 24,
+                  child: Transform.rotate(
+                    angle: -4 * math.pi / 180,
+                    // Struk adalah gambar kecil: ukuran teksnya tidak ikut
+                    // diperbesar.
+                    child: MediaQuery.withNoTextScaling(
+                      child: _Paper(merchant: merchant, total: total),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-          Positioned(
-            left: 138,
-            right: 16,
-            top: 37,
-            child: Semantics(
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 37, right: 16, bottom: 8),
+              child: Semantics(
               button: true,
               label: 'Ubah Total'.tr,
               child: GestureDetector(
@@ -273,6 +285,7 @@ class _Top extends StatelessWidget {
                   ],
                 ),
               ),
+            ),
             ),
           ),
         ],
@@ -350,10 +363,23 @@ class _Paper extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('TOTAL', style: text),
-              Text(
-                formatIdrPlain(total),
-                style: text.copyWith(fontWeight: FontWeight.w700),
+              Flexible(
+                child: Text(
+                  'TOTAL',
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.clip,
+                  style: text,
+                ),
+              ),
+              Flexible(
+                child: Text(
+                  formatIdrPlain(total),
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.clip,
+                  style: text.copyWith(fontWeight: FontWeight.w700),
+                ),
               ),
             ],
           ),
@@ -413,12 +439,14 @@ class _Field extends StatelessWidget {
       child: DunePress(
         onTap: onTap,
         pressedScale: 0.99,
-        child: SizedBox(
-          height: 73,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 73),
           child: Row(
             children: [
               Expanded(
-                child: Column(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -445,6 +473,7 @@ class _Field extends StatelessWidget {
                       ),
                     ),
                   ],
+                  ),
                 ),
               ),
               const SizedBox(width: 12),
