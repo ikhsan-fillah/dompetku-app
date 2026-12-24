@@ -10,6 +10,7 @@ import 'package:dompetku_app/core/theme/app_theme.dart';
 import 'package:dompetku_app/features/medals/data/medal_repository.dart';
 import 'package:dompetku_app/features/medals/models/medal.dart';
 import 'package:dompetku_app/features/medals/pages/medals_page.dart';
+import 'package:dompetku_app/features/medals/widgets/dune_medal_celebration.dart';
 import 'package:dompetku_app/features/recap/pages/monthly_recap_page.dart';
 import 'package:dompetku_app/features/recap/pages/recaps_page.dart';
 import 'package:dompetku_app/features/recap/pages/yearly_recap_page.dart';
@@ -149,6 +150,48 @@ void main() {
           a,
         );
       }
+    });
+    testWidgets('render Perayaan medali ${a.name}', (tester) async {
+      await loadFonts();
+      await setUpApp(a);
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        GetMaterialApp(
+          theme: AppTheme.light,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              padding: const EdgeInsets.only(top: 44),
+              viewPadding: const EdgeInsets.only(top: 44),
+            ),
+            child: RepaintBoundary(key: const ValueKey('shot'), child: child!),
+          ),
+          home: const Scaffold(body: SizedBox.expand()),
+        ),
+      );
+      await tester.pump();
+      DuneMedalCelebration.show([MedalKey.tikusGurun, MedalKey.tetesAir]);
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 300)),
+      );
+      await tester.pump(const Duration(milliseconds: 900));
+      final boundary = tester.renderObject<RenderRepaintBoundary>(
+        find.byKey(const ValueKey('shot')),
+      );
+      final bytes = await tester.runAsync(() async {
+        final image = await boundary.toImage(pixelRatio: 2);
+        final data = await image.toByteData(format: ui.ImageByteFormat.png);
+        return data!.buffer.asUint8List();
+      });
+      final dir = Directory(Platform.environment['RENDER_OUT'] ?? '/tmp/render')
+        ..createSync(recursive: true);
+      File('${dir.path}/W19-${a == Appearance.duneDay ? 'siang' : 'malam'}.png')
+          .writeAsBytesSync(bytes!);
+      await tester.tapAt(const Offset(195, 400));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 3));
     });
     testWidgets('render Medali ${a.name}', (tester) async {
       await loadFonts();
