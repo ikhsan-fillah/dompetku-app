@@ -715,3 +715,25 @@ List<Widget> storyScrubReadout(
     ),
   ];
 }
+
+/// Ringkasan teks sebuah grafik untuk pembaca layar (W20): satu label berisi
+/// angka utamanya, sedangkan batang, cincin, dan kotak penyusunnya
+/// disembunyikan dari pembaca layar karena hanya hiasan.
+class StoryChart extends StatelessWidget {
+  const StoryChart({super.key, required this.label, required this.child});
+
+  final String label;
+  final Widget child;
+
+  /// Menggabung butir ringkasan dengan koma.
+  static String join(Iterable<String> items) => items.join(', ');
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    image: true,
+    label: label,
+    excludeSemantics: true,
+    child: child,
+  );
+}

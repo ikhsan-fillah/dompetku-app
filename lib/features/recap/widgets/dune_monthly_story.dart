@@ -518,27 +518,37 @@ class _DuneMonthDaysState extends State<DuneMonthDays>
           y: 0,
           w: 390,
           h: 600,
-          child: StoryProgress(
-            builder: (context, t) => AnimatedBuilder(
-              animation: _ripple,
-              builder: (context, _) => Stack(
-                children: [
-                  for (var d = 0; d < days; d++)
-                    _dayCell(
-                      context,
-                      day: d + 1,
-                      slot: offset + d,
-                      value: recap.dailySpend[d],
-                      maxDay: maxDay,
-                      future: d >= recap.elapsedDays,
-                      isHeaviest: heaviest == d + 1,
-                      heavySlot: heaviest == null ? 0 : offset + heaviest - 1,
-                      t: t,
-                      heat: heat,
-                      ink: ink,
-                      m: m,
-                    ),
-                ],
+          child: StoryChart(
+            label: heaviest == null
+                ? 'Tidak ada belanja bulan ini.'.tr
+                : 'Belanja per hari. Hari termahal tanggal @day sebesar @amount; @quiet hari tanpa belanja. Ketuk tanggal untuk melihat jumlahnya.'
+                      .trParams({
+                        'day': '$heaviest',
+                        'amount': formatIdr(recap.dailySpend[heaviest - 1]),
+                        'quiet': '${recap.noSpendDays}',
+                      }),
+            child: StoryProgress(
+              builder: (context, t) => AnimatedBuilder(
+                animation: _ripple,
+                builder: (context, _) => Stack(
+                  children: [
+                    for (var d = 0; d < days; d++)
+                      _dayCell(
+                        context,
+                        day: d + 1,
+                        slot: offset + d,
+                        value: recap.dailySpend[d],
+                        maxDay: maxDay,
+                        future: d >= recap.elapsedDays,
+                        isHeaviest: heaviest == d + 1,
+                        heavySlot: heaviest == null ? 0 : offset + heaviest - 1,
+                        t: t,
+                        heat: heat,
+                        ink: ink,
+                        m: m,
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -623,7 +633,8 @@ class _DuneMonthDaysState extends State<DuneMonthDays>
     final p = ((t * 1.7) - dist * 0.045).clamp(0.0, 1.0);
     // Riak: puncak gelombang berada di jarak (kotak) sebesar r * 9 dari asal.
     final r = _ripple.value;
-    final ring = (slot ~/ 7 - _origin ~/ 7).abs() + (slot % 7 - _origin % 7).abs();
+    final ring =
+        (slot ~/ 7 - _origin ~/ 7).abs() + (slot % 7 - _origin % 7).abs();
     final bump = _ripple.isAnimating && r > 0
         ? math.max(0.0, 1 - (ring - r * 9).abs() / 1.6) * (1 - r)
         : 0.0;
@@ -674,9 +685,7 @@ class _DuneMonthDaysState extends State<DuneMonthDays>
                   ],
                 ),
           boxShadow: isHeaviest
-              ? const [
-                  BoxShadow(color: Color(0x80F0883A), blurRadius: 18),
-                ]
+              ? const [BoxShadow(color: Color(0x80F0883A), blurRadius: 18)]
               : null,
         ),
         child: Center(child: label),
@@ -768,7 +777,10 @@ class _DashPainter extends CustomPainter {
       ..strokeWidth = 1.5;
     for (final metric in path.computeMetrics()) {
       for (var d = 0.0; d < metric.length; d += 8) {
-        canvas.drawPath(metric.extractPath(d, math.min(d + 4, metric.length)), paint);
+        canvas.drawPath(
+          metric.extractPath(d, math.min(d + 4, metric.length)),
+          paint,
+        );
       }
     }
   }
@@ -798,7 +810,10 @@ class _Stat extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: ink.body(context, size: 13, color: soft, lineHeight: 20)),
+        Text(
+          label,
+          style: ink.body(context, size: 13, color: soft, lineHeight: 20),
+        ),
         Text(
           value,
           style: ink.body(
@@ -809,7 +824,10 @@ class _Stat extends StatelessWidget {
             lineHeight: 40,
           ),
         ),
-        Text(sub, style: ink.body(context, size: 13, color: soft, lineHeight: 20)),
+        Text(
+          sub,
+          style: ink.body(context, size: 13, color: soft, lineHeight: 20),
+        ),
       ],
     );
   }
@@ -915,8 +933,16 @@ class _DuneMonthCategoryState extends State<DuneMonthCategory> {
               shape: BoxShape.circle,
               gradient: RadialGradient(
                 colors: ink.isDay
-                    ? const [Color(0x00F6E6C8), Color(0x66FFF0D8), Color(0x00F3DFC0)]
-                    : const [Color(0x00E8862F), Color(0x40E8862F), Color(0x00E8862F)],
+                    ? const [
+                        Color(0x00F6E6C8),
+                        Color(0x66FFF0D8),
+                        Color(0x00F3DFC0),
+                      ]
+                    : const [
+                        Color(0x00E8862F),
+                        Color(0x40E8862F),
+                        Color(0x00E8862F),
+                      ],
                 stops: const [0, 0.6, 1],
               ),
             ),
@@ -929,17 +955,17 @@ class _DuneMonthCategoryState extends State<DuneMonthCategory> {
           height: 244 * m.k,
           child: ClipOval(
             child: ColorFiltered(
-            colorFilter: ink.isDay
-                ? const ColorFilter.mode(Color(0x33FFE6C2), BlendMode.srcATop)
-                : const ColorFilter.mode(Color(0x00000000), BlendMode.dst),
-            child: ColorFiltered(
-              colorFilter: const ColorFilter.mode(
-                Color(0xFFEBA070),
-                BlendMode.modulate,
+              colorFilter: ink.isDay
+                  ? const ColorFilter.mode(Color(0x33FFE6C2), BlendMode.srcATop)
+                  : const ColorFilter.mode(Color(0x00000000), BlendMode.dst),
+              child: ColorFiltered(
+                colorFilter: const ColorFilter.mode(
+                  Color(0xFFEBA070),
+                  BlendMode.modulate,
+                ),
+                child: const DuneImage(DuneArt.moonLargeFull, isDay: false),
               ),
-              child: const DuneImage(DuneArt.moonLargeFull, isDay: false),
             ),
-          ),
           ),
         ),
         m.at(
@@ -947,26 +973,34 @@ class _DuneMonthCategoryState extends State<DuneMonthCategory> {
           y: 0,
           w: 390,
           h: 460,
-          child: GestureDetector(
-            behavior: HitTestBehavior.translucent,
-            onTapUp: (d) {
-              final i = _hit(d.localPosition, share);
-              if (i != null) _select(i);
-            },
-            child: StoryProgress(
-              builder: (context, t) => DuneSpringBuilder(
-                target: _selected.toDouble(),
-                spring: DuneSprings.pantul,
-                builder: (context, s, _) => CustomPaint(
-                  painter: _DonutPainter(
-                    shares: share,
-                    colors: palette,
-                    progress: t.clamp(0.0, 1.0),
-                    center: const Offset(195, 293),
-                    radius: 139,
-                    stroke: 14,
-                    bloom: s,
-                    bloomRamp: ((t - 0.6) / 0.4).clamp(0.0, 1.0),
+          child: StoryChart(
+            label: 'Pengeluaran per kategori: @items.'.trParams({
+              'items': StoryChart.join([
+                for (var i = 0; i < cats.length; i++)
+                  '${nameOf(cats[i].categoryId)} ${(cats[i].total * 100 / recap.spent).round()}%',
+              ]),
+            }),
+            child: GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onTapUp: (d) {
+                final i = _hit(d.localPosition, share);
+                if (i != null) _select(i);
+              },
+              child: StoryProgress(
+                builder: (context, t) => DuneSpringBuilder(
+                  target: _selected.toDouble(),
+                  spring: DuneSprings.pantul,
+                  builder: (context, s, _) => CustomPaint(
+                    painter: _DonutPainter(
+                      shares: share,
+                      colors: palette,
+                      progress: t.clamp(0.0, 1.0),
+                      center: const Offset(195, 293),
+                      radius: 139,
+                      stroke: 14,
+                      bloom: s,
+                      bloomRamp: ((t - 0.6) / 0.4).clamp(0.0, 1.0),
+                    ),
                   ),
                 ),
               ),
@@ -1099,11 +1133,7 @@ class _DuneMonthCategoryState extends State<DuneMonthCategory> {
             name,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: ink.body(
-              context,
-              size: 14,
-              lineHeight: 22,
-            ),
+            style: ink.body(context, size: 14, lineHeight: 22),
           ),
         ),
         m.at(
@@ -1181,7 +1211,8 @@ class _DonutPainter extends CustomPainter {
             ..style = PaintingStyle.stroke
             ..strokeCap = StrokeCap.round
             ..strokeWidth =
-                stroke + 9 * bloomRamp * (1 - (i - bloom).abs()).clamp(0.0, 1.3),
+                stroke +
+                9 * bloomRamp * (1 - (i - bloom).abs()).clamp(0.0, 1.3),
         );
       }
       start += full;

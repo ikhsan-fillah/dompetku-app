@@ -46,6 +46,18 @@ class YearCardData {
   }
 }
 
+/// Ringkasan teks belanja 12 bulan untuk pembaca layar.
+String _monthsLabel(List<MonthlyRecap> months, List<String> names) {
+  final items = [
+    for (var i = 0; i < months.length; i++)
+      if (months[i].spent > 0) '${names[i]} ${formatIdr(months[i].spent)}',
+  ];
+  if (items.isEmpty) return 'Belum ada belanja yang tercatat.'.tr;
+  return 'Belanja per bulan: @items.'.trParams({
+    'items': StoryChart.join(items),
+  });
+}
+
 Widget _backdrop(
   BuildContext context, {
   required DuneArt art,
@@ -124,11 +136,7 @@ class DuneYearCover extends StatelessWidget {
             Color(0x00000000),
             Color(0x66140A04),
           ],
-          day: const [
-            Color(0x00000000),
-            Color(0x00000000),
-            Color(0x00000000),
-          ],
+          day: const [Color(0x00000000), Color(0x00000000), Color(0x00000000)],
         ),
         m.at(
           x: _cx - _r,
@@ -161,7 +169,26 @@ class DuneYearCover extends StatelessWidget {
             ),
           ),
         ),
-        for (var i = 0; i < 12; i++) _moon(context, m, ink, i, sizeOf(spends[i]), top, names, labelColor),
+        Positioned.fill(
+          child: StoryChart(
+            label: _monthsLabel(recap.months, recapMonthNames),
+            child: Stack(
+              children: [
+                for (var i = 0; i < 12; i++)
+                  _moon(
+                    context,
+                    m,
+                    ink,
+                    i,
+                    sizeOf(spends[i]),
+                    top,
+                    names,
+                    labelColor,
+                  ),
+              ],
+            ),
+          ),
+        ),
         m.at(
           x: 24,
           y: 562,
@@ -245,9 +272,9 @@ class DuneYearCover extends StatelessWidget {
                       boxShadow: hot
                           ? [
                               BoxShadow(
-                                color: const Color(0xFFF0883A).withValues(
-                                  alpha: 0.7,
-                                ),
+                                color: const Color(
+                                  0xFFF0883A,
+                                ).withValues(alpha: 0.7),
                                 blurRadius: 18,
                               ),
                             ]
@@ -370,8 +397,24 @@ class DuneYearFlow extends StatelessWidget {
             semanticLabel: null,
           ),
         ),
-        _amount(context, m, ink, 12, 'Masuk'.tr, formatCompactIdr(income), cool),
-        _amount(context, m, ink, 195, 'Keluar'.tr, formatCompactIdr(spent), warm),
+        _amount(
+          context,
+          m,
+          ink,
+          12,
+          'Masuk'.tr,
+          formatCompactIdr(income),
+          cool,
+        ),
+        _amount(
+          context,
+          m,
+          ink,
+          195,
+          'Keluar'.tr,
+          formatCompactIdr(spent),
+          warm,
+        ),
         m.at(
           x: 24,
           y: 574,
@@ -574,26 +617,37 @@ class DuneYearMonths extends StatelessWidget {
           y: 0,
           w: 390,
           h: 620,
-          child: StoryScrub(
-            count: 12,
-            left: 16,
-            pitch: 29.8,
-            builder: (context, active) => StoryProgress(
-              builder: (context, t) => Stack(
-                children: [
-                  for (var i = 0; i < 12; i++)
-                    _bar(i, spends[i], peak, heavy == i + 1, light == i + 1,
-                        ((t * 1.5) - i * 0.05).clamp(0.0, 1.0), ink),
-                  if (active != null)
-                    ...storyScrubReadout(
-                      context,
-                      cx: 19.5 + 29.8 * active + 12,
-                      top: _base - _tall - 14,
-                      bottom: _base,
-                      text: '${names[active]}  ·  ${formatIdr(spends[active])}',
-                      ink: ink,
-                    ),
-                ],
+          child: StoryChart(
+            label: _monthsLabel(recap.months, names),
+            child: StoryScrub(
+              count: 12,
+              left: 16,
+              pitch: 29.8,
+              builder: (context, active) => StoryProgress(
+                builder: (context, t) => Stack(
+                  children: [
+                    for (var i = 0; i < 12; i++)
+                      _bar(
+                        i,
+                        spends[i],
+                        peak,
+                        heavy == i + 1,
+                        light == i + 1,
+                        ((t * 1.5) - i * 0.05).clamp(0.0, 1.0),
+                        ink,
+                      ),
+                    if (active != null)
+                      ...storyScrubReadout(
+                        context,
+                        cx: 19.5 + 29.8 * active + 12,
+                        top: _base - _tall - 14,
+                        bottom: _base,
+                        text:
+                            '${names[active]}  ·  ${formatIdr(spends[active])}',
+                        ink: ink,
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -656,7 +710,10 @@ class DuneYearMonths extends StatelessWidget {
   ) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(label, style: ink.body(context, size: 14, color: ink.soft, lineHeight: 22)),
+      Text(
+        label,
+        style: ink.body(context, size: 14, color: ink.soft, lineHeight: 22),
+      ),
       Text(
         value,
         style: ink.body(
@@ -876,8 +933,9 @@ class DuneYearCategories extends StatelessWidget {
               children: [
                 DecoratedBox(
                   decoration: BoxDecoration(
-                    color: (ink.isDay ? Colors.black : Colors.white)
-                        .withValues(alpha: 0.14),
+                    color: (ink.isDay ? Colors.black : Colors.white).withValues(
+                      alpha: 0.14,
+                    ),
                     borderRadius: BorderRadius.circular(barH),
                   ),
                   child: const SizedBox.expand(),
@@ -1226,8 +1284,13 @@ class DuneYearBudget extends StatelessWidget {
             builder: (context, t) => Stack(
               children: [
                 for (var i = 0; i < 12; i++)
-                  _tile(context, ink, i, red,
-                      ((t * 1.6) - i * 0.07).clamp(0.0, 1.0)),
+                  _tile(
+                    context,
+                    ink,
+                    i,
+                    red,
+                    ((t * 1.6) - i * 0.07).clamp(0.0, 1.0),
+                  ),
               ],
             ),
           ),
@@ -1236,13 +1299,7 @@ class DuneYearBudget extends StatelessWidget {
     );
   }
 
-  Widget _tile(
-    BuildContext context,
-    StoryInk ink,
-    int i,
-    Color red,
-    double p,
-  ) {
+  Widget _tile(BuildContext context, StoryInk ink, int i, Color red, double p) {
     final mo = card.recap.months[i];
     final status = card.futureMonth(i)
         ? BudgetMonthStatus.noData
@@ -1276,7 +1333,9 @@ class DuneYearBudget extends StatelessWidget {
                 child: over
                     ? DecoratedBox(
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF0603C).withValues(alpha: 0.16),
+                          color: const Color(
+                            0xFFF0603C,
+                          ).withValues(alpha: 0.16),
                           borderRadius: BorderRadius.circular(20),
                         ),
                       )
@@ -1295,11 +1354,7 @@ class DuneYearBudget extends StatelessWidget {
                     ? Center(
                         child: Text(
                           '—',
-                          style: ink.body(
-                            context,
-                            size: 24,
-                            color: ink.soft,
-                          ),
+                          style: ink.body(context, size: 24, color: ink.soft),
                         ),
                       )
                     : ExcludeSemantics(

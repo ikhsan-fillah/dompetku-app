@@ -98,9 +98,10 @@ class _DuneStoryFrameState extends State<DuneStoryFrame>
   @override
   void initState() {
     super.initState();
-    _progress =
-        AnimationController(vsync: this, duration: DuneStoryFrame.cardDuration)
-          ..addStatusListener(_onStatus);
+    _progress = AnimationController(
+      vsync: this,
+      duration: DuneStoryFrame.cardDuration,
+    )..addStatusListener(_onStatus);
     _restart();
   }
 

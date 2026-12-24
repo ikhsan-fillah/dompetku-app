@@ -149,9 +149,10 @@ class DuneMonthReceipt extends StatelessWidget {
                             child: Text(
                               'TALLY',
                               textAlign: TextAlign.center,
-                              style: style(22, FontWeight.w800).copyWith(
-                                letterSpacing: 4,
-                              ),
+                              style: style(
+                                22,
+                                FontWeight.w800,
+                              ).copyWith(letterSpacing: 4),
                             ),
                           ),
                           Positioned(
@@ -245,7 +246,11 @@ class _DashLinePainter extends CustomPainter {
       ..color = const Color(0xFF5A4F46)
       ..strokeWidth = 1;
     for (var x = 0.0; x < size.width; x += 5) {
-      canvas.drawLine(Offset(x, 0), Offset(math.min(x + 3, size.width), 0), paint);
+      canvas.drawLine(
+        Offset(x, 0),
+        Offset(math.min(x + 3, size.width), 0),
+        paint,
+      );
     }
   }
 
@@ -261,7 +266,9 @@ class _PaperPainter extends CustomPainter {
     const tooth = 14.0;
     const depth = 9.0;
     final bottom = size.height - depth;
-    final path = Path()..moveTo(0, 0)..lineTo(size.width, 0);
+    final path = Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width, 0);
     path.lineTo(size.width, bottom);
     final teeth = (size.width / tooth).floor();
     final step = size.width / teeth;
@@ -300,7 +307,10 @@ class _BarcodePainter extends CustomPainter {
     var x = 0.0;
     while (x < size.width) {
       final bar = 1.0 + rand.nextInt(3);
-      canvas.drawRect(Rect.fromLTWH(x, 0, math.min(bar, size.width - x), size.height), paint);
+      canvas.drawRect(
+        Rect.fromLTWH(x, 0, math.min(bar, size.width - x), size.height),
+        paint,
+      );
       x += bar + 1.0 + rand.nextInt(3);
     }
   }
@@ -575,84 +585,93 @@ class DuneMonthLimit extends StatelessWidget {
           y: 0,
           w: 390,
           h: 700,
-          child: StoryScrub(
-            count: values.length,
-            left: 18,
-            pitch: pitch,
-            builder: (context, active) => StoryProgress(
-            builder: (context, t) => Stack(
-              clipBehavior: Clip.none,
-              children: [
-                for (var i = 0; i < values.length; i++)
-                  _bar(
-                    i: i,
-                    pitch: pitch,
-                    value: values[i],
-                    peak: peak,
-                    limit: limit,
-                    p: ((t * 1.6) - i * 0.022).clamp(0.0, 1.0),
-                    colors: values[i] > limit ? over : under,
-                  ),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  top: lineY,
-                  height: 2,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: lineColor,
-                      boxShadow: [
-                        BoxShadow(
-                          color: lineColor.withValues(alpha: 0.6),
-                          blurRadius: 8,
+          child: StoryChart(
+            label:
+                'Belanja harian dibanding batas @limit: @under dari @days hari di bawah batas. Geser jari untuk melihat tiap hari.'
+                    .trParams({
+                      'limit': formatIdr(limit),
+                      'under': '${recap.daysUnderLimit}',
+                      'days': '${recap.elapsedDays}',
+                    }),
+            child: StoryScrub(
+              count: values.length,
+              left: 18,
+              pitch: pitch,
+              builder: (context, active) => StoryProgress(
+                builder: (context, t) => Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    for (var i = 0; i < values.length; i++)
+                      _bar(
+                        i: i,
+                        pitch: pitch,
+                        value: values[i],
+                        peak: peak,
+                        limit: limit,
+                        p: ((t * 1.6) - i * 0.022).clamp(0.0, 1.0),
+                        colors: values[i] > limit ? over : under,
+                      ),
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      top: lineY,
+                      height: 2,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: lineColor,
+                          boxShadow: [
+                            BoxShadow(
+                              color: lineColor.withValues(alpha: 0.6),
+                              blurRadius: 8,
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
-                  ),
-                ),
-                Positioned(
-                  left: 182,
-                  top: lineY - 40,
-                  height: 30,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: ink.isDay
-                          ? const Color(0xE6FFF8EC)
-                          : const Color(0xE612202E),
-                      borderRadius: BorderRadius.circular(15),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      child: Center(
-                        child: Text(
-                          formatIdr(limit),
-                          style: ink.body(
-                            context,
-                            size: 13,
-                            weight: FontWeight.w700,
-                            lineHeight: 18,
-                            color: ink.isDay
-                                ? const Color(0xFF124A70)
-                                : const Color(0xFFDDF2FF),
+                    Positioned(
+                      left: 182,
+                      top: lineY - 40,
+                      height: 30,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: ink.isDay
+                              ? const Color(0xE6FFF8EC)
+                              : const Color(0xE612202E),
+                          borderRadius: BorderRadius.circular(15),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          child: Center(
+                            child: Text(
+                              formatIdr(limit),
+                              style: ink.body(
+                                context,
+                                size: 13,
+                                weight: FontWeight.w700,
+                                lineHeight: 18,
+                                color: ink.isDay
+                                    ? const Color(0xFF124A70)
+                                    : const Color(0xFFDDF2FF),
+                              ),
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
+                    if (active != null)
+                      ...storyScrubReadout(
+                        context,
+                        cx: 18 + pitch * active + pitch * 0.375,
+                        top: _base - _peakHeight - 10,
+                        bottom: _base,
+                        text:
+                            '${active + 1} ${card.short}  ·  ${formatIdr(values[active])}',
+                        ink: ink,
+                      ),
+                  ],
                 ),
-                if (active != null)
-                  ...storyScrubReadout(
-                    context,
-                    cx: 18 + pitch * active + pitch * 0.375,
-                    top: _base - _peakHeight - 10,
-                    bottom: _base,
-                    text:
-                        '${active + 1} ${card.short}  ·  ${formatIdr(values[active])}',
-                    ink: ink,
-                  ),
-              ],
+              ),
             ),
-          ),
           ),
         ),
         m.at(
@@ -681,7 +700,8 @@ class DuneMonthLimit extends StatelessWidget {
           y: 690,
           w: 342,
           child: Text(
-            'Batas harian dihitung dari anggaran bulanmu dibagi jumlah hari.'.tr,
+            'Batas harian dihitung dari anggaran bulanmu dibagi jumlah hari.'
+                .tr,
             style: ink.body(context, size: 16, color: ink.soft, lineHeight: 24),
           ),
         ),
@@ -1170,7 +1190,9 @@ class _DuneMonthSavedState extends State<DuneMonthSaved> {
     final income = recap.income;
     final net = recap.net;
     final kept = income == 0 ? 0 : (net * 100 / income).round();
-    final filled = net <= 0 || income == 0 ? 0.0 : (net / income).clamp(0.0, 1.0);
+    final filled = net <= 0 || income == 0
+        ? 0.0
+        : (net / income).clamp(0.0, 1.0);
     final water = ink.isDay ? ink.soft : const Color(0xFFC9D6E2);
     final amount = ink.isDay ? ink.text : const Color(0xFFCDEBFF);
     final month = recap.month.toString().padLeft(2, '0');
@@ -1241,7 +1263,12 @@ class _DuneMonthSavedState extends State<DuneMonthSaved> {
                 child: Text(
                   lead,
                   textAlign: TextAlign.center,
-                  style: ink.body(context, size: 16, color: water, lineHeight: 25),
+                  style: ink.body(
+                    context,
+                    size: 16,
+                    color: water,
+                    lineHeight: 25,
+                  ),
                 ),
               ),
               m.at(
@@ -1270,7 +1297,12 @@ class _DuneMonthSavedState extends State<DuneMonthSaved> {
                 child: Text(
                   sentence,
                   textAlign: TextAlign.center,
-                  style: ink.body(context, size: 16, color: water, lineHeight: 24),
+                  style: ink.body(
+                    context,
+                    size: 16,
+                    color: water,
+                    lineHeight: 24,
+                  ),
                 ),
               ),
             ],
