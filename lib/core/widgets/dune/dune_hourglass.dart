@@ -168,7 +168,6 @@ class _DuneSandMoundState extends State<DuneSandMound>
   List<double>? _limits;
   double _width = 0;
   double _peak = -1;
-  bool _sliding = false;
   final _repaint = ValueNotifier<int>(0);
 
   ValueListenable<double> get _tilt => widget.tilt ?? DuneHourglass.tilt;
@@ -267,7 +266,6 @@ class _DuneSandMoundState extends State<DuneSandMound>
         moved += flow;
       }
     }
-    _sliding = theta.abs() > DuneSandMound.reposeAngle;
     if (moved < 0.002 && theta.abs() < 1) {
       // Jam sudah tegak dan pasir diam: pasir naik pelan ke bentuk semula.
       var back = 0.0;
@@ -280,7 +278,6 @@ class _DuneSandMoundState extends State<DuneSandMound>
         for (var i = 0; i < n; i++) {
           h[i] = base[i];
         }
-        _sliding = false;
         _ticker.stop();
       }
     } else if (moved < 0.002 && theta.abs() >= 1) {

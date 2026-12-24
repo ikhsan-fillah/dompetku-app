@@ -434,7 +434,7 @@ class _DrawnBorderPainter extends CustomPainter {
     required this.progress,
     required this.color,
     required this.radius,
-    this.stroke = 2,
+    this.stroke = 2, // ignore: unused_element_parameter
   });
 
   final double progress;
