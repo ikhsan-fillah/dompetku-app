@@ -363,6 +363,12 @@ class TransactionFormController extends GetxController {
       if (_editing == null) {
         final newId = await _transactions.insert(model);
         NewItemSignal.markTransaction(newId);
+        NewItemSignal.lastCreated = (
+          id: newId,
+          title: model.title,
+          amount: model.amount,
+          isIncome: model.type == TransactionType.income,
+        );
         await _rememberPayment();
       } else {
         await _transactions.update(model);

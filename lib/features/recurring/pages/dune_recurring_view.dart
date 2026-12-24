@@ -11,6 +11,7 @@ import '../../../core/utils/formatter.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/app_switch.dart';
 import '../../../core/widgets/dune/dune_button.dart';
+import '../../../core/widgets/dune/dune_fold.dart';
 import '../../../core/widgets/dune/dune_list.dart';
 import '../../../core/widgets/dune/dune_page.dart';
 import '../../../core/widgets/dune/dune_press.dart';
@@ -445,10 +446,10 @@ class _RuleRowState extends State<_RuleRow> {
     // Fokus: makin jauh dari tagihan terdekat makin kecil dan redup. Tanpa
     // blur; pegas halus. Dijeda paling redup.
     final scale = paused ? 0.9 : (1 - 0.035 * widget.rank).clamp(0.82, 1.0);
-    final opacity = paused
-        ? 0.45
-        : (1 - 0.12 * widget.rank).clamp(0.45, 1.0);
-    final accent = tokens.isDay ? const Color(0xFF7C3806) : const Color(0xFFFFC47C);
+    final opacity = paused ? 0.45 : (1 - 0.12 * widget.rank).clamp(0.45, 1.0);
+    final accent = tokens.isDay
+        ? const Color(0xFF7C3806)
+        : const Color(0xFFFFC47C);
     final date = widget.entry.next ?? _rule.startDate;
     final amount = formatIdr(_rule.amount);
 
@@ -540,22 +541,17 @@ class _RuleRowState extends State<_RuleRow> {
       ),
     );
 
-    final detail = AnimatedSize(
-      duration: reduce ? Duration.zero : const Duration(milliseconds: 260),
-      curve: Curves.easeOutCubic,
-      alignment: Alignment.topCenter,
-      child: _open
-          ? Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 14),
-              child: _Detail(
-                schedule: _schedule(),
-                active: _rule.isActive,
-                onActive: (v) => widget.controller.setActive(_rule.id!, v),
-                onEdit: () => widget.onEdit(_rule),
-                onDelete: () => widget.onDelete(_rule),
-              ),
-            )
-          : const SizedBox(width: double.infinity),
+    final detail = DuneFold(
+      open: _open,
+      padding: const EdgeInsets.fromLTRB(24, 0, 24, 14),
+      children: _Detail.items(
+        context,
+        schedule: _schedule(),
+        active: _rule.isActive,
+        onActive: (v) => widget.controller.setActive(_rule.id!, v),
+        onEdit: () => widget.onEdit(_rule),
+        onDelete: () => widget.onDelete(_rule),
+      ),
     );
 
     final row = Semantics(
@@ -592,69 +588,59 @@ class _RuleRowState extends State<_RuleRow> {
   }
 }
 
-class _Detail extends StatelessWidget {
-  const _Detail({
-    required this.schedule,
-    required this.active,
-    required this.onActive,
-    required this.onEdit,
-    required this.onDelete,
-  });
-
-  final String schedule;
-  final bool active;
-  final ValueChanged<bool> onActive;
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
-
-  @override
-  Widget build(BuildContext context) {
+/// Isi rincian satu aturan, satu per satu untuk [DuneFold].
+abstract final class _Detail {
+  static List<Widget> items(
+    BuildContext context, {
+    required String schedule,
+    required bool active,
+    required ValueChanged<bool> onActive,
+    required VoidCallback onEdit,
+    required VoidCallback onDelete,
+  }) {
     final tokens = DuneTokens.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          schedule,
-          style: DuneText.body(
-            context,
-            size: 13,
-            weight: FontWeight.w400,
-            color: tokens.textSoft,
+    return [
+      Text(
+        schedule,
+        style: DuneText.body(
+          context,
+          size: 13,
+          weight: FontWeight.w400,
+          color: tokens.textSoft,
+        ),
+      ),
+      const SizedBox(height: 10),
+      Row(
+        children: [
+          Expanded(
+            child: Text(
+              'Aktif'.tr,
+              style: DuneText.body(context, size: 14, weight: FontWeight.w600),
+            ),
           ),
-        ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'Aktif'.tr,
-                style: DuneText.body(context, size: 14, weight: FontWeight.w600),
-              ),
+          AppSwitch(value: active, onChanged: onActive),
+        ],
+      ),
+      const SizedBox(height: 10),
+      Row(
+        children: [
+          Expanded(
+            child: DuneButton(
+              label: 'Edit'.tr,
+              kind: DuneButtonKind.ghost,
+              onPressed: onEdit,
             ),
-            AppSwitch(value: active, onChanged: onActive),
-          ],
-        ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: DuneButton(
-                label: 'Edit'.tr,
-                kind: DuneButtonKind.ghost,
-                onPressed: onEdit,
-              ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: DuneButton(
+              label: 'Hapus'.tr,
+              kind: DuneButtonKind.danger,
+              onPressed: onDelete,
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: DuneButton(
-                label: 'Hapus'.tr,
-                kind: DuneButtonKind.danger,
-                onPressed: onDelete,
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
+          ),
+        ],
+      ),
+    ];
   }
 }

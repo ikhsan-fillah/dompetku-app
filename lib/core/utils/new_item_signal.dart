@@ -13,5 +13,12 @@ abstract final class NewItemSignal {
     return true;
   }
 
-  static void reset() => _transactionId = null;
+  /// Catatan terakhir yang disimpan lewat form, untuk toast Urungkan dan
+  /// gerak terbang (W13). Tidak habis dibaca, beda dengan [takeTransaction].
+  static ({int id, String title, int amount, bool isIncome})? lastCreated;
+
+  static void reset() {
+    _transactionId = null;
+    lastCreated = null;
+  }
 }
