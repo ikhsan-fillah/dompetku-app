@@ -17,7 +17,6 @@ import '../../../core/widgets/dune/dune_progress.dart';
 import '../../../core/widgets/dune/dune_sheet.dart';
 import '../../../core/widgets/dune/dune_slide_confirm.dart';
 import '../../../core/widgets/dune/dune_surface.dart';
-import '../../../core/widgets/motion.dart';
 import '../../../core/database/database_constants.dart';
 import '../controllers/backup_controller.dart';
 import '../services/excel_export.dart';
@@ -98,7 +97,7 @@ class _DuneBackupViewState extends State<DuneBackupView> {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    RollingText(
+                    Text(
                       time,
                       key: const Key('backup-last'),
                       style: DuneText.title(
@@ -107,16 +106,19 @@ class _DuneBackupViewState extends State<DuneBackupView> {
                       ).copyWith(height: 1.07),
                     ),
                     const SizedBox(height: 10),
-                    Text(
-                      'Berisi @count transaksi. Simpan ke Drive lewat menu bagikan.'
-                          .trParams({'count': formatIdrPlain(count)}),
-                      key: const Key('backup-summary'),
-                      style: DuneText.body(
-                        context,
-                        size: 14,
-                        weight: FontWeight.w400,
-                        color: tokens.textSoft,
-                        height: 1.5,
+                    SizedBox(
+                      width: 150,
+                      child: Text(
+                        'Berisi @count transaksi. Simpan ke Drive lewat menu bagikan.'
+                            .trParams({'count': formatIdrPlain(count)}),
+                        key: const Key('backup-summary'),
+                        style: DuneText.body(
+                          context,
+                          size: 14,
+                          weight: FontWeight.w400,
+                          color: tokens.textSoft,
+                          height: 1.5,
+                        ),
                       ),
                     ),
                   ],

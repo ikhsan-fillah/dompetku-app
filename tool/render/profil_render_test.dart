@@ -44,6 +44,9 @@ import 'package:dompetku_app/features/goals/data/goal_repository.dart';
 import 'package:dompetku_app/features/goals/models/savings_goal.dart';
 import 'package:dompetku_app/features/drafts/repositories/draft_repository.dart';
 import 'profil_harness.dart';
+import 'package:dompetku_app/features/backup/controllers/backup_controller.dart';
+import 'package:dompetku_app/features/backup/pages/backup_page.dart';
+import 'package:dompetku_app/features/backup/services/backup_service.dart';
 import 'package:dompetku_app/core/utils/date_range.dart';
 import 'package:dompetku_app/features/category/controllers/category_detail_controller.dart';
 import 'package:dompetku_app/features/category/pages/category_detail_page.dart';
@@ -404,6 +407,31 @@ void main() {
       await shot(tester, 'L56-${sideName(appearance)}');
     });
   }
+
+  for (final appearance in [Appearance.duneNight, Appearance.duneDay]) {
+    testWidgets('render L57 ${appearance.name}', (tester) async {
+      await loadDuneFonts();
+      await setUpApp(appearance);
+      final yesterday = DateTime.now().subtract(const Duration(days: 1));
+      SharedPreferences.setMockInitialValues({
+        'displayName': 'Ikzy',
+        'lastBackupAt': DateTime(yesterday.year, yesterday.month, yesterday.day, 21, 30).toIso8601String(),
+      });
+      Get.put(BackupController(
+        backup: _BackupStub(),
+        preferences: SharedPrefsService(),
+        transactions: _TxStub(),
+        categories: _CatStub(),
+        budgets: _BudStub(),
+      ));
+      await showPage(tester, const BackupPage());
+      for (var i = 0; i < 6; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 400)));
+        await tester.pump(const Duration(milliseconds: 400));
+      }
+      await shot(tester, 'L57-${sideName(appearance)}');
+    });
+  }
 }
 
 class _CategoryRepo implements CategoryRepository {
@@ -569,6 +597,29 @@ class _AutoService implements AutoDetectService {
     'batteryExempt': true,
   };
 
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+class _BackupStub implements BackupService {
+  @override
+  Future<Map<String, int>> counts() async => {'transactions': 1284, 'budgets': 6, 'categories': 15};
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+class _TxStub implements TransactionRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+class _CatStub implements CategoryRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+class _BudStub implements BudgetRepository {
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }

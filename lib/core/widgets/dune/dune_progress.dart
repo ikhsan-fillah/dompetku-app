@@ -390,7 +390,7 @@ Future<void> duneFlyProcess(
     return;
   }
   final a = start.localToGlobal(start.size.center(Offset.zero));
-  final b = end.localToGlobal(end.size.centerLeft + const Offset(24, 0));
+  final b = end.localToGlobal(Offset(24, end.size.height / 2));
   final controller = AnimationController.unbounded(vsync: overlay);
   final entry = OverlayEntry(
     builder: (context) => AnimatedBuilder(
