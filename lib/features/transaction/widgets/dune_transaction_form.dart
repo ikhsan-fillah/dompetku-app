@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' show FontFeature;
 
 import 'package:flutter/foundation.dart';
@@ -5,13 +6,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/motion/dune_spring.dart';
 import '../../../core/theme/dune/dune_icons.dart';
 import '../../../core/theme/dune/dune_theme.dart';
 import '../../../core/theme/dune/dune_tokens.dart';
+import '../../../core/theme/skin.dart';
 import '../../../core/utils/haptics.dart';
+import '../../../core/widgets/dune/dune_morph_text.dart';
 import '../../../core/widgets/dune/dune_press.dart';
+import '../../../core/widgets/dune/dune_progress.dart';
 import '../../../core/widgets/dune/dune_surface.dart';
 import '../../../core/widgets/motion.dart';
 
@@ -365,22 +370,29 @@ class DuneChoiceTile extends StatelessWidget {
           if (!selected) AppHaptics.sel();
           onTap();
         },
-        child: AnimatedContainer(
-          key: tileKey,
-          duration: (MediaQuery.maybeDisableAnimationsOf(context) ?? false)
-              ? Duration.zero
-              : const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
-          width: width,
-          height: height,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            color: selected ? tokens.accent.withValues(alpha: 0.12) : null,
-            border: Border.all(
-              width: 2,
-              color: selected ? tokens.accent : Colors.transparent,
+        child: DuneSpringBuilder(
+          target: selected ? 1 : 0,
+          builder: (context, t, child) => CustomPaint(
+            key: tileKey,
+            // Garis tepi menggambar diri sekali keliling ubin yang dipilih.
+            foregroundPainter: _DrawnBorderPainter(
+              progress: t.clamp(0.0, 1.0),
+              color: tokens.accent,
+              radius: 18,
+            ),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(18),
+                color: tokens.accent.withValues(
+                  alpha: 0.12 * t.clamp(0.0, 1.0),
+                ),
+              ),
+              child: child,
             ),
           ),
+          child: SizedBox(
+            width: width,
+            height: height,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -408,10 +420,47 @@ class DuneChoiceTile extends StatelessWidget {
               ),
             ],
           ),
+          ),
         ),
       ),
     );
   }
+}
+
+/// Garis tepi bulat-persegi yang tergambar sebagian menurut [progress],
+/// dimulai dari kiri bawah searah jarum jam.
+class _DrawnBorderPainter extends CustomPainter {
+  const _DrawnBorderPainter({
+    required this.progress,
+    required this.color,
+    required this.radius,
+    this.stroke = 2,
+  });
+
+  final double progress;
+  final Color color;
+  final double radius;
+  final double stroke;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (progress <= 0) return;
+    final rect = (Offset.zero & size).deflate(stroke / 2);
+    final path = Path()
+      ..addRRect(RRect.fromRectAndRadius(rect, Radius.circular(radius)));
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..strokeCap = StrokeCap.round
+      ..color = color;
+    for (final metric in path.computeMetrics()) {
+      canvas.drawPath(metric.extractPath(0, metric.length * progress), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DrawnBorderPainter old) =>
+      old.progress != progress || old.color != color;
 }
 
 /// Judul bagian kecil ("Kategori", "Metode pembayaran") dengan aksi opsional
@@ -615,24 +664,49 @@ class DuneFieldBox extends StatelessWidget {
   }
 }
 
+/// Satu pilihan simpan lain yang memisah dari tombol simpan.
+class DuneSaveAction {
+  const DuneSaveAction({
+    required this.label,
+    required this.icon,
+    required this.onTap,
+    this.actionKey,
+  });
+
+  final String label;
+  final IconData icon;
+  final VoidCallback onTap;
+  final Key? actionKey;
+}
+
 /// Tombol simpan 52 tinggi yang selalu terlihat di dasar lembar, dengan satu
 /// tombol kecil di kanan untuk pilihan simpan lain. Keduanya satu bentuk yang
 /// terbelah: sisi yang saling berhadapan hanya berjari-jari 8.
-class DuneSaveBar extends StatelessWidget {
+///
+/// Gerak (W04): tulisan berubah huruf bila artinya berganti ("Isi jumlah
+/// dulu" ke "Simpan transaksi"); mengetuk panah membuat tombol terbelah dan
+/// dua pilihan memisah ke atas; saat [loading] tombol menyusut jadi cincin,
+/// lalu [done] menggambar centang dan memercikkan titik sebelum halaman
+/// ditutup.
+class DuneSaveBar extends StatefulWidget {
   const DuneSaveBar({
     super.key,
     required this.label,
     required this.onSave,
     required this.loading,
-    this.menu,
+    this.done = false,
+    this.actions = const [],
   });
 
   final String label;
   final VoidCallback? onSave;
   final bool loading;
 
-  /// Tombol kecil di kanan (menu pilihan simpan lain); kosong bila tidak ada.
-  final Widget Function(BuildContext context, BorderRadius radius)? menu;
+  /// Data sudah tersimpan; tampilkan centang dan percik.
+  final bool done;
+
+  /// Pilihan simpan lain; kosong berarti tombolnya tidak terbelah.
+  final List<DuneSaveAction> actions;
 
   static const _ink = Color(0xFF1A0F08);
 
@@ -657,76 +731,486 @@ class DuneSaveBar extends StatelessWidget {
       );
 
   @override
+  State<DuneSaveBar> createState() => _DuneSaveBarState();
+}
+
+class _DuneSaveBarState extends State<DuneSaveBar> {
+  bool _open = false;
+
+  bool get _busy => widget.loading || widget.done;
+
+  @override
+  void didUpdateWidget(DuneSaveBar old) {
+    super.didUpdateWidget(old);
+    final started = widget.loading && !old.loading;
+    final finished = widget.done && !old.done;
+    if (started || finished) AppHaptics.press();
+    if (_busy && _open) _open = false;
+  }
+
+  void _toggle() {
+    if (_busy) return;
+    AppHaptics.sel();
+    setState(() => _open = !_open);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final split = menu != null;
-    final left = BorderRadius.horizontal(
-      left: const Radius.circular(26),
-      right: Radius.circular(split ? 8 : 26),
-    );
-    final right = const BorderRadius.horizontal(
-      left: Radius.circular(8),
-      right: Radius.circular(26),
-    );
-    final enabled = onSave != null && !loading;
-    return Row(
-      children: [
-        Expanded(
-          child: Semantics(
-            button: true,
-            enabled: enabled,
-            label: label,
-            excludeSemantics: true,
-            child: DunePress(
-              enabled: enabled,
-              onTap: enabled
-                  ? () {
-                      AppHaptics.tick();
-                      onSave!();
-                    }
-                  : null,
-              child: Container(
-                height: 52,
-                alignment: Alignment.center,
-                decoration: face(left, enabled: onSave != null),
-                child: loading
-                    ? const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.4,
-                          color: _ink,
+    final split = widget.actions.isNotEmpty;
+    final enabled = widget.onSave != null && !_busy;
+    return LayoutBuilder(
+      builder: (context, box) => DuneSpringBuilder(
+        target: _open ? 1 : 0,
+        spring: DuneSprings.lentur,
+        builder: (context, o, _) => DuneSpringBuilder(
+          target: _busy ? 1 : 0,
+          builder: (context, b, _) {
+            final open = o.clamp(0.0, 1.0);
+            final busy = b.clamp(0.0, 1.0);
+            final gap = (4 + 6 * open) * (1 - busy);
+            final toggleWidth = split ? 54.0 * (1 - busy) : 0.0;
+            final full = box.maxWidth - (split ? 54 : 0);
+            final mainWidth = (full - gap + (52 - (full - gap)) * busy)
+                .clamp(52.0, box.maxWidth)
+                .toDouble();
+            final inner = Radius.circular(8 + 18 * open);
+            final left = BorderRadius.horizontal(
+              left: const Radius.circular(26),
+              right: split
+                  ? Radius.lerp(inner, const Radius.circular(26), busy)!
+                  : const Radius.circular(26),
+            );
+            final right = BorderRadius.horizontal(
+              left: inner,
+              right: const Radius.circular(26),
+            );
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (split && o > 0.001) _options(context, o),
+                Center(
+                  child: SizedBox(
+                    width: mainWidth + gap + toggleWidth,
+                    height: 52,
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: mainWidth,
+                          child: _mainButton(context, left, busy, enabled),
                         ),
-                      )
-                    : Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(DuneIcons.centang, size: 20, color: _ink),
-                          const SizedBox(width: 12),
-                          Flexible(
-                            child: Text(
-                              label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: DuneText.body(
-                                context,
-                                size: 15,
-                                weight: FontWeight.w700,
-                                color: _ink,
-                                height: 1.4,
+                        SizedBox(width: gap),
+                        if (split && toggleWidth > 0.5)
+                          SizedBox(
+                            width: toggleWidth,
+                            child: Opacity(
+                              opacity: (1 - busy * 1.6).clamp(0.0, 1.0),
+                              child: _toggleButton(right, o),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _mainButton(
+    BuildContext context,
+    BorderRadius radius,
+    double busy,
+    bool enabled,
+  ) {
+    final ring = widget.loading || widget.done;
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: widget.label,
+      excludeSemantics: true,
+      child: DunePress(
+        enabled: enabled,
+        onTap: enabled
+            ? () {
+                AppHaptics.tick();
+                widget.onSave!();
+              }
+            : null,
+        child: Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.center,
+          children: [
+            Container(
+              height: 52,
+              alignment: Alignment.center,
+              decoration: DuneSaveBar.face(radius, enabled: widget.onSave != null),
+              child: ring && busy >= 0.5
+                  ? DuneProgressRing(
+                      color: DuneSaveBar._ink,
+                      done: widget.done,
+                      size: 26,
+                    )
+                  : Opacity(
+                      opacity: (1 - busy * 2).clamp(0.0, 1.0),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                DuneIcons.centang,
+                                size: 20,
+                                color: DuneSaveBar._ink,
+                              ),
+                              const SizedBox(width: 12),
+                              DuneMorphText(
+                                widget.label,
+                                maxLines: 1,
+                                style: DuneText.body(
+                                  context,
+                                  size: 15,
+                                  weight: FontWeight.w700,
+                                  color: DuneSaveBar._ink,
+                                  height: 1.4,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+            ),
+            Positioned.fill(
+              child: DuneSparks(
+                active: widget.done,
+                color: const Color(0xFFE8862F),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _toggleButton(BorderRadius radius, double o) => Semantics(
+    button: true,
+    expanded: _open,
+    label: 'Pilihan simpan lain'.tr,
+    excludeSemantics: true,
+    child: DunePress(
+      key: const Key('save-branch'),
+      onTap: _toggle,
+      child: Container(
+        height: 52,
+        alignment: Alignment.center,
+        decoration: DuneSaveBar.face(radius),
+        // Panah menghadap atas saat tertutup, ke bawah saat terbuka.
+        child: Transform.rotate(
+          angle: o * math.pi,
+          child: const Icon(
+            LucideIcons.chevronUp300,
+            size: 20,
+            color: DuneSaveBar._ink,
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _options(BuildContext context, double o) {
+    final tokens = DuneTokens.of(context);
+    final actions = widget.actions;
+    return ClipRect(
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        heightFactor: o.clamp(0.0, 1.0),
+        child: IgnorePointer(
+          ignoring: o < 0.6,
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (i, action) in actions.indexed) ...[
+                  if (i > 0) const SizedBox(height: 8),
+                  Builder(
+                    builder: (context) {
+                      // Pilihan muncul bergantian dari bawah.
+                      final z = (o * 1.6 - (actions.length - 1 - i) * 0.35)
+                          .clamp(0.0, 1.0);
+                      return Opacity(
+                        opacity: z,
+                        child: Transform.translate(
+                          offset: Offset(0, (1 - z) * 18),
+                          child: Semantics(
+                            button: true,
+                            label: action.label,
+                            excludeSemantics: true,
+                            child: DunePress(
+                              key: action.actionKey,
+                              onTap: () {
+                                AppHaptics.tick();
+                                setState(() => _open = false);
+                                action.onTap();
+                              },
+                              child: Container(
+                                height: 52,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                ),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(18),
+                                  border: Border.all(color: tokens.panelRim),
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: [
+                                      tokens.glassTop,
+                                      tokens.panelBottom,
+                                    ],
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      action.icon,
+                                      size: 20,
+                                      color: tokens.accent,
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Text(
+                                        action.label,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: DuneText.body(
+                                          context,
+                                          size: 14,
+                                          weight: FontWeight.w700,
+                                          color: tokens.text,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
-                        ],
-                      ),
-              ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ],
             ),
           ),
         ),
-        if (split) ...[
-          const SizedBox(width: 4),
-          SizedBox(width: 54, height: 52, child: menu!(context, right)),
-        ],
-      ],
+      ),
+    );
+  }
+}
+
+/// Satu pilihan pada [DuneKindSwitch].
+class DuneKindOption<T> {
+  const DuneKindOption({
+    required this.value,
+    required this.label,
+    required this.icon,
+    required this.iconColor,
+  });
+
+  final T value;
+  final String label;
+  final IconData icon;
+  final Color iconColor;
+}
+
+/// Pemilih jenis catatan (Pengeluaran, Pemasukan, Anggaran). Lensa kaca
+/// berpindah dengan pegas pantul; yang terpilih melebar dan mendesak
+/// tetangganya (W04 `desak`). Bisa diketuk atau diseret. Dengan teks besar
+/// atau "kurangi gerak" lebarnya tetap sama dan hanya warna yang berganti.
+class DuneKindSwitch<T> extends StatefulWidget {
+  const DuneKindSwitch({
+    super.key,
+    required this.options,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  final List<DuneKindOption<T>> options;
+  final T selected;
+  final ValueChanged<T> onChanged;
+
+  @override
+  State<DuneKindSwitch<T>> createState() => _DuneKindSwitchState<T>();
+}
+
+class _DuneKindSwitchState<T> extends State<DuneKindSwitch<T>> {
+  static const _pad = 4.0;
+  static const _grow = 0.16;
+
+  List<double> _lefts = const [];
+  List<double> _widths = const [];
+
+  int get _index =>
+      widget.options.indexWhere((o) => o.value == widget.selected);
+
+  void _pick(double x) {
+    if (_widths.isEmpty) return;
+    var index = _widths.length - 1;
+    for (var i = 0; i < _widths.length; i++) {
+      if (x < _lefts[i] + _widths[i]) {
+        index = i;
+        break;
+      }
+    }
+    final value = widget.options[index].value;
+    if (value == widget.selected) return;
+    AppHaptics.sel();
+    widget.onChanged(value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = DuneTokens.of(context);
+    final skin = Skin.of(context);
+    final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final bigText = MediaQuery.textScalerOf(context).scale(1) > 1.15;
+    final grow = reduce || bigText ? 0.0 : _grow;
+    final count = widget.options.length;
+    // Lensa kaca: putih susu di Siang, kilap amber di Malam.
+    final thumb = tokens.isDay ? const Color(0xF2FFFFFF) : tokens.glassTop;
+    return Container(
+      padding: const EdgeInsets.all(_pad),
+      decoration: BoxDecoration(
+        color: skin.well,
+        borderRadius: BorderRadius.circular(25),
+        border: Border.all(color: tokens.panelRim),
+      ),
+      child: LayoutBuilder(
+        builder: (context, box) => GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapDown: (d) => _pick(d.localPosition.dx),
+          onHorizontalDragUpdate: (d) => _pick(d.localPosition.dx),
+          child: DuneSpringBuilder(
+            target: _index < 0 ? 0 : _index.toDouble(),
+            spring: DuneSprings.pantul,
+            builder: (context, p, _) {
+              double near(int i) => math.max(0.0, 1 - (p - i).abs());
+              final weights = [for (var i = 0; i < count; i++) 1 + grow * near(i)];
+              final sum = weights.fold<double>(0, (a, b) => a + b);
+              final widths = [for (final w in weights) box.maxWidth * w / sum];
+              final lefts = <double>[];
+              var x = 0.0;
+              for (final w in widths) {
+                lefts.add(x);
+                x += w;
+              }
+              _lefts = lefts;
+              _widths = widths;
+              final at = p.clamp(0.0, count - 1.0);
+              final lo = at.floor();
+              final hi = at.ceil();
+              final frac = at - lo;
+              final thumbLeft = lefts[lo] + (lefts[hi] - lefts[lo]) * frac;
+              final thumbWidth = widths[lo] + (widths[hi] - widths[lo]) * frac;
+              return SizedBox(
+                height: 42,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Positioned(
+                      left: thumbLeft,
+                      width: thumbWidth,
+                      top: 0,
+                      bottom: 0,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: thumb,
+                          borderRadius: BorderRadius.circular(21),
+                          border: Border.all(color: tokens.panelRim),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.18),
+                              blurRadius: 6,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    for (var i = 0; i < count; i++)
+                      Positioned(
+                        left: lefts[i],
+                        width: widths[i],
+                        top: 0,
+                        bottom: 0,
+                        child: Semantics(
+                          button: true,
+                          selected: i == _index,
+                          label: widget.options[i].label,
+                          excludeSemantics: true,
+                          onTap: () {
+                            if (i != _index) {
+                              widget.onChanged(widget.options[i].value);
+                            }
+                          },
+                          child: Center(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    widget.options[i].icon,
+                                    size: 16,
+                                    color: widget.options[i].iconColor,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Flexible(
+                                    child: Text(
+                                      widget.options[i].label,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: DuneText.body(
+                                        context,
+                                        size: 13,
+                                        weight: FontWeight.lerp(
+                                          FontWeight.w600,
+                                          FontWeight.w800,
+                                          near(i),
+                                        )!,
+                                        color: Color.lerp(
+                                          tokens.textSoft,
+                                          tokens.text,
+                                          near(i),
+                                        ),
+                                        height: 1.4,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      ),
     );
   }
 }

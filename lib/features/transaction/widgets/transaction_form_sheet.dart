@@ -41,6 +41,7 @@ import '../../../core/widgets/app_date_picker.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../controllers/transaction_controller.dart';
 import '../../budget/controllers/budget_controller.dart';
+import '../../../core/widgets/level_shake.dart';
 import '../../../core/widgets/lift_segmented.dart';
 import '../../category/widgets/category_picker.dart';
 import 'dune_transaction_form.dart';
@@ -260,6 +261,14 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
 
   /// Naik tiap kali nominal ditolak karena melewati batas digit.
   final ValueNotifier<int> _rejections = ValueNotifier(0);
+
+  /// Naik tiap kali simpan ditolak karena isian keliru; mengguncang nominal.
+  final RxInt _shake = 0.obs;
+
+  /// Data sudah tersimpan; tombol simpan Dune memainkan centang sebelum
+  /// lembar menutup. Juga menahan ketukan kedua supaya hanya satu catatan.
+  final RxBool _celebrating = false.obs;
+  bool _saveInFlight = false;
   late final _formatter = _ThousandsFormatter(onOverflow: _overLimit);
 
   /// Detail tambahan (Dune): terbuka bila sedang mengubah catatan lama.
@@ -468,17 +477,40 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
   }
 
   Future<void> _save() async {
-    final ok = _isBudget
-        ? await _budgetController?.save() ?? false
-        : await _controller.save();
-    if (ok && mounted) Navigator.of(context).pop(true);
+    // Ketuk dua kali cepat tidak boleh membuat dua catatan.
+    if (_saveInFlight || _celebrating.value) return;
+    _saveInFlight = true;
+    try {
+      final ok = _isBudget
+          ? await _budgetController?.save() ?? false
+          : await _controller.save();
+      if (!mounted) return;
+      if (!ok) {
+        _shake.value++;
+        return;
+      }
+      // Data sudah di database; geraknya menyusul sebelum lembar menutup.
+      final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+      if (Skin.of(context).isDune && !reduce) {
+        _celebrating.value = true;
+        await Future<void>.delayed(const Duration(milliseconds: 650));
+        if (!mounted) return;
+      }
+      Navigator.of(context).pop(true);
+    } finally {
+      _saveInFlight = false;
+    }
   }
 
   Future<void> _saveBranch(_SaveBranch branch) async {
     final ok = branch == _SaveBranch.another
         ? await _controller.saveAndAddAnother()
         : await _controller.saveAsDraft();
-    if (!ok || !mounted) return;
+    if (!mounted) return;
+    if (!ok) {
+      _shake.value++;
+      return;
+    }
     if (branch == _SaveBranch.draft) {
       Navigator.of(context).pop(false);
       AppToast.show(title: 'Disimpan sebagai draf'.tr, kind: ToastKind.success);
@@ -674,7 +706,9 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
                           : c.type.value == TransactionType.expense
                           ? skin.spend
                           : skin.earn;
-                      return DuneAmountField(
+                      return ErrorShake(
+                        trigger: _shake.value,
+                        child: DuneAmountField(
                         controller: _amountField,
                         color: color,
                         label: _isBudget
@@ -693,6 +727,7 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
                             c.error.value = null;
                           }
                         },
+                      ),
                       );
                     }),
                   ),
@@ -992,38 +1027,30 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
                         ? (_isEditing
                               ? 'Simpan perubahan'.tr
                               : 'Simpan anggaran'.tr)
-                        : (_isEditing
-                              ? 'Simpan perubahan'.tr
-                              : 'Simpan transaksi'.tr),
+                        : _isEditing
+                        ? 'Simpan perubahan'.tr
+                        : (c.amount ?? 0) <= 0
+                        ? 'Isi jumlah dulu'.tr
+                        : 'Simpan transaksi'.tr,
                     loading: saving,
+                    done: _celebrating.value,
                     onSave: _isBudget || !scanning ? _save : null,
-                    menu: !_isEditing && !_isBudget
-                        ? (context, radius) => PopupMenuButton<_SaveBranch>(
-                            key: const Key('save-branch'),
-                            tooltip: 'Pilihan simpan lain'.tr,
-                            position: PopupMenuPosition.over,
-                            onSelected: _saveBranch,
-                            itemBuilder: (_) => [
-                              PopupMenuItem(
-                                value: _SaveBranch.another,
-                                child: Text('Simpan dan tambah lagi'.tr),
-                              ),
-                              PopupMenuItem(
-                                value: _SaveBranch.draft,
-                                child: Text('Simpan sebagai draf'.tr),
-                              ),
-                            ],
-                            child: Container(
-                              decoration: DuneSaveBar.face(radius),
-                              alignment: Alignment.center,
-                              child: const Icon(
-                                LucideIcons.chevronUp300,
-                                size: 20,
-                                color: Color(0xFF1A0F08),
-                              ),
+                    actions: !_isEditing && !_isBudget
+                        ? [
+                            DuneSaveAction(
+                              label: 'Simpan dan tambah lagi'.tr,
+                              icon: DuneIcons.tambah,
+                              actionKey: const Key('save-another'),
+                              onTap: () => _saveBranch(_SaveBranch.another),
                             ),
-                          )
-                        : null,
+                            DuneSaveAction(
+                              label: 'Simpan sebagai draf'.tr,
+                              icon: DuneIcons.draf,
+                              actionKey: const Key('save-draft'),
+                              onTap: () => _saveBranch(_SaveBranch.draft),
+                            ),
+                          ]
+                        : const [],
                   ),
                 ],
               );
@@ -1037,42 +1064,25 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
   Widget _duneKindSwitch(BuildContext context) {
     final skin = Skin.of(context);
     final tokens = DuneTokens.of(context);
-    // Lensa kaca: putih susu di Siang, kilap amber di Malam.
-    final thumb = tokens.isDay ? const Color(0xF2FFFFFF) : tokens.glassTop;
-    return LiftSegmented<FinancialInputMode>(
+    return DuneKindSwitch<FinancialInputMode>(
       selected: _mode,
       onChanged: _changeMode,
-      padding: 4,
-      containerRadius: 25,
-      containerBorderColor: tokens.panelRim,
-      thumbRadius: 21,
-      thumbBorderColor: tokens.panelRim,
-      minHeight: 42,
-      verticalPadding: 0,
-      labelSize: 13,
-      activeLabelColor: tokens.text,
-      inactiveLabelColor: tokens.textSoft,
-      activeWeight: FontWeight.w800,
-      inactiveWeight: FontWeight.w600,
-      segments: [
-        LiftSegment(
+      options: [
+        DuneKindOption(
           value: FinancialInputMode.expense,
           label: 'Pengeluaran'.tr,
-          color: thumb,
           icon: DuneIcons.keluar,
           iconColor: skin.spend,
         ),
-        LiftSegment(
+        DuneKindOption(
           value: FinancialInputMode.income,
           label: 'Pemasukan'.tr,
-          color: thumb,
           icon: DuneIcons.masuk,
           iconColor: skin.earn,
         ),
-        LiftSegment(
+        DuneKindOption(
           value: FinancialInputMode.budget,
           label: 'Anggaran'.tr,
-          color: thumb,
           icon: DuneIcons.anggaran,
           iconColor: tokens.accent,
         ),
@@ -1529,6 +1539,7 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
                   DuneSaveBar(
                     label: 'Simpan'.tr,
                     loading: budget.saving.value,
+                    done: _celebrating.value,
                     onSave: _save,
                   ),
                 ],
@@ -1685,7 +1696,9 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
                   : c.type.value == TransactionType.expense
                   ? skin.spend
                   : skin.earn;
-              return Container(
+              return ErrorShake(
+                trigger: _shake.value,
+                child: Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,
                   vertical: 8,
@@ -1727,6 +1740,7 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
                     focusedBorder: InputBorder.none,
                   ),
                 ),
+              ),
               );
             }),
             const SizedBox(height: 12),

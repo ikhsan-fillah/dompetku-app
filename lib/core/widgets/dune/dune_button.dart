@@ -1,16 +1,26 @@
-import 'package:flutter/material.dart';
+import 'dart:math' as math;
 
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+
+import '../../motion/dune_spring.dart';
 import '../../theme/dune/dune_theme.dart';
-import '../../utils/haptics.dart';
-import 'dune_press.dart';
 import '../../theme/dune/dune_tokens.dart';
+import '../../utils/haptics.dart';
+import 'dune_morph_text.dart';
+import 'dune_press.dart';
+import 'dune_progress.dart';
 
 /// [primary] rempah untuk aksi utama, [water] untuk tabungan dan cadangan,
 /// [ghost] untuk aksi kedua, [danger] untuk yang tidak bisa diurungkan.
 enum DuneButtonKind { primary, water, ghost, danger }
 
 /// Tombol kapsul tema Dune. Letakkan di induk yang lebarnya terbatas.
-class DuneButton extends StatelessWidget {
+///
+/// Saat [loading] tombol yang lebarnya penuh menyusut jadi cincin berputar;
+/// saat [done] cincin menutup, centang tergambar, dan percik memancar (W04
+/// `proses`). Tulisan yang berganti berubah huruf demi huruf (`morf`).
+class DuneButton extends StatefulWidget {
   const DuneButton({
     super.key,
     required this.label,
@@ -18,6 +28,7 @@ class DuneButton extends StatelessWidget {
     this.icon,
     this.kind = DuneButtonKind.primary,
     this.loading = false,
+    this.done = false,
   });
 
   final String label;
@@ -25,6 +36,9 @@ class DuneButton extends StatelessWidget {
   final IconData? icon;
   final DuneButtonKind kind;
   final bool loading;
+
+  /// Selesai: cincin berganti centang dan percik. Tombol tidak bisa diketuk.
+  final bool done;
 
   static const _shape = StadiumBorder();
 
@@ -49,85 +63,229 @@ class DuneButton extends StatelessWidget {
       };
 
   @override
+  State<DuneButton> createState() => _DuneButtonState();
+}
+
+class _DuneButtonState extends State<DuneButton> {
+  @override
+  void didUpdateWidget(DuneButton old) {
+    super.didUpdateWidget(old);
+    final started = widget.loading && !old.loading;
+    final finished = widget.done && !old.done;
+    if (started || finished) AppHaptics.press();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final tokens = DuneTokens.of(context);
-    final enabled = onPressed != null && !loading;
-    final (colors, ink) = _look(kind, tokens);
+    final busy = widget.loading || widget.done;
+    final enabled = widget.onPressed != null && !busy;
+    final (colors, ink) = DuneButton._look(widget.kind, tokens);
+    final kind = widget.kind;
     return Semantics(
       button: true,
       enabled: enabled,
-      child: DunePress(
-        enabled: enabled,
-        child: DecoratedBox(
-          decoration: ShapeDecoration(
-            shape: kind == DuneButtonKind.ghost
-                ? StadiumBorder(side: BorderSide(color: tokens.controlRim))
-                : _shape,
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: enabled
-                  ? colors
-                  : [
-                      for (final color in colors)
-                        color.withValues(alpha: color.a * 0.45),
-                    ],
-            ),
-          ),
-          child: Material(
-            type: MaterialType.transparency,
-            child: InkWell(
-              customBorder: _shape,
-              onTap: enabled
-                  ? () {
-                      AppHaptics.tick();
-                      onPressed!();
-                    }
-                  : null,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 52),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 10,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      if (loading) ...[
-                        SizedBox.square(
-                          dimension: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: ink,
+      child: DuneSpringBuilder(
+        target: busy ? 1 : 0,
+        builder: (context, v, _) {
+          final t = v.clamp(0.0, 1.0);
+          final face = DunePress(
+            enabled: enabled,
+            child: DecoratedBox(
+              decoration: ShapeDecoration(
+                shape: kind == DuneButtonKind.ghost
+                    ? StadiumBorder(side: BorderSide(color: tokens.controlRim))
+                    : DuneButton._shape,
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: widget.onPressed != null
+                      ? colors
+                      : [
+                          for (final color in colors)
+                            color.withValues(alpha: color.a * 0.45),
+                        ],
+                ),
+              ),
+              child: Material(
+                type: MaterialType.transparency,
+                child: InkWell(
+                  customBorder: DuneButton._shape,
+                  onTap: enabled
+                      ? () {
+                          AppHaptics.tick();
+                          widget.onPressed!();
+                        }
+                      : null,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 52),
+                    child: busy || t > 0
+                        ? Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              Opacity(
+                                opacity: (1 - t * 2).clamp(0.0, 1.0),
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                      vertical: 10,
+                                    ),
+                                    child: _content(context, ink, flex: false),
+                                  ),
+                                ),
+                              ),
+                              if (busy && t >= 0.5)
+                                DuneProgressRing(
+                                  color: ink,
+                                  done: widget.done,
+                                  size: 26,
+                                ),
+                            ],
+                          )
+                        : Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 10,
+                            ),
+                            child: _content(context, ink, flex: true),
                           ),
-                        ),
-                        const SizedBox(width: 10),
-                      ] else if (icon != null) ...[
-                        Icon(icon, size: 20, color: ink),
-                        const SizedBox(width: 10),
-                      ],
-                      Flexible(
-                        child: Text(
-                          label,
-                          textAlign: TextAlign.center,
-                          style: DuneText.body(
-                            context,
-                            size: 16,
-                            weight: FontWeight.w700,
-                            color: ink,
-                          ),
-                        ),
-                      ),
-                    ],
                   ),
                 ),
               ),
             ),
-          ),
-        ),
+          );
+          return _ShrinkToWidth(
+            progress: t,
+            target: 52,
+            child: Stack(
+              fit: StackFit.passthrough,
+              clipBehavior: Clip.none,
+              alignment: Alignment.center,
+              children: [
+                face,
+                Positioned.fill(
+                  child: DuneSparks(active: widget.done, color: colors.last),
+                ),
+              ],
+            ),
+          );
+        },
       ),
+    );
+  }
+
+  Widget _content(BuildContext context, Color ink, {required bool flex}) {
+    final label = DuneMorphText(
+      widget.label,
+      style: DuneText.body(
+        context,
+        size: 16,
+        weight: FontWeight.w700,
+        color: ink,
+      ),
+    );
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        if (widget.icon != null) ...[
+          Icon(widget.icon, size: 20, color: ink),
+          const SizedBox(width: 10),
+        ],
+        if (flex) Flexible(child: label) else label,
+      ],
+    );
+  }
+}
+
+/// Menyusutkan lebar anak dari lebar penuh ke [target] menurut [progress],
+/// tetap di tengah. Hanya bekerja bila lebar dari induk sudah pasti
+/// (tombol selebar induknya); tombol yang membungkus isinya tidak berubah.
+/// Pengukuran intrinsik diteruskan ke anak, jadi aman di dalam
+/// `IntrinsicHeight`.
+class _ShrinkToWidth extends SingleChildRenderObjectWidget {
+  const _ShrinkToWidth({
+    required this.progress,
+    required this.target,
+    required super.child,
+  });
+
+  final double progress;
+  final double target;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderShrinkToWidth(progress, target);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderShrinkToWidth renderObject,
+  ) {
+    renderObject
+      ..progress = progress
+      ..target = target;
+  }
+}
+
+class _RenderShrinkToWidth extends RenderShiftedBox {
+  _RenderShrinkToWidth(this._progress, this._target) : super(null);
+
+  double _progress;
+  double _target;
+
+  set progress(double value) {
+    if (value == _progress) return;
+    _progress = value;
+    markNeedsLayout();
+  }
+
+  set target(double value) {
+    if (value == _target) return;
+    _target = value;
+    markNeedsLayout();
+  }
+
+  BoxConstraints _childConstraints(BoxConstraints c) {
+    if (!c.hasTightWidth || !c.maxWidth.isFinite || _progress <= 0) return c;
+    final width = (c.maxWidth + (_target - c.maxWidth) * _progress)
+        .clamp(math.min(_target, c.maxWidth), c.maxWidth)
+        .toDouble();
+    return c.copyWith(minWidth: width, maxWidth: width);
+  }
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    final child = this.child;
+    if (child == null) return constraints.smallest;
+    final size = child.getDryLayout(_childConstraints(constraints));
+    return constraints.constrain(
+      Size(
+        constraints.hasTightWidth ? constraints.maxWidth : size.width,
+        size.height,
+      ),
+    );
+  }
+
+  @override
+  void performLayout() {
+    final child = this.child;
+    if (child == null) {
+      size = constraints.smallest;
+      return;
+    }
+    child.layout(_childConstraints(constraints), parentUsesSize: true);
+    size = constraints.constrain(
+      Size(
+        constraints.hasTightWidth ? constraints.maxWidth : child.size.width,
+        child.size.height,
+      ),
+    );
+    (child.parentData! as BoxParentData).offset = Offset(
+      (size.width - child.size.width) / 2,
+      0,
     );
   }
 }
