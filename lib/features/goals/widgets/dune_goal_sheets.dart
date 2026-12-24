@@ -1430,8 +1430,7 @@ class _FormSheetState extends State<_FormSheet> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     for (var col = 0; col < 5; col++)
-                      SizedBox(
-                        width: 70,
+                      Expanded(
                         child: Center(child: _icon(row * 5 + col, tokens)),
                       ),
                   ],

@@ -178,18 +178,25 @@ void main() {
         '${appearance.name} teks ${(scale * 100).round()}%: laporan, metode pembayaran, garis',
         (tester) async {
           await open(tester, appearance: appearance, scale: scale);
-          expect(find.byType(DunePage), findsOneWidget);
+          expect(find.byType(DuneBackdrop), findsOneWidget);
           expect(find.text('Laporan'), findsOneWidget);
-          expect(find.text('Tren pengeluaran'), findsOneWidget);
+          expect(find.text('Per hari'), findsOneWidget);
           expect(find.text('Metode pembayaran'), findsOneWidget);
-          expect(find.text('GoPay Rp75.000'), findsOneWidget);
+          // Grup E-wallet terbuka bawaan dan menampilkan aplikasi terbesar.
+          expect(find.text('GoPay'), findsOneWidget);
+          expect(find.text('Rp 75.000'), findsWidgets);
           expect(tester.takeException(), isNull);
 
-          final line = find.byKey(const Key('trend-style-line')).first;
+          final line = find.text('Garis').first;
           await tester.ensureVisible(line);
           await tester.tap(line);
           await tester.pumpAndSettle();
-          expect(find.text('Ketuk titik'), findsWidgets);
+          expect(await TrendStylePreference.loadAsLine(), isTrue);
+          expect(tester.takeException(), isNull);
+
+          await tester.tap(find.text('Batang').first);
+          await tester.pumpAndSettle();
+          expect(await TrendStylePreference.loadAsLine(), isFalse);
           expect(tester.takeException(), isNull);
         },
       );
