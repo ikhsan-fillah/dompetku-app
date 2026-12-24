@@ -28,6 +28,7 @@ import '../../../core/widgets/sort_filter_sheet.dart';
 import '../../../core/theme/category_style.dart';
 import '../../../core/constant/domain_enums.dart';
 import '../../../core/utils/date_range.dart';
+import '../../home/widgets/period_picker_sheet.dart';
 
 /// Tab Transaksi: cari, filter jenis, ringkasan, dan daftar per hari.
 class TransactionListPage extends StatefulWidget {
@@ -144,6 +145,15 @@ class _TransactionListPageState extends State<TransactionListPage> {
       range: toRange(result.range),
     );
   }
+
+  /// Periode daftar (sama dengan lembar Pilih periode di Dune).
+  Future<void> _pickPeriod() => PeriodPickerSheet.showFor(
+    context,
+    PeriodSource.range(
+      range: _controller.range.value,
+      apply: _controller.setPeriod,
+    ),
+  );
 
   String _groupLabel(DateTime date) {
     final relative = DateLabel.relativeDay(date);
@@ -336,6 +346,27 @@ class _TransactionListPageState extends State<TransactionListPage> {
                         label: entry.$2,
                         selected: _controller.filter.value == entry.$1,
                         onTap: () => _controller.setFilter(entry.$1),
+                      ),
+                    ),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: AppChip(
+                      key: const Key('period-chip'),
+                      label: _controller.range.value == null
+                          ? 'Periode'.tr
+                          : DateLabel.range(_controller.range.value!),
+                      icon: LucideIcons.calendarDays,
+                      selected: _controller.range.value != null,
+                      onTap: _pickPeriod,
+                    ),
+                  ),
+                  for (final option in _controller.paymentOptions.toList())
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: AppChip(
+                        label: option.label,
+                        selected: _controller.paymentKey.value == option.key,
+                        onTap: () => _controller.setPayment(option.key),
                       ),
                     ),
                 ],
