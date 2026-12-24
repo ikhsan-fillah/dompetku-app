@@ -306,4 +306,49 @@ void main() {
       );
     });
   }
+
+  for (final appearance in [Appearance.duneNight, Appearance.duneDay]) {
+    testWidgets('render Kosong ${appearance.name}', (tester) async {
+      await loadFonts();
+      await setUpApp(appearance);
+      final budgets = Get.put<BudgetController>(_Budgets());
+      budgets.categoryNames.addAll({
+        1: 'Belanja',
+        2: 'Makanan',
+        3: 'Transportasi',
+        4: 'Tagihan',
+      });
+      budgets.categoryStyles.addAll({
+        1: (
+          iconKey: 'shopping_bag',
+          colorValue: AppColors.catShopping.toARGB32(),
+        ),
+        2: (iconKey: 'restaurant', colorValue: AppColors.catFood.toARGB32()),
+        3: (
+          iconKey: 'directions_car',
+          colorValue: AppColors.catTransport.toARGB32(),
+        ),
+        4: (iconKey: 'receipt_long', colorValue: AppColors.catBills.toARGB32()),
+      });
+      budgets.state.value = const ResourceState.empty();
+      Get.find<MainShellController>().select(2);
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        GetMaterialApp(
+          theme: AppTheme.light,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: true),
+            child: RepaintBoundary(key: const ValueKey('shot'), child: child!),
+          ),
+          home: const MainShellPage(),
+        ),
+      );
+      await shot(
+        tester,
+        'L62-${appearance == Appearance.duneDay ? 'siang' : 'malam'}',
+      );
+    });
+  }
 }

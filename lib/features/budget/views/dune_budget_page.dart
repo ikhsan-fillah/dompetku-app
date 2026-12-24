@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 
 import '../../../core/state/resource_state.dart';
 import '../../../core/theme/dune/dune_category.dart';
+import '../../../core/theme/dune/dune_assets.dart';
 import '../../../core/theme/dune/dune_icons.dart';
 import '../../../core/theme/dune/dune_theme.dart';
 import '../../../core/theme/dune/dune_tokens.dart';
@@ -119,6 +120,83 @@ class DuneBudgetPage extends StatelessWidget {
     ),
   );
 
+  /// Belum ada anggaran (L62): jam pasir penuh di tengah, lalu ajakan membuat.
+  Widget _empty(BuildContext context) {
+    final tokens = DuneTokens.of(context);
+    final mq = MediaQuery.of(context);
+    final inset = math.max(0.0, mq.viewPadding.top - 44);
+    final width = mq.size.width;
+    return Stack(
+      children: [
+        _plain(context, const SizedBox.shrink()),
+        Positioned(
+          top: 92 + inset,
+          left: (width - 206) / 2,
+          width: 206,
+          height: 352,
+          child: ExcludeSemantics(
+            child: Image.asset(
+              DuneArt.hourglass(1),
+              key: const ValueKey('empty-hourglass'),
+              fit: BoxFit.contain,
+              gaplessPlayback: true,
+            ),
+          ),
+        ),
+        Positioned(
+          top: 462 + inset,
+          left: 32,
+          right: 32,
+          child: Column(
+            children: [
+              Semantics(
+                header: true,
+                child: Text(
+                  'Belum ada anggaran'.tr,
+                  textAlign: TextAlign.center,
+                  style: DuneText.body(
+                    context,
+                    size: 26,
+                    weight: FontWeight.w700,
+                    color: tokens.text,
+                    height: 1.2,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 18),
+                child: Text(
+                  'Atur batas pengeluaran bulanan agar keuangan lebih terkendali.'
+                      .tr,
+                  textAlign: TextAlign.center,
+                  style: DuneText.body(
+                    context,
+                    size: 15,
+                    weight: FontWeight.w400,
+                    color: tokens.isDay
+                        ? const Color(0xFF432E1E)
+                        : const Color(0xFFD9C2A2),
+                    height: 1.5,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: 190,
+                child: DuneButton(
+                  label: 'Buat anggaran'.tr,
+                  icon: DuneIcons.tambah,
+                  onPressed: () => _openForm(context),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _body(BuildContext context) {
     final state = _controller.state.value;
     switch (state.status) {
@@ -129,23 +207,7 @@ class DuneBudgetPage extends StatelessWidget {
           const Center(child: CircularProgressIndicator()),
         );
       case ResourceStatus.empty:
-        return _plain(
-          context,
-          Center(
-            child: DuneMessage(
-              icon: DuneIcons.anggaran,
-              title: 'Belum ada anggaran'.tr,
-              message:
-                  'Atur batas pengeluaran bulanan agar keuangan lebih terkendali.'
-                      .tr,
-              action: DuneButton(
-                label: 'Buat anggaran'.tr,
-                icon: DuneIcons.tambah,
-                onPressed: () => _openForm(context),
-              ),
-            ),
-          ),
-        );
+        return _empty(context);
       case ResourceStatus.error:
         return _plain(
           context,
