@@ -24,6 +24,7 @@ import '../../../core/widgets/dune/dune_button.dart';
 import '../../../core/widgets/dune/dune_list.dart';
 import '../../../core/widgets/dune/dune_page.dart';
 import '../../../core/widgets/dune/dune_press.dart';
+import '../../../core/widgets/dune/dune_refresh.dart';
 import '../../../core/widgets/dune/dune_ring_chip.dart';
 import '../../../core/widgets/dune/dune_round_button.dart';
 import '../../../core/widgets/dune/dune_scene.dart';
@@ -425,8 +426,12 @@ class _DuneTransactionListPageState extends State<DuneTransactionListPage> {
       for (final model in _controller.state.value.data ?? const <TransactionModel>[])
         if (model.id != null) model.id!: model,
     };
-    return ListView.builder(
+    return DuneRefresh(
+      onRefresh: () => _controller.load(),
+      top: 4,
+      child: ListView.builder(
       controller: _scroll,
+      physics: DuneRefresh.physics,
       padding: const EdgeInsets.only(top: 18, bottom: 190),
       itemCount: entries.length + 2 + more,
       itemBuilder: (context, index) {
@@ -467,6 +472,7 @@ class _DuneTransactionListPageState extends State<DuneTransactionListPage> {
           ),
         };
       },
+      ),
     );
   }
 

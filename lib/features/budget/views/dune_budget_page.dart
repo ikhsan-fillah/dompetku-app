@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:dompetku_app/core/widgets/dune/dune_refresh.dart';
 import 'package:get/get.dart';
 
 import '../../../core/state/resource_state.dart';
@@ -247,10 +248,10 @@ class DuneBudgetPage extends StatelessWidget {
     );
     final rows = _rows(context, items, totals);
     if (compact) {
-      return RefreshIndicator(
+      return DuneRefresh(
         onRefresh: _controller.load,
         child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
+          physics: DuneRefresh.physics,
           padding: const EdgeInsets.only(bottom: 130),
           children: [header, ...rows],
         ),
@@ -271,10 +272,10 @@ class DuneBudgetPage extends StatelessWidget {
               colors: [Color(0x00000000), Color(0xFF000000)],
               stops: [0, 0.03],
             ).createShader(rect),
-            child: RefreshIndicator(
+            child: DuneRefresh(
               onRefresh: _controller.load,
               child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
+                physics: DuneRefresh.physics,
                 padding: const EdgeInsets.only(bottom: 130),
                 children: rows,
               ),

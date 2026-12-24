@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -43,7 +45,8 @@ class DuneCalendar extends StatefulWidget {
   State<DuneCalendar> createState() => _DuneCalendarState();
 }
 
-class _DuneCalendarState extends State<DuneCalendar> {
+class _DuneCalendarState extends State<DuneCalendar>
+    with SingleTickerProviderStateMixin {
   static const _gridInset = 14.0;
   static const _headerInset = 20.0;
   static const _rowHeight = 46.0;
@@ -53,6 +56,26 @@ class _DuneCalendarState extends State<DuneCalendar> {
     widget.initialMonth.month,
   );
   bool _pickingMonth = false;
+
+  /// Riak dari tanggal yang diketuk (W20 panas): lingkaran tipis merambat ke
+  /// tanggal di sekitarnya, satu painter untuk seluruh kotak bulan.
+  late final AnimationController _ripple = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  );
+  ({int row, int col})? _origin;
+
+  @override
+  void dispose() {
+    _ripple.dispose();
+    super.dispose();
+  }
+
+  void _startRipple(int row, int col) {
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return;
+    _origin = (row: row, col: col);
+    _ripple.forward(from: 0);
+  }
 
   DateTime get _firstMonth =>
       DateTime(widget.firstDate.year, widget.firstDate.month);
@@ -223,7 +246,12 @@ class _DuneCalendarState extends State<DuneCalendar> {
           ),
         ),
         const SizedBox(height: 4),
-        for (var r = 0; r < rows; r++)
+        Stack(
+          children: [
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+            for (var r = 0; r < rows; r++)
           SizedBox(
             height: _rowHeight,
             child: Padding(
@@ -240,12 +268,35 @@ class _DuneCalendarState extends State<DuneCalendar> {
                         today: today,
                         start: start,
                         end: end,
+                        lead: lead,
                       ),
                     ),
                 ],
               ),
             ),
           ),
+              ],
+            ),
+            Positioned.fill(
+              child: IgnorePointer(
+                child: CustomPaint(
+                  painter: _RipplePainter(
+                    progress: _ripple,
+                    origin: () => _origin,
+                    lead: lead,
+                    count: count,
+                    rows: rows,
+                    inset: _gridInset,
+                    rowHeight: _rowHeight,
+                    color: tokens.isDay
+                        ? DuneTokens.night.accent
+                        : tokens.accent,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ],
     );
   }
@@ -258,6 +309,7 @@ class _DuneCalendarState extends State<DuneCalendar> {
     required DateTime today,
     required DateTime start,
     required DateTime? end,
+    required int lead,
   }) {
     if (day < 1 || day > count) return const SizedBox.shrink();
     final date = DateTime(_month.year, _month.month, day);
@@ -283,6 +335,8 @@ class _DuneCalendarState extends State<DuneCalendar> {
       roundRight: column == 6 && !isEnd,
       onTap: () {
         AppHaptics.sel();
+        final slot = day + lead - 1;
+        _startRipple(slot ~/ 7, slot % 7);
         widget.onDayTap(date);
       },
     );
@@ -571,4 +625,68 @@ class _Moon extends StatelessWidget {
             ),
     ),
   );
+}
+
+/// Riak ketukan: tiap tanggal berdenyut sebentar, makin jauh dari tanggal yang
+/// diketuk makin terlambat dan makin pudar.
+class _RipplePainter extends CustomPainter {
+  _RipplePainter({
+    required this.progress,
+    required this.origin,
+    required this.lead,
+    required this.count,
+    required this.rows,
+    required this.inset,
+    required this.rowHeight,
+    required this.color,
+  }) : super(repaint: progress);
+
+  final Animation<double> progress;
+  final ({int row, int col})? Function() origin;
+  final int lead;
+  final int count;
+  final int rows;
+  final double inset;
+  final double rowHeight;
+  final Color color;
+
+  /// Waktu satu denyut dan jeda tiap sel jarak, sebagai bagian dari gerak.
+  static const _pulse = 0.4;
+  static const _lag = 0.07;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final o = origin();
+    if (o == null || progress.value <= 0 || progress.value >= 1) return;
+    final cellW = (size.width - inset * 2) / 7;
+    final maxD = math.sqrt(36.0 + rows * rows);
+    final total = _pulse + maxD * _lag;
+    final clock = progress.value * total;
+    for (var day = 1; day <= count; day++) {
+      final slot = day + lead - 1;
+      final r = slot ~/ 7;
+      final c = slot % 7;
+      final dr = (r - o.row).toDouble();
+      final dc = (c - o.col).toDouble();
+      final d = math.sqrt(dr * dr + dc * dc);
+      if (d == 0) continue;
+      final t = (clock - d * _lag) / _pulse;
+      if (t <= 0 || t >= 1) continue;
+      // Naik cepat, turun lembut: denyut yang sedikit memantul.
+      final pulse = math.sin(t * math.pi) * (1 - t * 0.35);
+      final center = Offset(inset + cellW * (c + 0.5), rowHeight * (r + 0.5));
+      canvas.drawCircle(
+        center,
+        13 + 6 * pulse,
+        Paint()..color = color.withValues(alpha: 0.2 * pulse / (1 + d * 0.22)),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RipplePainter old) =>
+      old.lead != lead ||
+      old.count != count ||
+      old.rows != rows ||
+      old.color != color;
 }

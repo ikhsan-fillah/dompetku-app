@@ -15,6 +15,7 @@ import '../../../core/services/shared_prefs_service.dart';
 import '../../../core/theme/dune/dune_tokens.dart';
 import '../../../core/widgets/dune/dune_sheet.dart';
 import '../widgets/dune_recurring_form.dart';
+import '../widgets/dune_reminder_time.dart';
 import '../../../core/widgets/lift_segmented.dart';
 import '../../category/models/category_model.dart';
 import '../../category/repositories/category_repository.dart';
@@ -156,6 +157,13 @@ class _RecurringAddBodyState extends State<_RecurringAddBody> {
   }
 
   Future<void> _pickReminderTime() async {
+    if (DuneTokens.maybeOf(context) != null) {
+      final minutes = await showDuneReminderTime(context, _reminderMinutes);
+      if (minutes != null && mounted) {
+        setState(() => _reminderMinutes = minutes);
+      }
+      return;
+    }
     final picked = await showTimePicker(
       context: context,
       initialTime: TimeOfDay(

@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
+import 'package:flutter/scheduler.dart';
 
 import '../../motion/dune_spring.dart';
 import 'dune_frames.dart';
@@ -25,6 +27,11 @@ class DuneHourglass extends StatefulWidget {
   /// Sudut miring terjauh, dalam derajat.
   static const maxTilt = 44.0;
 
+  /// Sudut miring jam pasir yang sedang tampil (derajat, positif ke kanan).
+  /// [DuneSandMound] membacanya supaya gundukan pasir di kakinya ikut longsor
+  /// tanpa halaman harus menyambungkan keduanya.
+  static final ValueNotifier<double> tilt = ValueNotifier<double>(0);
+
   @override
   State<DuneHourglass> createState() => _DuneHourglassState();
 }
@@ -40,8 +47,29 @@ class _DuneHourglassState extends State<DuneHourglass>
   static const _pixelsPerDegree = 3.0;
 
   @override
+  void initState() {
+    super.initState();
+    _tilt.addListener(_publish);
+  }
+
+  void _publish() {
+    final binding = SchedulerBinding.instance;
+    void set() => DuneHourglass.tilt.value = _tilt.value;
+    // Pembaruan bisa datang saat membangun; tunda supaya pendengar aman.
+    if (binding.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+      binding.addPostFrameCallback((_) => set());
+    } else {
+      set();
+    }
+  }
+
+  @override
   void dispose() {
+    _tilt.removeListener(_publish);
     _tilt.dispose();
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => DuneHourglass.tilt.value = 0,
+    );
     super.dispose();
   }
 
@@ -97,24 +125,192 @@ class _DuneHourglassState extends State<DuneHourglass>
 /// Gundukan pasir di kaki jam pasir: punggungnya naik ke puncak tepat di tengah
 /// jam, lalu turun ke tepi kanan, dengan ekor tipis ke kiri yang memudar. Isinya
 /// bintik pasir yang tetap (bukan acak setiap gambar).
-class DuneSandMound extends StatelessWidget {
-  const DuneSandMound({super.key, required this.day, this.peakFromRight = 98});
+///
+/// Saat jam pasir dimiringkan melewati [reposeAngle], pasir longsor ke sisi
+/// bawah: gundukan dihitung sebagai [columns] kolom tinggi pasir yang
+/// meluruhkan lerengnya sampai sepadan dengan sudut tumpuk, lalu kembali ke
+/// bentuk semula pelan-pelan setelah jamnya tegak lagi. Gerak dimatikan:
+/// gundukan diam.
+class DuneSandMound extends StatefulWidget {
+  const DuneSandMound({
+    super.key,
+    required this.day,
+    this.peakFromRight = 98,
+    this.tilt,
+  });
 
   final bool day;
 
   /// Jarak puncak dari tepi kanan; samakan dengan separuh lebar jam pasir.
   final double peakFromRight;
 
+  /// Sudut miring (derajat); bawaannya mengikuti [DuneHourglass.tilt].
+  final ValueListenable<double>? tilt;
+
   /// Tinggi gambar gundukan.
   static const height = 112.0;
+
+  /// Jumlah kolom tinggi pasir.
+  static const columns = 130;
+
+  /// Sudut tumpuk pasir, dalam derajat.
+  static const reposeAngle = 21.0;
+
+  @override
+  State<DuneSandMound> createState() => _DuneSandMoundState();
+}
+
+class _DuneSandMoundState extends State<DuneSandMound>
+    with SingleTickerProviderStateMixin {
+  late final Ticker _ticker = createTicker(_step);
+  List<double>? _base;
+  List<double>? _heights;
+  List<double>? _limits;
+  double _width = 0;
+  double _peak = -1;
+  bool _sliding = false;
+  final _repaint = ValueNotifier<int>(0);
+
+  ValueListenable<double> get _tilt => widget.tilt ?? DuneHourglass.tilt;
+
+  @override
+  void initState() {
+    super.initState();
+    _tilt.addListener(_wake);
+  }
+
+  @override
+  void didUpdateWidget(DuneSandMound old) {
+    super.didUpdateWidget(old);
+    if ((old.tilt ?? DuneHourglass.tilt) != _tilt) {
+      (old.tilt ?? DuneHourglass.tilt).removeListener(_wake);
+      _tilt.addListener(_wake);
+    }
+  }
+
+  @override
+  void dispose() {
+    _tilt.removeListener(_wake);
+    _ticker.dispose();
+    _repaint.dispose();
+    super.dispose();
+  }
+
+  bool get _still => MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+
+  void _wake() {
+    if (_still || _base == null) return;
+    if (!_ticker.isActive) _ticker.start();
+  }
+
+  /// Tinggi punggung asli tiap kolom, diukur dari lantai gambar.
+  void _prepare(double width) {
+    if (_base != null && width == _width && widget.peakFromRight == _peak) {
+      return;
+    }
+    _width = width;
+    _peak = widget.peakFromRight;
+    final ridge = _MoundPainter.ridge(Size(width, DuneSandMound.height), _peak);
+    final samples = <Offset>[];
+    for (final metric in ridge.computeMetrics()) {
+      for (var d = 0.0; d <= metric.length; d += 1.5) {
+        samples.add(metric.getTangentForOffset(d)!.position);
+      }
+    }
+    const n = DuneSandMound.columns;
+    final base = List<double>.filled(n, 0);
+    var k = 0;
+    for (var i = 0; i < n; i++) {
+      final x = width * i / (n - 1);
+      while (k < samples.length - 2 && samples[k + 1].dx < x) {
+        k++;
+      }
+      base[i] = DuneSandMound.height - samples[k].dy;
+    }
+    final dx = width / (n - 1);
+    final repose = math.tan(DuneSandMound.reposeAngle * math.pi / 180) * dx;
+    // Lereng asli lebih curam dari sudut tumpuk; ia stabil selama jamnya tegak.
+    _limits = [
+      for (var i = 0; i < n - 1; i++)
+        math.max(repose, (base[i] - base[i + 1]).abs()),
+    ];
+    _base = base;
+    _heights = List.of(base);
+  }
+
+  void _step(Duration _) {
+    final h = _heights, base = _base, limits = _limits;
+    if (h == null || base == null || limits == null) return;
+    final n = h.length;
+    final dx = _width / (n - 1);
+    final theta = _still ? 0.0 : _tilt.value;
+    final g = math.tan(theta * math.pi / 180) * dx;
+    var moved = 0.0;
+    // Beberapa putaran per bingkai agar longsor terlihat bergerak, bukan loncat.
+    for (var pass = 0; pass < 6; pass++) {
+      for (var i = 0; i < n - 1; i++) {
+        // Selisih tinggi tampak (kiri dikurangi kanan) terhadap lantai miring.
+        final e = h[i] - h[i + 1] + g;
+        final limit = limits[i];
+        if (e.abs() <= limit) continue;
+        // Pasir berpindah dari kolom lebih tinggi ke yang lebih rendah.
+        var flow = (e.abs() - limit) / 2 * 0.35;
+        if (e > 0) {
+          flow = math.min(flow, h[i]);
+          h[i] -= flow;
+          h[i + 1] += flow;
+        } else {
+          flow = math.min(flow, h[i + 1]);
+          h[i + 1] -= flow;
+          h[i] += flow;
+        }
+        moved += flow;
+      }
+    }
+    _sliding = theta.abs() > DuneSandMound.reposeAngle;
+    if (moved < 0.002 && theta.abs() < 1) {
+      // Jam sudah tegak dan pasir diam: pasir naik pelan ke bentuk semula.
+      var back = 0.0;
+      for (var i = 0; i < n; i++) {
+        final d = base[i] - h[i];
+        h[i] += d * 0.08;
+        back += d.abs();
+      }
+      if (back < 0.05) {
+        for (var i = 0; i < n; i++) {
+          h[i] = base[i];
+        }
+        _sliding = false;
+        _ticker.stop();
+      }
+    } else if (moved < 0.002 && theta.abs() >= 1) {
+      // Miring tetapi lerengnya sudah stabil: tidak perlu menghitung lagi
+      // sampai sudutnya berubah.
+      _ticker.stop();
+    }
+    _repaint.value++;
+  }
 
   @override
   Widget build(BuildContext context) {
     return IgnorePointer(
       child: RepaintBoundary(
-        child: CustomPaint(
-          size: const Size.fromHeight(height),
-          painter: _MoundPainter(day: day, peakFromRight: peakFromRight),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final width = constraints.maxWidth.isFinite
+                ? constraints.maxWidth
+                : 390.0;
+            _prepare(width);
+            return CustomPaint(
+              size: Size(width, DuneSandMound.height),
+              painter: _MoundPainter(
+                day: widget.day,
+                peakFromRight: widget.peakFromRight,
+                state: this,
+                repaint: _repaint,
+              ),
+            );
+          },
         ),
       ),
     );
@@ -122,12 +318,42 @@ class DuneSandMound extends StatelessWidget {
 }
 
 class _MoundPainter extends CustomPainter {
-  const _MoundPainter({required this.day, required this.peakFromRight});
+  const _MoundPainter({
+    required this.day,
+    required this.peakFromRight,
+    this.state,
+    Listenable? repaint,
+  }) : super(repaint: repaint);
 
   final bool day;
   final double peakFromRight;
+  final _DuneSandMoundState? state;
 
-  Path _ridge(Size size) {
+  /// Punggung dari kolom-kolom yang sedang longsor, atau punggung asli bila
+  /// pasir sudah kembali ke bentuk semula.
+  Path _currentRidge(Size size) {
+    final h = state?._heights;
+    final base = state?._base;
+    if (h == null || base == null || state?._width != size.width) {
+      return ridge(size, peakFromRight);
+    }
+    var same = true;
+    for (var i = 0; i < h.length; i++) {
+      if ((h[i] - base[i]).abs() > 0.01) {
+        same = false;
+        break;
+      }
+    }
+    if (same) return ridge(size, peakFromRight);
+    final n = h.length;
+    final path = Path()..moveTo(0, size.height - h[0]);
+    for (var i = 1; i < n; i++) {
+      path.lineTo(size.width * i / (n - 1), size.height - h[i]);
+    }
+    return path;
+  }
+
+  static Path ridge(Size size, double peakFromRight) {
     final w = size.width;
     final px = w - peakFromRight;
     return Path()
@@ -141,7 +367,7 @@ class _MoundPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width;
-    final ridge = _ridge(size);
+    final ridge = _currentRidge(size);
     final body = Path.from(ridge)
       ..lineTo(w, size.height)
       ..lineTo(0, size.height)

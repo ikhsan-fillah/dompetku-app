@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:dompetku_app/core/widgets/dune/dune_refresh.dart';
 import 'package:get/get.dart';
 
 import '../../../core/theme/dune/dune_assets.dart';
@@ -29,11 +30,10 @@ class DuneBudgetArchiveList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = DuneTokens.of(context);
-    return RefreshIndicator(
-      color: tokens.accent,
-      backgroundColor: tokens.background,
+    return DuneRefresh(
       onRefresh: onRefresh,
       child: ListView.separated(
+        physics: DuneRefresh.physics,
         padding: const EdgeInsets.fromLTRB(24, 9, 24, 32),
         itemCount: items.length,
         separatorBuilder: (_, _) => Container(height: 1, color: tokens.hairline),
