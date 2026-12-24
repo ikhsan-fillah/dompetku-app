@@ -70,4 +70,10 @@ void main() {
       isNull,
     );
   });
+
+  test('shortDay: tahun hanya bila bukan tahun ini', () {
+    final now = DateTime(2026, 12, 24);
+    expect(DateLabel.shortDay(DateTime(2026, 12, 19), now: now), '19 Des');
+    expect(DateLabel.shortDay(DateTime(2025, 3, 2), now: now), '2 Mar 2025');
+  });
 }

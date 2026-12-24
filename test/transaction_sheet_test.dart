@@ -386,7 +386,7 @@ void main() {
           await tester.pumpAndSettle();
 
           // Isi sheet memakai tema Dune, bukan klasik.
-          final sheetContext = tester.element(find.text('Catat Keuangan'));
+          final sheetContext = tester.element(find.text('Catat keuangan'));
           expect(DuneTokens.maybeOf(sheetContext), isNotNull);
 
           await _reveal(tester, find.text('E-wallet'));

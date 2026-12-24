@@ -10,6 +10,13 @@ abstract final class DateLabel {
   static String day(DateTime date) =>
       '${date.day} ${_month(date.month)} ${date.year}';
 
+  /// Tanggal pendek, '19 Des'; tahunnya ikut bila bukan tahun ini.
+  static String shortDay(DateTime date, {DateTime? now}) {
+    final year = (now ?? DateTime.now()).year;
+    final base = '${date.day} ${_month(date.month)}';
+    return date.year == year ? base : '$base ${date.year}';
+  }
+
   /// 'Hari ini', 'Kemarin', atau tanggal lengkap untuk hari lainnya.
   static String relativeDay(DateTime date, {DateTime? now}) {
     final current = now ?? DateTime.now();

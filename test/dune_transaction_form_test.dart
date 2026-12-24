@@ -1,0 +1,305 @@
+import 'package:dompetku_app/core/constant/domain_enums.dart';
+import 'package:dompetku_app/core/services/appearance_service.dart';
+import 'package:dompetku_app/core/services/shared_prefs_service.dart';
+import 'package:dompetku_app/core/theme/app_theme.dart';
+import 'package:dompetku_app/core/utils/date_range.dart';
+import 'package:dompetku_app/core/widgets/motion.dart';
+import 'package:dompetku_app/features/category/models/category_model.dart';
+import 'package:dompetku_app/features/category/repositories/category_repository.dart';
+import 'package:dompetku_app/features/receipt/services/receipt_ocr_service.dart';
+import 'package:dompetku_app/features/transaction/controllers/transaction_form_controller.dart';
+import 'package:dompetku_app/features/transaction/models/transaction_model.dart';
+import 'package:dompetku_app/features/transaction/repositories/transaction_repository.dart';
+import 'package:dompetku_app/features/transaction/widgets/dune_transaction_form.dart';
+import 'package:dompetku_app/features/transaction/widgets/transaction_form_sheet.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+final _now = DateTime(2026, 12, 19, 12);
+
+class _Transactions implements TransactionRepository {
+  final inserted = <TransactionModel>[];
+
+  @override
+  Future<int> insert(TransactionModel transaction) async {
+    inserted.add(transaction);
+    return 1;
+  }
+
+  @override
+  Future<List<TransactionModel>> getAll({DateRange? range}) async => [];
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+CategoryModel _cat(int id, String name, TransactionType type) => CategoryModel(
+  id: id,
+  name: name,
+  type: type,
+  iconKey: 'restaurant',
+  colorValue: 0xFFE57373,
+  isDefault: false,
+  isFavorite: false,
+  sortOrder: id,
+  isArchived: false,
+  createdAt: _now,
+  updatedAt: _now,
+);
+
+class _Categories implements CategoryRepository {
+  @override
+  Future<List<CategoryModel>> getAll({bool includeArchived = false}) async => [
+    _cat(1, 'Makanan', TransactionType.expense),
+    _cat(2, 'Transportasi', TransactionType.expense),
+    _cat(3, 'Gaji', TransactionType.income),
+  ];
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Ocr implements ReceiptTextRecognizer {
+  @override
+  Future<String> recognize(String imagePath) async => '';
+
+  @override
+  Future<void> dispose() async {}
+}
+
+Future<_Transactions> _open(
+  WidgetTester tester, {
+  Size size = const Size(390, 844),
+  double textScale = 1,
+  Appearance appearance = Appearance.duneNight,
+}) async {
+  await tester.binding.setSurfaceSize(size);
+  addTearDown(() => tester.binding.setSurfaceSize(null));
+  SharedPreferences.setMockInitialValues({});
+  await Get.put(AppearanceService(SharedPrefsService())).select(appearance);
+  final repository = _Transactions();
+  Get.put(
+    TransactionFormController(
+      repository,
+      _Categories(),
+      ocr: ReceiptOcrService(_Ocr()),
+    ),
+  );
+  await tester.pumpWidget(
+    GetMaterialApp(
+      theme: AppTheme.light,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+          disableAnimations: true,
+          textScaler: TextScaler.linear(textScale),
+        ),
+        child: child!,
+      ),
+      home: Builder(
+        builder: (context) => Scaffold(
+          body: Center(
+            child: ElevatedButton(
+              onPressed: () => showTransactionSheet(context),
+              child: const Text('Buka'),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.tap(find.text('Buka'));
+  await tester.pumpAndSettle();
+  return repository;
+}
+
+Future<void> _tap(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+/// Angka yang terlihat (RollingText), bukan teks transparan di TextField.
+Finder _shown(String text) =>
+    find.descendant(of: find.byType(RollingText), matching: find.text(text));
+
+void main() {
+  tearDown(Get.reset);
+
+  testWidgets('susunan mengikuti acuan: kepala, jenis, jumlah, ubin', (
+    tester,
+  ) async {
+    await _open(tester);
+    expect(find.text('Catat keuangan'), findsOneWidget);
+    expect(find.byTooltip('Dari galeri'), findsOneWidget);
+    expect(find.byTooltip('Scan struk'), findsOneWidget);
+    expect(find.byTooltip('Tutup'), findsOneWidget);
+    for (final label in ['Pengeluaran', 'Pemasukan', 'Anggaran']) {
+      expect(find.text(label), findsWidgets);
+    }
+    expect(find.text('Jumlah (IDR)'), findsOneWidget);
+    expect(find.textContaining('Hari ini, '), findsOneWidget);
+
+    // Lembar mulai di y 96 dan tombol simpan di dasar.
+    expect(tester.getTopLeft(find.byType(DuneSaveBar)).dy, greaterThan(700));
+    for (final label in ['Tunai', 'QRIS', 'E-wallet', 'Transfer']) {
+      expect(find.text(label), findsOneWidget);
+    }
+    final first = tester.getRect(
+      find.byKey(const ValueKey('category-choice-1')),
+    );
+    expect(first.size, const Size(76, 84));
+    final tunai = tester.getRect(find.byKey(const ValueKey('method-cash')));
+    expect(tunai.height, 86);
+    expect(tunai.width, closeTo(84, 1));
+    // Detail tambahan tertutup saat baru.
+    expect(find.text('Nama (opsional), contoh: Makan siang'), findsNothing);
+    expect(find.text('Nama dan catatan'), findsOneWidget);
+  });
+
+  testWidgets('mengetik nominal, simpan menyimpan dan menutup lembar', (
+    tester,
+  ) async {
+    final repository = await _open(tester);
+    await tester.enterText(
+      find.byKey(const ValueKey('dune-amount-input')),
+      '5000',
+    );
+    await tester.pump();
+    expect(_shown('5.000'), findsOneWidget);
+    await tester.tap(find.text('Simpan transaksi'));
+    await tester.pumpAndSettle();
+    expect(repository.inserted.single.amount, 5000);
+    expect(find.text('Catat keuangan'), findsNothing);
+  });
+
+  testWidgets('jumlah nol tidak bisa disimpan', (tester) async {
+    final repository = await _open(tester);
+    await tester.tap(find.text('Simpan transaksi'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nominal harus lebih dari nol.'), findsOneWidget);
+    expect(repository.inserted, isEmpty);
+  });
+
+  testWidgets('sepuluh digit ditolak dan pesan batas tampil', (tester) async {
+    await _open(tester);
+    final field = find.byKey(const ValueKey('dune-amount-input'));
+    await tester.enterText(field, '123456789');
+    await tester.pump();
+    expect(_shown('123.456.789'), findsOneWidget);
+    await tester.enterText(field, '1234567890');
+    await tester.pump();
+    expect(_shown('123.456.789'), findsOneWidget);
+    expect(
+      Get.find<TransactionFormController>().amountDigits.value,
+      '123456789',
+    );
+    expect(find.text('Nominal paling banyak 9 digit.'), findsOneWidget);
+  });
+
+  testWidgets('ganti jenis tidak menghapus jumlah', (tester) async {
+    await _open(tester);
+    await tester.enterText(
+      find.byKey(const ValueKey('dune-amount-input')),
+      '25000',
+    );
+    await tester.pump();
+    await tester.tap(find.text('Pemasukan').first);
+    await tester.pumpAndSettle();
+    expect(Get.find<TransactionFormController>().amountDigits.value, '25000');
+    expect(_shown('25.000'), findsOneWidget);
+    expect(find.text('Gaji'), findsOneWidget);
+    expect(find.text('Makanan'), findsNothing);
+  });
+
+  testWidgets('e-wallet membuka pilihan penyedia dan menyimpannya', (
+    tester,
+  ) async {
+    final repository = await _open(tester);
+    await tester.enterText(
+      find.byKey(const ValueKey('dune-amount-input')),
+      '12000',
+    );
+    await _tap(tester, find.text('E-wallet'));
+    expect(find.text('Pilih e-wallet'), findsOneWidget);
+    await tester.tap(find.text('GoPay'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pilih e-wallet'), findsNothing);
+    expect(
+      Get.find<TransactionFormController>().paymentProvider.value,
+      'gopay',
+    );
+    // Nama penyedia tampil di sebelah judul metode dan bisa diganti.
+    expect(find.text('GoPay'), findsOneWidget);
+    await tester.tap(find.text('Simpan transaksi'));
+    await tester.pumpAndSettle();
+    expect(repository.inserted.single.paymentMethod, PaymentMethod.eWallet);
+    expect(repository.inserted.single.paymentProvider, 'gopay');
+  });
+
+  testWidgets('pindah ke Tunai melepas penyedia', (tester) async {
+    await _open(tester);
+    await _tap(tester, find.text('E-wallet'));
+    await tester.tap(find.text('DANA'));
+    await tester.pumpAndSettle();
+    expect(Get.find<TransactionFormController>().paymentProvider.value, 'dana');
+    await _tap(tester, find.text('Tunai'));
+    expect(Get.find<TransactionFormController>().paymentProvider.value, isNull);
+    expect(find.text('DANA'), findsNothing);
+  });
+
+  testWidgets('detail tambahan: buka, isi, ringkasannya tampil', (
+    tester,
+  ) async {
+    await _open(tester);
+    await _tap(tester, find.text('Detail tambahan'));
+    final fields = find.descendant(
+      of: find.byType(DuneDetailCard),
+      matching: find.byType(TextField),
+    );
+    expect(fields, findsNWidgets(2));
+    await tester.enterText(fields.first, 'Nasi goreng');
+    await tester.pump();
+    await _tap(tester, find.text('Detail tambahan'));
+    expect(find.text('Nasi goreng'), findsOneWidget);
+    expect(Get.find<TransactionFormController>().title.value, 'Nasi goreng');
+  });
+
+  testWidgets('mengetuk latar di atas lembar menutupnya', (tester) async {
+    await _open(tester);
+    await tester.tapAt(const Offset(195, 40));
+    await tester.pumpAndSettle();
+    expect(find.text('Catat keuangan'), findsNothing);
+  });
+
+  testWidgets('pilihan simpan lain tersedia di tombol kecil', (tester) async {
+    final repository = await _open(tester);
+    await tester.enterText(
+      find.byKey(const ValueKey('dune-amount-input')),
+      '7000',
+    );
+    await tester.tap(find.byKey(const Key('save-branch')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Simpan dan tambah lagi'));
+    await tester.pumpAndSettle();
+    expect(repository.inserted.single.amount, 7000);
+    expect(find.text('Catat keuangan'), findsOneWidget);
+    expect(find.text('7.000'), findsNothing);
+  });
+
+  testWidgets('layar kecil dengan teks 130% tidak meluap', (tester) async {
+    await _open(tester, size: const Size(320, 640), textScale: 1.3);
+    expect(tester.takeException(), isNull);
+    await _tap(tester, find.text('Detail tambahan'));
+    expect(tester.takeException(), isNull);
+    expect(find.text('Simpan transaksi'), findsOneWidget);
+  });
+
+  testWidgets('Siang tampil tanpa galat', (tester) async {
+    await _open(tester, appearance: Appearance.duneDay);
+    expect(tester.takeException(), isNull);
+    expect(find.text('Catat keuangan'), findsOneWidget);
+  });
+}

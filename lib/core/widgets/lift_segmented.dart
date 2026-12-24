@@ -9,6 +9,7 @@ import '../motion/dune_spring.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_text.dart';
+import '../theme/dune/dune_theme.dart';
 import '../theme/skin.dart';
 import '../utils/haptics.dart';
 
@@ -18,11 +19,18 @@ class LiftSegment<T> {
     required this.value,
     required this.label,
     required this.color,
+    this.icon,
+    this.iconColor,
   });
 
   final T value;
   final String label;
   final Color color;
+
+  /// Ikon kecil sebelum label (hanya di tema Dune); warnanya [iconColor]
+  /// atau warna label.
+  final IconData? icon;
+  final Color? iconColor;
 }
 
 /// Indeks segmen di bawah posisi [x] pada lebar [width] dengan [count] segmen
@@ -57,6 +65,7 @@ class LiftSegmented<T> extends StatefulWidget {
     this.thumbBorderColor,
     this.containerRadius = AppRadius.field,
     this.containerBorderColor,
+    this.padding = 3,
   });
 
   final List<LiftSegment<T>> segments;
@@ -81,6 +90,9 @@ class LiftSegmented<T> extends StatefulWidget {
   /// Radius dan garis tepi wadah; bawaan sama dengan toggle di lembar catat.
   final double containerRadius;
   final Color? containerBorderColor;
+
+  /// Jarak wadah ke thumb.
+  final double padding;
 
   static const double liftScaleX = 1.1;
   static const double liftScaleY = 1.22;
@@ -204,6 +216,37 @@ class _LiftSegmentedState<T> extends State<LiftSegmented<T>>
     }
   }
 
+  Widget _label(int i, Color color, FontWeight weight) {
+    final segment = widget.segments[i];
+    final text = Text(
+      segment.label,
+      // Di Dune satu keluarga huruf dengan halaman di sekitarnya.
+      style: Skin.of(context).isDune
+          ? DuneText.body(
+              context,
+              size: widget.labelSize,
+              weight: weight,
+              color: color,
+              height: 1.4,
+            )
+          : AppText.body(size: widget.labelSize, weight: weight, color: color),
+    );
+    final icon = segment.icon;
+    if (icon == null) return text;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          icon,
+          size: widget.labelSize + 3,
+          color: segment.iconColor ?? color,
+        ),
+        const SizedBox(width: 6),
+        Flexible(child: text),
+      ],
+    );
+  }
+
   /// Dune: lensa kaca yang menggelincir dengan pegas, melar menurut kecepatan.
   /// Teks di bawah lensa digambar ulang di lapisan kedua dengan warna aktif
   /// dan dipotong tepat di tepi lensa.
@@ -215,7 +258,7 @@ class _LiftSegmentedState<T> extends State<LiftSegmented<T>>
         ? widget.segments[activeIndex].color
         : Colors.transparent;
     return Container(
-      padding: const EdgeInsets.all(3),
+      padding: EdgeInsets.all(widget.padding),
       decoration: BoxDecoration(
         color: skin.well,
         borderRadius: BorderRadius.circular(widget.containerRadius),
@@ -240,14 +283,7 @@ class _LiftSegmentedState<T> extends State<LiftSegmented<T>>
                       vertical: widget.verticalPadding,
                     ),
                     alignment: Alignment.center,
-                    child: Text(
-                      widget.segments[i].label,
-                      style: AppText.body(
-                        size: widget.labelSize,
-                        weight: w(i),
-                        color: color(i),
-                      ),
-                    ),
+                    child: _label(i, color(i), w(i)),
                   ),
                 ),
             ],

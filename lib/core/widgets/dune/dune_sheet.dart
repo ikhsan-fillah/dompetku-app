@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
+import '../../theme/dune/dune_assets.dart';
 import '../../theme/dune/dune_theme.dart';
 import '../../theme/dune/dune_tokens.dart';
+import 'dune_page.dart';
+import 'dune_scene.dart';
 
 /// Lembar bawah bergaya Dune. Temanya ikut halaman pemanggil.
 Future<T?> showDuneSheet<T>(
@@ -63,6 +66,86 @@ Future<T?> showSkinSheet<T>(
       child: DuneSheetSurface(child: padded(sheetContext)),
     ),
   );
+}
+
+/// Membuka [builder] sebagai lembar yang berdiri seperti satu layar (Catat):
+/// gurun buram memenuhi layar, mengetuknya menutup, dan lembar naik dari
+/// bawah dengan pegas lentur. [dune] adalah tema Dune pemanggil.
+Future<T?> showDuneScreenSheet<T>(
+  BuildContext context, {
+  required ThemeData dune,
+  required WidgetBuilder builder,
+  T? dismissResult,
+}) {
+  final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+  return showGeneralDialog<T>(
+    context: context,
+    barrierLabel: 'Tutup',
+    barrierColor: Colors.transparent,
+    transitionDuration: reduce
+        ? Duration.zero
+        : const Duration(milliseconds: 360),
+    pageBuilder: (sheetContext, animation, _) => Theme(
+      data: dune,
+      child: Material(
+        type: MaterialType.transparency,
+        child: _DuneScreenSheet(
+          animation: animation,
+          onDismiss: () => Navigator.of(sheetContext).pop(dismissResult),
+          child: builder(sheetContext),
+        ),
+      ),
+    ),
+  );
+}
+
+class _DuneScreenSheet extends StatelessWidget {
+  const _DuneScreenSheet({
+    required this.animation,
+    required this.onDismiss,
+    required this.child,
+  });
+
+  final Animation<double> animation;
+  final VoidCallback onDismiss;
+  final Widget child;
+
+  /// Gurun buram 520 lebar di x -60, y -300 (prototipe L09).
+  static const scene = DuneScene(
+    art: DuneArt.desertBlur,
+    dx: -60,
+    dy: -300,
+    stops: [0.0, 0.5],
+    alphas: [0.45, 0.7],
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final curved = CurvedAnimation(
+      parent: animation,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeInCubic,
+    );
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        FadeTransition(
+          opacity: curved,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onDismiss,
+            child: const DuneBackdrop(scene: scene),
+          ),
+        ),
+        SlideTransition(
+          position: curved.drive(
+            Tween(begin: const Offset(0, 1), end: Offset.zero),
+          ),
+          child: Align(alignment: Alignment.bottomCenter, child: child),
+        ),
+      ],
+    );
+  }
 }
 
 /// Konteks dengan tema klasik, untuk membuka lembar lama yang belum punya
@@ -133,9 +216,17 @@ class _SheetFrame extends StatelessWidget {
 /// keyboard, gulir), seperti lembar Catat: latar kaca, garis tepi, dan
 /// pegangan. Pemanggil yang mengurus ruang untuk keyboard.
 class DuneSheetSurface extends StatelessWidget {
-  const DuneSheetSurface({super.key, required this.child});
+  const DuneSheetSurface({
+    super.key,
+    required this.child,
+    this.translucent = false,
+  });
 
   final Widget child;
+
+  /// Lembar tembus pandang di atas latar gambar (Catat); bawaannya buram
+  /// berlatar warna dasar.
+  final bool translucent;
 
   @override
   Widget build(BuildContext context) {
@@ -147,10 +238,17 @@ class DuneSheetSurface extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [
-            Color.alphaBlend(tokens.glassTop, tokens.background),
-            tokens.background,
-          ],
+          colors: translucent
+              ? (tokens.isDay
+                    ? [tokens.panelTop, tokens.panelBottom]
+                    : [
+                        Color.alphaBlend(tokens.glassTop, tokens.glassBase),
+                        tokens.glassBase,
+                      ])
+              : [
+                  Color.alphaBlend(tokens.glassTop, tokens.background),
+                  tokens.background,
+                ],
         ),
       ),
       child: SafeArea(
