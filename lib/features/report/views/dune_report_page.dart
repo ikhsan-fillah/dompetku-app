@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -370,6 +371,7 @@ class _DuneReportPageState extends State<DuneReportPage> {
                     group: groups[i],
                     total: expense,
                     first: i == 0,
+                    index: i,
                     open: _isOpen(groups, i),
                     onToggle: () => setState(() {
                       if (_isOpen(groups, i)) {
@@ -661,23 +663,31 @@ class _Insight extends StatelessWidget {
             ? 'dari periode yang sama bulan lalu'
             : 'dari bulan lalu')
         .tr;
-    return FittedBox(
-      fit: BoxFit.scaleDown,
-      child: Text.rich(
-      TextSpan(
-        children: [
+    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    return AnimatedSwitcher(
+      // Kalimat lama memudar habis dulu, baru kalimat baru muncul (W20 tren).
+      duration: still ? Duration.zero : const Duration(milliseconds: 360),
+      switchOutCurve: const Interval(0, 0.5),
+      switchInCurve: const Interval(0.5, 1),
+      child: FittedBox(
+        key: ValueKey('$lead|$rest'),
+        fit: BoxFit.scaleDown,
+        child: Text.rich(
           TextSpan(
-            text: lead,
-            style: plain.copyWith(
-              fontWeight: FontWeight.w700,
-              color: down ? water : tokens.accent,
-            ),
+            children: [
+              TextSpan(
+                text: lead,
+                style: plain.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: down ? water : tokens.accent,
+                ),
+              ),
+              TextSpan(text: ' $rest'),
+            ],
           ),
-          TextSpan(text: ' $rest'),
-        ],
-      ),
-      textAlign: TextAlign.center,
-      style: plain,
+          textAlign: TextAlign.center,
+          style: plain,
+        ),
       ),
     );
   }
@@ -782,8 +792,8 @@ class _Flow extends StatelessWidget {
         const SizedBox(height: 6),
         _FlowBar(
           fraction: income / peak,
-          from: tokens.isDay ? const Color(0xFF1A5F8A) : const Color(0xFF2F6F9C),
-          to: tokens.isDay ? const Color(0xFF5AB4E8) : const Color(0xFF7CC8F4),
+          from: tokens.isDay ? const Color(0xFF2E6F98) : const Color(0xFF2F6F9C),
+          to: tokens.isDay ? const Color(0xFF0E4672) : const Color(0xFF7CC8F4),
         ),
         const SizedBox(height: 14),
         _FlowRow(
@@ -795,8 +805,9 @@ class _Flow extends StatelessWidget {
         const SizedBox(height: 6),
         _FlowBar(
           fraction: expense / peak,
-          from: tokens.isDay ? const Color(0xFFA04A0A) : const Color(0xFFA9531C),
-          to: tokens.accent,
+          from: tokens.isDay ? const Color(0xFF9E4C1C) : const Color(0xFFA9531C),
+          to: tokens.isDay ? const Color(0xFF7A3410) : tokens.accent,
+          delay: const Duration(milliseconds: 90),
         ),
         const SizedBox(height: 14),
         if (income > 0 && remaining >= 0)
@@ -890,10 +901,17 @@ class _FlowRow extends StatelessWidget {
 /// Mengisi dari nol ke [fraction] dengan pegas berat saat pertama tampil, dan
 /// bergeser dengan pegas yang sama bila [fraction] berubah.
 class _SpringFill extends StatefulWidget {
-  const _SpringFill({required this.fraction, required this.builder});
+  const _SpringFill({
+    required this.fraction,
+    required this.builder,
+    this.delay = Duration.zero,
+  });
 
   final double fraction;
   final Widget Function(BuildContext context, double value) builder;
+
+  /// Jeda sebelum mulai mengisi, supaya deretan batang terisi berurutan.
+  final Duration delay;
 
   @override
   State<_SpringFill> createState() => _SpringFillState();
@@ -901,22 +919,40 @@ class _SpringFill extends StatefulWidget {
 
 class _SpringFillState extends State<_SpringFill> {
   bool _go = false;
+  Timer? _timer;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) setState(() => _go = true);
+      if (!mounted) return;
+      if (widget.delay == Duration.zero) {
+        setState(() => _go = true);
+      } else {
+        _timer = Timer(widget.delay, () {
+          if (mounted) setState(() => _go = true);
+        });
+      }
     });
   }
 
   @override
-  Widget build(BuildContext context) => DuneSpringBuilder(
-    target: _go ? widget.fraction : 0,
-    initial: 0,
-    spring: DuneSprings.berat,
-    builder: (context, value, _) => widget.builder(context, value),
-  );
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Gerak dimatikan: batang langsung penuh sesuai nilainya.
+    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    return DuneSpringBuilder(
+      target: _go || still ? widget.fraction : 0,
+      initial: still ? widget.fraction : 0,
+      spring: DuneSprings.berat,
+      builder: (context, value, _) => widget.builder(context, value),
+    );
+  }
 }
 
 class _FlowBar extends StatelessWidget {
@@ -924,17 +960,20 @@ class _FlowBar extends StatelessWidget {
     required this.fraction,
     required this.from,
     required this.to,
+    this.delay = Duration.zero,
   });
 
   final double fraction;
   final Color from;
   final Color to;
+  final Duration delay;
 
   @override
   Widget build(BuildContext context) => SizedBox(
     height: 16,
     child: _SpringFill(
       fraction: fraction.clamp(0.0, 1.0),
+      delay: delay,
       builder: (context, value) => Align(
         alignment: Alignment.centerLeft,
         child: FractionallySizedBox(
@@ -1283,6 +1322,7 @@ class _PaymentRow extends StatelessWidget {
     required this.group,
     required this.total,
     required this.first,
+    required this.index,
     required this.open,
     required this.onToggle,
   });
@@ -1290,6 +1330,7 @@ class _PaymentRow extends StatelessWidget {
   final PaymentGroup group;
   final int total;
   final bool first;
+  final int index;
   final bool open;
   final VoidCallback onToggle;
 
@@ -1345,7 +1386,11 @@ class _PaymentRow extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 7),
-                  _MiniBar(fraction: share, color: tokens.accent),
+                  _MiniBar(
+                    fraction: share,
+                    color: tokens.accent,
+                    delay: Duration(milliseconds: 90 * index),
+                  ),
                   const SizedBox(height: 6),
                   SizedBox(
                     height: 20,
@@ -1486,10 +1531,15 @@ class _ProviderRow extends StatelessWidget {
 }
 
 class _MiniBar extends StatelessWidget {
-  const _MiniBar({required this.fraction, required this.color});
+  const _MiniBar({
+    required this.fraction,
+    required this.color,
+    this.delay = Duration.zero,
+  });
 
   final double fraction;
   final Color color;
+  final Duration delay;
 
   @override
   Widget build(BuildContext context) {
@@ -1498,6 +1548,7 @@ class _MiniBar extends StatelessWidget {
       height: 6,
       child: _SpringFill(
         fraction: fraction.clamp(0.0, 1.0),
+        delay: delay,
         builder: (context, value) => ClipRRect(
           borderRadius: BorderRadius.circular(3),
           child: Stack(

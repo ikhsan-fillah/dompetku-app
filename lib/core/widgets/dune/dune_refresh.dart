@@ -20,7 +20,7 @@ class DuneRefresh extends StatefulWidget {
     required this.onRefresh,
     required this.child,
     this.top = 0,
-    this.threshold = 84,
+    this.threshold = 42,
   });
 
   final Future<void> Function() onRefresh;
@@ -29,7 +29,10 @@ class DuneRefresh extends StatefulWidget {
   /// Jarak tanda dari tepi atas area, supaya jatuh di bawah judul halaman.
   final double top;
 
-  /// Panjang tarikan (piksel logis) agar pemuatan ulang terpicu.
+  /// Panjang gulir berlebih (piksel logis) agar pemuatan ulang terpicu. Fisika
+  /// memantul meredam jari sekitar separuh, jadi 42 piksel gulir sama dengan
+  /// jari yang menarik sekitar 92 piksel (acuan W18); tarikan 60 piksel tidak
+  /// memuat, tarikan 100 piksel memuat sekali.
   final double threshold;
 
   /// Fisika gulir yang memantul di tepi atas dan tetap bisa ditarik saat isi
@@ -65,15 +68,20 @@ class _DuneRefreshState extends State<DuneRefresh>
     if (n is ScrollUpdateNotification || n is OverscrollNotification) {
       final v = (-pixels / widget.threshold).clamp(0.0, 1.4);
       _pull.value = pixels < 0 ? v : 0;
-      final reached = v >= 1;
-      if (reached && !_armed) {
-        _armed = true;
-        AppHaptics.tick();
-      } else if (!reached) {
-        _armed = false;
+      // Hanya jari yang menentukan: saat daftar memantul kembali setelah jari
+      // dilepas, tarikan yang sudah tercapai tidak boleh hilang.
+      final finger = n is ScrollUpdateNotification
+          ? n.dragDetails != null
+          : (n as OverscrollNotification).dragDetails != null;
+      if (finger) {
+        final reached = v >= 1;
+        if (reached && !_armed) {
+          AppHaptics.press();
+        }
+        _armed = reached;
       }
     } else if (n is ScrollEndNotification) {
-      if (_pull.value >= 1 && !_refreshing) {
+      if (_armed && !_refreshing) {
         _run();
       } else {
         _pull.value = 0;
