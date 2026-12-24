@@ -146,8 +146,15 @@ class RecurringReminderPlanner {
   /// pengingat berikutnya tetap ada walau app tidak dibuka.
   final int horizon;
 
-  List<ReminderPlan> plan(List<RecurringRule> rules, DateTime now) {
+  /// [minutes] (menit sejak tengah malam) mengganti [hour] bila diberikan.
+  List<ReminderPlan> plan(
+    List<RecurringRule> rules,
+    DateTime now, {
+    int? minutes,
+  }) {
     final plans = <ReminderPlan>[];
+    final atHour = minutes == null ? hour : minutes ~/ 60;
+    final atMinute = minutes == null ? 0 : minutes % 60;
     for (final rule in rules) {
       final id = rule.id;
       final before = rule.remindDaysBefore;
@@ -163,7 +170,7 @@ class RecurringReminderPlanner {
         final due = generator.nextOn(rule, from);
         if (due == null) break;
         final day = due.subtract(Duration(days: before));
-        final at = DateTime(day.year, day.month, day.day, hour);
+        final at = DateTime(day.year, day.month, day.day, atHour, atMinute);
         if (at.isAfter(now)) {
           plans.add(_planFor(rule, id, at, before, found));
           found++;
@@ -305,11 +312,13 @@ class RecurringReminderService {
     this.dailyPlanner = const DailyReminderPlanner(),
     this.generator = const RecurringGenerator(),
     Future<DailyReminderConfig> Function()? dailyConfig,
+    Future<int> Function()? reminderMinutes,
     DateTime Function()? clock,
   }) : _store = store,
        _transactions = transactions,
        _notifier = notifier ?? LocalReminderNotifier(),
        _dailyConfig = dailyConfig,
+       _reminderMinutes = reminderMinutes,
        _clock = clock ?? DateTime.now;
 
   final RecurringStore _store;
@@ -319,6 +328,9 @@ class RecurringReminderService {
   final DailyReminderPlanner dailyPlanner;
   final RecurringGenerator generator;
   final Future<DailyReminderConfig> Function()? _dailyConfig;
+
+  /// Jam pengingat aturan berulang (menit); null memakai jam bawaan planner.
+  final Future<int> Function()? _reminderMinutes;
   final DateTime Function() _clock;
 
   /// Aturan yang tombol "Catat"-nya ditekan dan belum diproses.
@@ -409,7 +421,11 @@ class RecurringReminderService {
     try {
       final now = _clock();
       final plans = [
-        ...planner.plan(await _store.getAll(), now),
+        ...planner.plan(
+          await _store.getAll(),
+          now,
+          minutes: await _reminderMinutes?.call(),
+        ),
         ...await _dailyPlans(now),
       ];
       await _notifier.cancelAll();

@@ -31,4 +31,12 @@ const Map<String, String> enDuneProfil = {
   'Tagihan tetap per bulan': 'Fixed bills per month',
   'Tercatat otomatis saat jatuh tempo.': 'Recorded automatically when due.',
   'Dijeda': 'Paused',
+  // L55
+  'Hari itu': 'That day',
+  'Hari itu, @time': 'That day, @time',
+  'Jam @time': 'At @time',
+  'Notifikasi sehari sebelum': 'Notification one day before',
+  'Izin notifikasi ditolak. Aktifkan di pengaturan perangkat supaya pengingat bisa berbunyi.':
+      'Notification permission was denied. Turn it on in device settings so reminders can sound.',
+  '1 hari sebelum, @time': 'One day before, @time',
 };

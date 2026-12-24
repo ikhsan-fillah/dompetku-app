@@ -60,6 +60,8 @@ import 'package:dompetku_app/features/profile/pages/theme_page.dart';
 import 'package:dompetku_app/features/recurring/models/recurring_rule.dart';
 import 'package:dompetku_app/features/recurring/controllers/recurring_controller.dart';
 import 'package:dompetku_app/features/recurring/pages/recurring_page.dart';
+import 'package:dompetku_app/features/recurring/pages/recurring_add_sheet.dart';
+import 'package:dompetku_app/features/recurring/controllers/recurring_form_controller.dart';
 import 'package:dompetku_app/features/recurring/repositories/recurring_repository_impl.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -361,6 +363,30 @@ void main() {
       await shot(tester, 'L54-${sideName(appearance)}');
     });
   }
+
+  for (final appearance in [Appearance.duneNight, Appearance.duneDay]) {
+    testWidgets('render L55 ${appearance.name}', (tester) async {
+      await loadDuneFonts();
+      await setUpApp(appearance);
+      Get.put(CategoryController(_CategoryRepo()));
+      Get.put(RecurringFormController(_RecStore(), now: () => DateTime(2026, 12, 19)));
+      await showPage(tester, const CategoryManagePage());
+      await tester.pump();
+      final context = tester.element(find.text('Makanan').first);
+      // ignore: unawaited_futures
+      showRecurringAddSheet(context, categories: _FormCategories());
+      await tester.pumpAndSettle();
+      final form = Get.find<RecurringFormController>();
+      await tester.enterText(find.byKey(const Key('amount')), '54990');
+      await tester.enterText(find.byType(TextField).last, 'Spotify Premium');
+      form.categoryId.value = 5;
+      form.startDate.value = DateTime(2026, 12, 22);
+      form.mode.value = RecurringMode.auto;
+      form.remindDaysBefore.value = 0;
+      await tester.pumpAndSettle();
+      await shot(tester, 'L55-${sideName(appearance)}');
+    });
+  }
 }
 
 class _CategoryRepo implements CategoryRepository {
@@ -477,6 +503,35 @@ class _RecStore implements RecurringStore {
     _r('Spotify Premium', 54990, DateTime(2026, 1, 22), 2),
     _r('Iuran himpunan', 20000, DateTime(2026, 1, 5), 3),
     _r('Paket data Telkomsel', 75000, DateTime(2026, 1, 25), 4),
+  ];
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+class _FormCategories implements CategoryRepository {
+  static CategoryModel _c(int id, String name, String icon, Color color) =>
+      CategoryModel(
+        id: id,
+        name: name,
+        type: TransactionType.expense,
+        iconKey: icon,
+        colorValue: color.toARGB32(),
+        isDefault: true,
+        isFavorite: false,
+        sortOrder: id,
+        isArchived: false,
+        createdAt: DateTime(2026),
+        updatedAt: DateTime(2026),
+      );
+
+  @override
+  Future<List<CategoryModel>> getAll({bool includeArchived = false}) async => [
+    _c(4, 'Tagihan', 'receipt_long', AppColors.catBills),
+    _c(5, 'Hiburan', 'movie', AppColors.catEntertainment),
+    _c(3, 'Belanja', 'shopping_bag', AppColors.catShopping),
+    _c(6, 'Kesehatan', 'health_and_safety', AppColors.catHealth),
+    _c(7, 'Pendidikan', 'school', AppColors.catEducation),
   ];
 
   @override

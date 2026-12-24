@@ -18,6 +18,7 @@ class SharedPrefsService {
   static const _kWidgetHideAmounts = 'widgetHideAmounts';
   static const _kDailyReminder = 'dailyReminderEnabled';
   static const _kDailyReminderMinutes = 'dailyReminderMinutes';
+  static const _kRecurringReminderMinutes = 'recurringReminderMinutes';
   static const _kLastBackupAt = 'lastBackupAt';
   static const _kDraftNotifications = 'draftNotifications';
   static const _kFabHintSeen = 'fabHintSeen';
@@ -212,6 +213,19 @@ class SharedPrefsService {
   Future<void> setDailyReminderMinutes(int value) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(_kDailyReminderMinutes, value);
+  }
+
+  /// Jam pengingat transaksi berulang dalam menit sejak tengah malam
+  /// (bawaan 08.00). Satu jam untuk semua aturan.
+  Future<int> getRecurringReminderMinutes() async {
+    final prefs = await SharedPreferences.getInstance();
+    final value = prefs.getInt(_kRecurringReminderMinutes) ?? 8 * 60;
+    return value.clamp(0, 24 * 60 - 1);
+  }
+
+  Future<void> setRecurringReminderMinutes(int value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_kRecurringReminderMinutes, value);
   }
 
   /// Waktu cadangan .tally terakhir dibuat di HP ini.
