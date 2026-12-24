@@ -1,4 +1,6 @@
 const Map<String, String> enBudget = {
+  'Terpakai @used dari @limit, dan masih ada @days hari sampai akhir periode.':
+      'Spent @used of @limit, with @days days left until the end of the period.',
   'Batas anggaran': 'Budget limit',
   '@amount di atas bulan lalu': '@amount above last month',
   '@amount di bawah bulan lalu': '@amount below last month',

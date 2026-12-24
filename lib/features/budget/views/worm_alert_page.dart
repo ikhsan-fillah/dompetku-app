@@ -74,23 +74,27 @@ String _title(WormAlert alert) => '@name, @month'.trParams({
   'month': AppLanguage.monthLong(alert.month.month),
 });
 
-String _over(WormAlert alert) =>
-    'Lewat @amount'.trParams({'amount': formatIdr(alert.over)});
+/// "Rp" dan angkanya tidak dipisah baris: yang turun ke baris kedua "Rp N".
+String _over(WormAlert alert) => 'Lewat @amount'.trParams({
+  'amount': formatIdr(alert.over).replaceFirst('Rp ', 'Rp\u00A0'),
+});
 
 String _detail(WormAlert alert) {
-  final used = 'Terpakai @used dari @limit.'.trParams({
-    'used': formatIdr(alert.used),
-    'limit': formatIdr(alert.limit),
-  });
+  final used = formatIdr(alert.used);
+  final limit = formatIdr(alert.limit);
   final days = alert.daysLeft;
-  final tail = switch (days) {
-    null => 'Periode ini sudah berakhir.'.tr,
-    0 => 'Hari terakhir periode ini.'.tr,
-    _ => 'Masih ada @days hari sampai akhir periode.'.trParams({
-      'days': '$days',
-    }),
-  };
-  return '$used $tail';
+  if (days != null && days > 0) {
+    return 'Terpakai @used dari @limit, dan masih ada @days hari sampai akhir periode.'
+        .trParams({'used': used, 'limit': limit, 'days': '$days'});
+  }
+  final head = 'Terpakai @used dari @limit.'.trParams({
+    'used': used,
+    'limit': limit,
+  });
+  final tail = days == null
+      ? 'Periode ini sudah berakhir.'.tr
+      : 'Hari terakhir periode ini.'.tr;
+  return '$head $tail';
 }
 
 Future<void> _reset(BudgetViewModel item) async {
@@ -299,21 +303,22 @@ class _DuneBodyState extends State<_DuneBody> with TickerProviderStateMixin {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            SizedBox(
-              width: size.width,
-              height: size.height * 0.72,
-              child: ClipRect(
-                child: AnimatedBuilder(
-                  animation: _surge,
-                  builder: (context, child) => Transform.scale(
-                    scale:
-                        1.18 -
-                        0.18 * Curves.easeOutCubic.transform(_surge.value),
-                    alignment: const Alignment(0.2, -0.3),
-                    child: child,
-                  ),
-                  child: const DuneImage(DuneArt.wormRed, isDay: false),
+            // Gambar 660 x 990 di (-142, -60) pada bingkai 390 lebar; ikut
+            // lebar layar, bagian bawah tertutup gradasi.
+            Positioned(
+              left: -142 * size.width / 390,
+              top: -60 * size.width / 390,
+              width: 660 * size.width / 390,
+              height: 990 * size.width / 390,
+              child: AnimatedBuilder(
+                animation: _surge,
+                builder: (context, child) => Transform.scale(
+                  scale:
+                      1.18 - 0.18 * Curves.easeOutCubic.transform(_surge.value),
+                  alignment: const Alignment(0.2, -0.3),
+                  child: child,
                 ),
+                child: const DuneImage(DuneArt.wormRed, isDay: false),
               ),
             ),
             const DecoratedBox(
@@ -340,18 +345,21 @@ class _DuneBodyState extends State<_DuneBody> with TickerProviderStateMixin {
               ),
             ),
             SafeArea(
+              bottom: false,
+              minimum: EdgeInsets.zero,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 8, 16, 0),
+                    padding: EdgeInsets.fromLTRB(
+                      20,
+                      math.max(0, 50 - MediaQuery.paddingOf(context).top),
+                      16,
+                      0,
+                    ),
                     child: Align(
                       alignment: Alignment.centerLeft,
-                      child: DuneIconButton(
-                        icon: DuneIcons.tutup,
-                        label: 'Tutup'.tr,
-                        onPressed: Get.back,
-                      ),
+                      child: _CloseButton(onTap: Get.back),
                     ),
                   ),
                   Expanded(
@@ -359,14 +367,22 @@ class _DuneBodyState extends State<_DuneBody> with TickerProviderStateMixin {
                         ? const _Calm()
                         : LayoutBuilder(
                             builder: (context, box) => SingleChildScrollView(
-                              padding: const EdgeInsets.fromLTRB(24, 0, 24, 28),
+                              padding: EdgeInsets.fromLTRB(
+                                24,
+                                0,
+                                24,
+                                math.max(
+                                  34,
+                                  MediaQuery.paddingOf(context).bottom + 10,
+                                ),
+                              ),
                               child: ConstrainedBox(
                                 constraints: BoxConstraints(
-                                  minHeight: box.maxHeight - 28,
+                                  minHeight: box.maxHeight - 34,
                                 ),
                                 child: Column(
                                   mainAxisAlignment: MainAxisAlignment.end,
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
                                   children: [
                                     Text(
                                       _title(alert),
@@ -382,13 +398,15 @@ class _DuneBodyState extends State<_DuneBody> with TickerProviderStateMixin {
                                     Text(
                                       _over(alert),
                                       key: const Key('worm-over'),
-                                      style: DuneText.amount(
+                                      style: DuneText.body(
                                         context,
-                                        size: 52,
+                                        size: 56,
+                                        weight: FontWeight.w700,
                                         color: _snow,
-                                      ).copyWith(height: 1.05),
+                                        height: 1.04,
+                                      ),
                                     ),
-                                    const SizedBox(height: 14),
+                                    const SizedBox(height: 15),
                                     Text(
                                       _detail(alert),
                                       key: const Key('worm-detail'),
@@ -399,7 +417,7 @@ class _DuneBodyState extends State<_DuneBody> with TickerProviderStateMixin {
                                         height: 1.55,
                                       ),
                                     ),
-                                    const SizedBox(height: 24),
+                                    const SizedBox(height: 23),
                                     DuneButton(
                                       label: 'Atur ulang anggaran'.tr,
                                       onPressed: widget.item == null
@@ -431,6 +449,46 @@ class _DuneBodyState extends State<_DuneBody> with TickerProviderStateMixin {
       ),
     );
   }
+}
+
+/// Tombol tutup bulat 46 px di atas gambar cacing.
+class _CloseButton extends StatelessWidget {
+  const _CloseButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: 'Tutup'.tr,
+    excludeSemantics: true,
+    child: GestureDetector(
+      onTap: () {
+        AppHaptics.tick();
+        onTap();
+      },
+      behavior: HitTestBehavior.opaque,
+      child: SizedBox.square(
+        dimension: 48,
+        child: Center(
+          child: Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: const Color(0x991F120B),
+              border: Border.all(color: const Color(0x33FFE2BA)),
+            ),
+            child: const Icon(
+              DuneIcons.tutup,
+              size: 22,
+              color: Color(0xFFF1E6D2),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /// Dua puluh butir pasir yang jatuh dan hanyut, lalu berhenti.
