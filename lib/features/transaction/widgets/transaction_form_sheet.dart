@@ -22,7 +22,12 @@ import '../../../core/utils/amount_input.dart';
 import '../../../core/utils/formatter.dart';
 import '../../../core/utils/date_label.dart';
 import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/dune/dune_frames.dart';
+import '../../../core/widgets/dune/dune_press.dart';
+import '../../../core/widgets/dune/dune_scene.dart';
 import '../../../core/widgets/dune/dune_sheet.dart';
+import '../../../core/widgets/dune/dune_slider.dart';
+import '../../budget/widgets/dune_budget_form.dart';
 import '../../../core/widgets/app_chip.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../../budget/controllers/budget_form_controller.dart';
@@ -96,6 +101,9 @@ Future<bool> showTransactionSheet(
       dune = appearance == Appearance.duneDay ? DuneTheme.day : DuneTheme.night;
     }
   }
+  // Dibuka dari tab Anggaran: di Dune berdiri sebagai layar "Buat anggaran".
+  final budgetScreen =
+      editBudget != null || initialMode == FinancialInputMode.budget;
   Widget body(BuildContext sheetContext) => Padding(
     padding: EdgeInsets.only(
       bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
@@ -111,6 +119,7 @@ Future<bool> showTransactionSheet(
       editingTransaction: edit,
       editingBudget: editBudget,
       autoScan: autoScan,
+      budgetScreen: budgetScreen,
     ),
   );
   final saved = dune == null
@@ -133,8 +142,10 @@ Future<bool> showTransactionSheet(
           context,
           dune: dune,
           dismissResult: false,
-          builder: (sheetContext) =>
-              DuneSheetSurface(translucent: true, child: body(sheetContext)),
+          scene: budgetScreen ? DuneScene.anggaran : null,
+          builder: (sheetContext) => budgetScreen
+              ? body(sheetContext)
+              : DuneSheetSurface(translucent: true, child: body(sheetContext)),
         );
   if (saved == true && edit == null && editBudget == null) {
     _lastInputMode = requestedMode;
@@ -220,12 +231,17 @@ class TransactionFormSheet extends StatefulWidget {
     required this.initialMode,
     this.editingTransaction,
     this.editingBudget,
+    this.budgetScreen = false,
     this.autoScan,
   });
 
   final FinancialInputMode initialMode;
   final TransactionModel? editingTransaction;
   final BudgetModel? editingBudget;
+
+  /// Anggaran dibuka dari tab Anggaran: Dune menampilkannya sebagai layar
+  /// penuh (L17), bukan lembar Catat.
+  final bool budgetScreen;
 
   /// Bila diisi, pemindaian struk langsung dimulai setelah lembar tampil.
   final ReceiptImageSource? autoScan;
@@ -556,6 +572,9 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
   /// Lembar Catat bertema Dune (L09): susunan, ubin, dan tombolnya mengikuti
   /// prototipe. Isian dan aturannya sama dengan tampilan klasik.
   Widget _buildDune(BuildContext context) {
+    if (_isBudget && widget.budgetScreen && _budgetController != null) {
+      return _buildDuneBudget(context);
+    }
     final c = _controller;
     final skin = Skin.of(context);
     final tokens = DuneTokens.of(context);
@@ -1058,6 +1077,466 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
           iconColor: tokens.accent,
         ),
       ],
+    );
+  }
+
+  static String _fmtDate(DateTime d) =>
+      '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+
+  Future<void> _pickBudgetCategory() async {
+    final budget = _budgetController;
+    if (budget == null) return;
+    await showSkinSheet<void>(
+      context,
+      (sheetContext) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(
+              header: true,
+              child: Text(
+                'Kategori pengeluaran'.tr,
+                style: DuneText.title(sheetContext, size: 19),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Flexible(
+              child: Obx(() {
+                final tokens = DuneTokens.of(sheetContext);
+                final selected = budget.categoryId.value;
+                return ListView(
+                  shrinkWrap: true,
+                  children: [
+                    for (final category in budget.availableCategories)
+                      DunePress(
+                        onTap: () {
+                          budget.setCategory(category.id!);
+                          Navigator.of(sheetContext).pop();
+                        },
+                        child: Semantics(
+                          button: true,
+                          selected: category.id == selected,
+                          child: SizedBox(
+                            height: 52,
+                            child: Row(
+                              children: [
+                                Icon(
+                                  DuneCategory.icon(category.iconKey),
+                                  size: 22,
+                                  color: DuneCategory.color(
+                                    tokens,
+                                    category.colorValue,
+                                  ),
+                                ),
+                                const SizedBox(width: 14),
+                                Expanded(
+                                  child: Text(
+                                    category.displayName,
+                                    style: DuneText.body(
+                                      sheetContext,
+                                      size: 16,
+                                      weight: FontWeight.w600,
+                                      color: tokens.text,
+                                    ),
+                                  ),
+                                ),
+                                if (category.id == selected)
+                                  Icon(
+                                    DuneIcons.centang,
+                                    size: 20,
+                                    color: tokens.accent,
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                );
+              }),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Layar "Buat anggaran" bertema Dune (L17): jam pasir kecil yang mengikuti
+  /// penggeser, batas, nama, kategori, periode, dan tombol simpan di dasar.
+  /// Isian dan aturannya sama dengan tampilan klasik.
+  Widget _buildDuneBudget(BuildContext context) {
+    final budget = _budgetController!;
+    final tokens = DuneTokens.of(context);
+    final mq = MediaQuery.of(context);
+    // Prototipe menaruh isi di bawah bilah status setinggi 44.
+    final inset = math.max(0.0, mq.viewPadding.top - 44);
+    const sliderMin = 200000;
+    const sliderMax = 1000000;
+    final width = mq.size.width;
+    final boxWidth = (width - 40 - 10) / 2;
+    return SizedBox(
+      height: mq.size.height - mq.viewInsets.bottom,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              child: SizedBox(
+                height: 800 + inset,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Positioned(
+                      right: 10,
+                      top: 86 + inset,
+                      child: Obx(() {
+                        final value = (budget.amount ?? 0).clamp(
+                          0,
+                          sliderMax,
+                        );
+                        return DuneFrames.hourglass(
+                          value: value / sliderMax,
+                          width: 170,
+                          semanticLabel: null,
+                        );
+                      }),
+                    ),
+                    Positioned(
+                      left: 8,
+                      top: 47 + inset,
+                      child: DuneBackButton(
+                        label: 'Kembali'.tr,
+                        onTap: () => Navigator.of(context).pop(false),
+                      ),
+                    ),
+                    Positioned(
+                      left: 62,
+                      top: 57 + inset,
+                      right: 20,
+                      child: Semantics(
+                        header: true,
+                        child: Text(
+                          _isEditing ? 'Edit anggaran'.tr : 'Buat anggaran'.tr,
+                          style: DuneText.body(
+                            context,
+                            size: 19,
+                            weight: FontWeight.w700,
+                            color: tokens.text,
+                            height: 1.5,
+                          ),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      left: 24,
+                      top: 172 + inset,
+                      width: 206,
+                      child: Obx(
+                        () => DuneAmountField(
+                          leading: true,
+                          controller: _amountField,
+                          color: budget.error.value == null
+                              ? tokens.text
+                              : tokens.danger,
+                          label: 'Batas anggaran'.tr,
+                          inputFormatters: [_formatter],
+                          rejections: _rejections,
+                          onChanged: (value) {
+                            budget.amountDigits.value = value.replaceAll(
+                              '.',
+                              '',
+                            );
+                            budget.syncCeiling();
+                            budget.error.value = null;
+                          },
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      left: 36,
+                      top: 273 + inset,
+                      width: 182,
+                      child: Obx(
+                        () => DuneSlider(
+                          value: budget.amount ?? sliderMin,
+                          min: sliderMin,
+                          max: sliderMax,
+                          step: BudgetFormController.sliderStep,
+                          marker: budget.previousLimit.value,
+                          semanticLabel: 'Geser batas anggaran'.tr,
+                          semanticValue: formatIdr(budget.amount ?? 0),
+                          onChanged: (next) {
+                            budget.setLimitFromSlider(next.toDouble());
+                            _amountField.text = _groupDigits(
+                              budget.amountDigits.value,
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      left: 24,
+                      top: 343 + inset,
+                      width: 206,
+                      child: Obx(() {
+                        final previous = budget.previousLimit.value;
+                        if (previous == null) return const SizedBox.shrink();
+                        final diff = (budget.amount ?? 0) - previous;
+                        final text = diff == 0
+                            ? 'Sama dengan bulan lalu'.tr
+                            : diff > 0
+                            ? '@amount di atas bulan lalu'.trParams({
+                                'amount': formatIdr(diff),
+                              })
+                            : '@amount di bawah bulan lalu'.trParams({
+                                'amount': formatIdr(-diff),
+                              });
+                        return Semantics(
+                          button: diff != 0,
+                          child: GestureDetector(
+                            onTap: diff == 0
+                                ? null
+                                : () {
+                                    budget.usePreviousLimit();
+                                    _amountField.text = _groupDigits(
+                                      budget.amountDigits.value,
+                                    );
+                                  },
+                            child: Text(
+                              text,
+                              style: DuneText.body(
+                                context,
+                                size: 13,
+                                weight: FontWeight.w400,
+                                color: tokens.isDay
+                                    ? const Color(0xFF432E1E)
+                                    : const Color(0xFFD8C4A6),
+                                height: 1.4,
+                              ),
+                            ),
+                          ),
+                        );
+                      }),
+                    ),
+                    Positioned(
+                      left: 20,
+                      right: 20,
+                      top: 398 + inset,
+                      child: DuneBudgetField(
+                        icon: LucideIcons.pencil300,
+                        label: 'Nama anggaran'.tr,
+                        child: TextField(
+                          controller: _titleField,
+                          onChanged: (value) => budget.name.value = value,
+                          textInputAction: TextInputAction.next,
+                          cursorColor: tokens.accent,
+                          style: DuneText.body(
+                            context,
+                            size: 16,
+                            weight: FontWeight.w600,
+                            color: tokens.text,
+                            height: 1.3,
+                          ),
+                          decoration: const InputDecoration(
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            contentPadding: EdgeInsets.zero,
+                            isCollapsed: true,
+                            filled: false,
+                          ),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      left: 20,
+                      right: 20,
+                      top: 470 + inset,
+                      child: Obx(() {
+                        final selected = budget.categoryId.value;
+                        final category = budget.availableCategories
+                            .where((c) => c.id == selected)
+                            .firstOrNull;
+                        return DuneBudgetField(
+                          icon: category == null
+                              ? DuneIcons.anggaran
+                              : DuneCategory.icon(category.iconKey),
+                          iconColor: category == null
+                              ? null
+                              : DuneCategory.color(
+                                  tokens,
+                                  category.colorValue,
+                                ),
+                          label: 'Kategori pengeluaran'.tr,
+                          onTap: _pickBudgetCategory,
+                          trailing: Icon(
+                            LucideIcons.chevronDown300,
+                            size: 20,
+                            color: tokens.textSoft,
+                          ),
+                          child: Text(
+                            category?.displayName ?? 'Pilih kategori'.tr,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: DuneText.body(
+                              context,
+                              size: 16,
+                              weight: FontWeight.w600,
+                              color: tokens.text,
+                              height: 1.3,
+                            ),
+                          ),
+                        );
+                      }),
+                    ),
+                    Positioned(
+                      left: 20,
+                      right: 20,
+                      top: 556 + inset,
+                      child: Obx(
+                        () => DuneBudgetSection(
+                          'Periode'.tr,
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              DuneBudgetLink(
+                                label: 'Bulan ini'.tr,
+                                selected:
+                                    budget.selectedPreset.value ==
+                                    BudgetPeriodPreset.currentMonth,
+                                onTap: () => budget.setPreset(
+                                  BudgetPeriodPreset.currentMonth,
+                                ),
+                              ),
+                              DuneBudgetLink(
+                                label: 'Bulan depan'.tr,
+                                selected:
+                                    budget.selectedPreset.value ==
+                                    BudgetPeriodPreset.nextMonth,
+                                onTap: () => budget.setPreset(
+                                  BudgetPeriodPreset.nextMonth,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      left: 20,
+                      right: 20,
+                      top: 585 + inset,
+                      child: Obx(
+                        () => Row(
+                          children: [
+                            SizedBox(
+                              width: boxWidth,
+                              child: DuneBudgetDateBox(
+                                label: 'Mulai'.tr,
+                                value: _fmtDate(budget.startDate.value),
+                                onTap: () => _pickBudgetDate(true),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            SizedBox(
+                              width: boxWidth,
+                              child: DuneBudgetDateBox(
+                                label: 'Selesai'.tr,
+                                value: _fmtDate(budget.endDate.value),
+                                onTap: () => _pickBudgetDate(false),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      left: 20,
+                      right: 20,
+                      top: 665 + inset,
+                      child: DuneBudgetField(
+                        icon: LucideIcons.fileText300,
+                        label: 'Catatan (opsional)'.tr,
+                        child: TextField(
+                          controller: _noteField,
+                          onChanged: (value) => budget.note.value = value,
+                          textInputAction: TextInputAction.done,
+                          cursorColor: tokens.accent,
+                          style: DuneText.body(
+                            context,
+                            size: 16,
+                            weight: FontWeight.w600,
+                            color: tokens.text,
+                            height: 1.3,
+                          ),
+                          decoration: const InputDecoration(
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            contentPadding: EdgeInsets.zero,
+                            isCollapsed: true,
+                            filled: false,
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (widget.editingBudget != null)
+                      Positioned(
+                        left: 20,
+                        right: 20,
+                        top: 735 + inset,
+                        child: Center(
+                          child: DuneBudgetLink(
+                            label: 'Arsipkan anggaran ini'.tr,
+                            onTap: _archiveBudget,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              4,
+              20,
+              math.max(10, 26 - mq.viewPadding.bottom),
+            ),
+            child: Obx(() {
+              final message = budget.error.value;
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (message != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        message,
+                        textAlign: TextAlign.center,
+                        style: DuneText.body(
+                          context,
+                          size: 12,
+                          weight: FontWeight.w700,
+                          color: tokens.danger,
+                        ),
+                      ),
+                    ),
+                  DuneSaveBar(
+                    label: 'Simpan'.tr,
+                    loading: budget.saving.value,
+                    onSave: _save,
+                  ),
+                ],
+              );
+            }),
+          ),
+        ],
+      ),
     );
   }
 

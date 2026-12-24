@@ -1,4 +1,7 @@
 const Map<String, String> enBudget = {
+  'Batas anggaran': 'Budget limit',
+  '@amount di atas bulan lalu': '@amount above last month',
+  '@amount di bawah bulan lalu': '@amount below last month',
   'Tambah': 'Add',
   'Minggu ini': 'This week',
   'Rata-rata sehari': 'Daily average',

@@ -100,7 +100,11 @@ class DuneAmountField extends StatefulWidget {
     required this.inputFormatters,
     required this.onChanged,
     required this.rejections,
+    this.leading = false,
   });
+
+  /// Rata kiri (layar Buat anggaran), bukan di tengah (Catat).
+  final bool leading;
 
   final TextEditingController controller;
   final Color color;
@@ -154,19 +158,23 @@ class _DuneAmountFieldState extends State<DuneAmountField>
     final tokens = DuneTokens.of(context);
     final digitStyle = DuneText.body(
       context,
-      size: 44,
-      weight: FontWeight.w700,
+      size: widget.leading ? 42 : 44,
+      weight: widget.leading ? FontWeight.w600 : FontWeight.w700,
       color: widget.color,
       height: 1.2,
     ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+    final leading = widget.leading;
     return Column(
+      crossAxisAlignment: leading
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.center,
       children: [
         Text(
           widget.label,
           style: DuneText.body(
             context,
             size: 13,
-            weight: FontWeight.w600,
+            weight: leading ? FontWeight.w500 : FontWeight.w600,
             color: tokens.text,
             height: 1.5,
           ),
@@ -175,7 +183,7 @@ class _DuneAmountFieldState extends State<DuneAmountField>
         SizedBox(
           height: 53,
           child: Stack(
-            alignment: Alignment.center,
+            alignment: leading ? Alignment.centerLeft : Alignment.center,
             children: [
               ExcludeSemantics(
                 child: AnimatedBuilder(
@@ -194,6 +202,9 @@ class _DuneAmountFieldState extends State<DuneAmountField>
                       // Angka panjang mengecil, bukan terpotong.
                       return FittedBox(
                         fit: BoxFit.scaleDown,
+                        alignment: leading
+                            ? Alignment.centerLeft
+                            : Alignment.center,
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -229,7 +240,7 @@ class _DuneAmountFieldState extends State<DuneAmountField>
                     key: const ValueKey('dune-amount-input'),
                     controller: widget.controller,
                     keyboardType: TextInputType.number,
-                    textAlign: TextAlign.center,
+                    textAlign: leading ? TextAlign.start : TextAlign.center,
                     inputFormatters: widget.inputFormatters,
                     onChanged: widget.onChanged,
                     showCursor: false,
@@ -253,15 +264,16 @@ class _DuneAmountFieldState extends State<DuneAmountField>
         const SizedBox(height: 6),
         // Garis rempah di bawah angka, memudar di kedua ujung.
         Container(
-          width: 196,
+          width: leading ? 186 : 196,
           height: 1.5,
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: [
-                tokens.accent.withValues(alpha: 0),
+                tokens.accent.withValues(alpha: leading ? 0.95 : 0),
                 tokens.accent.withValues(alpha: 0.9),
                 tokens.accent.withValues(alpha: 0),
               ],
+              stops: leading ? const [0, 0.8, 1] : null,
             ),
           ),
         ),
