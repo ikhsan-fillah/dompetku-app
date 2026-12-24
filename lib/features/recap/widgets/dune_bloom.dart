@@ -1,24 +1,12 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/physics.dart';
 
 import '../../../core/motion/dune_spring.dart';
 import '../../../core/utils/haptics.dart';
+import '../../../core/widgets/dune/dune_bloom_origin.dart';
 
-/// Kurva dari pegas: nilainya mengikuti SpringSimulation dari 0 ke 1.
-class DuneSpringCurve extends Curve {
-  const DuneSpringCurve(this.spring, {this.seconds = 0.7});
-
-  final SpringDescription spring;
-  final double seconds;
-
-  @override
-  double transformInternal(double t) {
-    if (t >= 1) return 1;
-    return SpringSimulation(spring, 0, 1, 0).x(t * seconds);
-  }
-}
+export '../../../core/widgets/dune/dune_bloom_origin.dart' show DuneSpringCurve;
 
 /// Membuka [page] dengan "mekar": kotak asal ([origin], mis. kartu bulan)
 /// membesar dengan sudut membulat sampai memenuhi layar, dan halamannya

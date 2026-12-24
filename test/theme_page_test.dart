@@ -75,6 +75,25 @@ void main() {
     expect(await SharedPrefsService().getAppearance(), 'klasik');
   });
 
+  testWidgets('sakelar langit dua kali cepat berakhir di pilihan terakhir', (
+    tester,
+  ) async {
+    await service.select(Appearance.duneNight);
+    await open(tester);
+    final skySwitch = find.byKey(const ValueKey('dune-sky-switch'));
+    await tester.tap(skySwitch);
+    await tester.pump(const Duration(milliseconds: 40));
+    await tester.tap(skySwitch);
+    await tester.pump(const Duration(milliseconds: 40));
+    // Tangkapan gambar lama dari ketukan pertama selesai belakangan.
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+    );
+    await tester.pumpAndSettle();
+    expect(service.current, Appearance.duneNight);
+    expect(tester.takeException(), isNull);
+  });
+
   for (final appearance in Appearance.values) {
     testWidgets('tidak meluap pada teks 200% (${appearance.label})', (
       tester,

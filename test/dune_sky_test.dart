@@ -11,12 +11,13 @@ void main() {
     test('fajar, siang, senja, lalu malam menurut jam lokal', () {
       expect(at(3, 59), DuneSkyTone.malam);
       expect(at(4), DuneSkyTone.fajar);
-      expect(at(6, 59), DuneSkyTone.fajar);
-      expect(at(7), DuneSkyTone.siang);
+      expect(at(5, 59), DuneSkyTone.fajar);
+      expect(at(6), DuneSkyTone.siang);
       expect(at(15, 59), DuneSkyTone.siang);
       expect(at(16), DuneSkyTone.senja);
-      expect(at(18, 59), DuneSkyTone.senja);
-      expect(at(19), DuneSkyTone.malam);
+      expect(at(18, 29), DuneSkyTone.senja);
+      expect(at(18, 30), DuneSkyTone.malam);
+      expect(at(23, 59), DuneSkyTone.malam);
       expect(at(0), DuneSkyTone.malam);
     });
 

@@ -130,6 +130,8 @@ class _DuneThemeViewState extends State<_DuneThemeView> {
   final _page = GlobalKey();
   final _switch = GlobalKey();
   OverlayEntry? _sweep;
+  bool _capturing = false;
+  int _pick = 0;
 
   @override
   void dispose() {
@@ -144,12 +146,14 @@ class _DuneThemeViewState extends State<_DuneThemeView> {
   /// masih berjalan, tema langsung berganti.
   Future<void> _toggleSky(bool day) async {
     final target = day ? Appearance.duneDay : Appearance.duneNight;
-    if (target == widget.current) return;
+    final pick = ++_pick;
+    if (target == widget.current && !_capturing) return;
     final reduce = MediaQuery.disableAnimationsOf(context);
     final overlay = Overlay.maybeOf(context, rootOverlay: true);
     final boundary = _page.currentContext?.findRenderObject();
     final box = _switch.currentContext?.findRenderObject();
     if (reduce ||
+        _capturing ||
         _sweep != null ||
         overlay == null ||
         boundary is! RenderRepaintBoundary ||
@@ -159,8 +163,15 @@ class _DuneThemeViewState extends State<_DuneThemeView> {
     }
     final origin = box.localToGlobal(box.size.center(Offset.zero));
     final ratio = math.min(MediaQuery.devicePixelRatioOf(context), 2.0);
-    final old = await boundary.toImage(pixelRatio: ratio);
-    if (!mounted) {
+    _capturing = true;
+    final ui.Image old;
+    try {
+      old = await boundary.toImage(pixelRatio: ratio);
+    } finally {
+      _capturing = false;
+    }
+    // Ketukan yang lebih baru sudah memilih sendiri; pilihan terakhir menang.
+    if (!mounted || pick != _pick) {
       old.dispose();
       return;
     }
