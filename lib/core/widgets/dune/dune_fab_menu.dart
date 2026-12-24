@@ -94,9 +94,10 @@ class DuneFabMenuLayer extends StatelessWidget {
                       sigmaY: 7 * fade,
                     ),
                     child: ColoredBox(
-                      color: const Color(0xFF100804).withValues(
-                        alpha: 0.78 * fade,
-                      ),
+                      color: (tokens.isDay
+                              ? const Color(0xFFF3E4CB)
+                              : const Color(0xFF100804))
+                          .withValues(alpha: (tokens.isDay ? 0.66 : 0.78) * fade),
                     ),
                   ),
                 ),
@@ -106,6 +107,9 @@ class DuneFabMenuLayer extends StatelessWidget {
                   painter: _GuidePainter(
                     fabCenter: fabCenter,
                     accent: tokens.accent,
+                    ink: tokens.isDay
+                        ? const Color(0xFF8A5A2B)
+                        : const Color(0xFFFFE2BA),
                     progress: fade,
                   ),
                 ),
@@ -123,7 +127,9 @@ class DuneFabMenuLayer extends StatelessWidget {
                       context,
                       size: 15,
                       weight: FontWeight.w400,
-                      color: const Color(0xFFD9C2A2),
+                      color: tokens.isDay
+                          ? const Color(0xFF432E1E)
+                          : const Color(0xFFD9C2A2),
                       height: 1.5,
                     ),
                   ),
@@ -249,17 +255,22 @@ class _Drop extends StatelessWidget {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: active
-                          ? tokens.accent
+                          ? const Color(0xFFF29A4A)
+                          : tokens.isDay
+                          ? const Color(0xFFFFF8EC).withValues(alpha: 0.78)
                           : const Color(0xFF1F120B).withValues(alpha: 0.7),
                       border: Border.all(
                         color: active
-                            ? tokens.accent
-                            : const Color(0xFFFFE2BA).withValues(alpha: 0.28),
+                            ? const Color(0xFFF29A4A)
+                            : (tokens.isDay
+                                      ? const Color(0xFFFFFFFF)
+                                      : const Color(0xFFFFE2BA))
+                                  .withValues(alpha: tokens.isDay ? 0.9 : 0.28),
                       ),
                       boxShadow: active
                           ? [
                               BoxShadow(
-                                color: tokens.accent.withValues(alpha: 0.5),
+                                color: const Color(0xFFF29A4A).withValues(alpha: 0.5),
                                 blurRadius: 22,
                               ),
                             ]
@@ -270,6 +281,8 @@ class _Drop extends StatelessWidget {
                       size: 28,
                       color: active
                           ? const Color(0xFF1A0F08)
+                          : tokens.isDay
+                          ? const Color(0xFF2B1D14)
                           : const Color(0xFFF1E6D2),
                     ),
                   ),
@@ -285,7 +298,11 @@ class _Drop extends StatelessWidget {
                       size: 13,
                       weight: FontWeight.w700,
                       color: active
-                          ? tokens.accent
+                          ? (tokens.isDay
+                                ? const Color(0xFF8A3E08)
+                                : tokens.accent)
+                          : tokens.isDay
+                          ? const Color(0xFF2B1D14)
                           : const Color(0xFFFFF4E6),
                       height: 1.4,
                     ),
@@ -305,11 +322,13 @@ class _GuidePainter extends CustomPainter {
   _GuidePainter({
     required this.fabCenter,
     required this.accent,
+    required this.ink,
     required this.progress,
   });
 
   final Offset fabCenter;
   final Color accent;
+  final Color ink;
   final double progress;
 
   @override
@@ -317,7 +336,7 @@ class _GuidePainter extends CustomPainter {
     final ring = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1
-      ..color = const Color(0xFFFFE2BA).withValues(alpha: 0.16 * progress);
+      ..color = ink.withValues(alpha: 0.2 * progress);
     canvas.drawCircle(fabCenter, 197, ring);
     // Dari sedikit di bawah tetes kiri sampai sedikit di bawah tetes kanan,
     // berupa titik-titik kecil.
