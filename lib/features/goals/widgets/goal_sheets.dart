@@ -3,17 +3,28 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../core/i18n/app_language.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_text.dart';
+import '../../../core/theme/dune/dune_tokens.dart';
 import '../../../core/theme/skin.dart';
 import '../../../core/utils/date_label.dart';
 import '../../../core/utils/formatter.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_date_picker.dart';
+import '../../../core/widgets/app_progress_bar.dart';
 import '../../../core/widgets/dune/dune_sheet.dart';
 import '../../../core/widgets/motion.dart';
 import '../controllers/goals_controller.dart';
 import '../models/goal_entry.dart';
 import '../models/savings_goal.dart';
+import '../services/goal_insight.dart';
+import 'dune_goal_sheets.dart';
+import 'goal_input.dart';
+
+/// Halaman pemanggil memakai tema Dune.
+bool _isDune(BuildContext context) => DuneTokens.maybeOf(context) != null;
 
 const _emojis = ['💻', '🏝️', '🛡️', '🏠', '🚗', '🎓', '💍', '📱', '✈️', '🎁'];
 
@@ -22,6 +33,7 @@ Future<bool> showGoalFormSheet(
   BuildContext context, {
   SavingsGoal? goal,
 }) async {
+  if (_isDune(context)) return showDuneGoalForm(context, goal: goal);
   final saved = await showSkinSheet<bool>(
     context,
     (_) => _GoalForm(goal: goal),
@@ -34,6 +46,13 @@ Future<void> showGoalDepositSheet(
   BuildContext context,
   SavingsGoal goal,
 ) async {
+  if (_isDune(context)) {
+    final reached = await showDuneGoalDeposit(context, goal);
+    if (reached == true && context.mounted) {
+      await showGoalReachedDialog(context, goal);
+    }
+    return;
+  }
   final reached = await showSkinSheet<bool>(
     context,
     (_) => _DepositForm(goal: goal),
@@ -46,6 +65,7 @@ Future<void> showGoalDepositSheet(
 
 /// Perayaan kecil, sekali saat tujuan pertama kali mencapai 100%.
 Future<void> showGoalReachedDialog(BuildContext context, SavingsGoal goal) {
+  if (_isDune(context)) return showDuneGoalReached(context, goal);
   return showDialog<void>(
     context: context,
     builder: (dialogContext) {
@@ -68,6 +88,24 @@ Future<void> showGoalReachedDialog(BuildContext context, SavingsGoal goal) {
                 builder: (_, scale, child) =>
                     Transform.scale(scale: scale, child: child),
                 child: const Text('🎉', style: TextStyle(fontSize: 52)),
+              ),
+              const SizedBox(height: 6),
+              Transform.rotate(
+                angle: -0.06,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    border: Border.all(color: AppColors.earn, width: 2),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    'TERCAPAI'.tr,
+                    style: AppText.label(color: AppColors.earn, size: 12.5),
+                  ),
+                ),
               ),
               const SizedBox(height: 10),
               Text(
@@ -95,26 +133,6 @@ Future<void> showGoalReachedDialog(BuildContext context, SavingsGoal goal) {
     },
   );
 }
-
-/// Format ribuan saat mengetik nominal (1.500.000).
-class _ThousandsFormatter extends TextInputFormatter {
-  @override
-  TextEditingValue formatEditUpdate(
-    TextEditingValue oldValue,
-    TextEditingValue newValue,
-  ) {
-    final digits = newValue.text.replaceAll(RegExp(r'[^0-9]'), '');
-    if (digits.isEmpty) return const TextEditingValue();
-    final text = formatIdrPlain(int.parse(digits));
-    return TextEditingValue(
-      text: text,
-      selection: TextSelection.collapsed(offset: text.length),
-    );
-  }
-}
-
-int _digits(TextEditingController controller) =>
-    int.tryParse(controller.text.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
 
 InputDecoration _decoration(
   BuildContext context,
@@ -206,13 +224,14 @@ class _GoalFormState extends State<_GoalForm> {
 
   Future<void> _save() async {
     final name = _name.text.trim();
-    final target = _digits(_target);
-    if (name.isEmpty) {
-      setState(() => _error = 'Nama tujuan wajib diisi.'.tr);
-      return;
-    }
-    if (target <= 0) {
-      setState(() => _error = 'Target harus lebih dari nol.'.tr);
+    final target = goalDigits(_target.text);
+    final problem = GoalFormRules.validate(
+      name: name,
+      target: target,
+      saved: goalDigits(_saved.text),
+    );
+    if (problem != null) {
+      setState(() => _error = problem.tr);
       return;
     }
     setState(() {
@@ -233,7 +252,7 @@ class _GoalFormState extends State<_GoalForm> {
       name: name,
       emoji: _emoji,
       targetAmount: target,
-      savedAmount: _digits(_saved),
+      savedAmount: goalDigits(_saved.text),
       targetDate: _date,
       clearTargetDate: _date == null,
       monthlyPercent: _percent == 0 ? null : _percent,
@@ -302,7 +321,7 @@ class _GoalFormState extends State<_GoalForm> {
             key: const Key('goal-target'),
             controller: _target,
             keyboardType: TextInputType.number,
-            inputFormatters: [_ThousandsFormatter()],
+            inputFormatters: [GoalThousandsFormatter()],
             decoration: _decoration(context, 'Target'.tr, prefix: 'Rp '),
           ),
           const SizedBox(height: 10),
@@ -310,7 +329,7 @@ class _GoalFormState extends State<_GoalForm> {
             key: const Key('goal-saved'),
             controller: _saved,
             keyboardType: TextInputType.number,
-            inputFormatters: [_ThousandsFormatter()],
+            inputFormatters: [GoalThousandsFormatter()],
             decoration: _decoration(
               context,
               'Sudah terkumpul (opsional)'.tr,
@@ -413,26 +432,55 @@ class _DepositFormState extends State<_DepositForm> {
 
   static const _step = 100000;
 
-  /// Tombol cepat: menambah atau mengurangi isian sebesar [_step].
+  /// Tombol cepat: menambah atau mengurangi isian sebesar [_step]. Isian
+  /// tidak melewati target (setor) atau isi tujuan (ambil).
   void _nudge(int delta) {
-    final next = (_digits(_amount) + delta).clamp(0, 1 << 40);
-    final text = next == 0 ? '' : formatIdrPlain(next);
+    final wanted = (goalDigits(_amount.text) + delta).clamp(0, 1 << 40);
+    _set(wanted);
+  }
+
+  void _set(int wanted) {
+    final result = GoalInsight.clampMove(
+      widget.goal,
+      wanted,
+      withdraw: _withdraw,
+    );
+    final text = result.amount == 0 ? '' : formatIdrPlain(result.amount);
     _amount.value = TextEditingValue(
       text: text,
       selection: TextSelection.collapsed(offset: text.length),
     );
-    setState(() => _error = null);
+    setState(() {
+      _error = result.clamped ? _limitNote(result.amount) : null;
+    });
   }
 
+  String _limitNote(int limit) => _withdraw
+      ? 'Berhenti di @amount, isinya segitu'.trParams({
+          'amount': formatIdr(limit),
+        })
+      : 'Berhenti di @amount, pas targetnya'.trParams({
+          'amount': formatIdr(limit),
+        });
+
   Future<void> _save() async {
-    final amount = _digits(_amount);
-    if (amount <= 0) {
+    final wanted = goalDigits(_amount.text);
+    if (wanted <= 0) {
       setState(() => _error = 'Nominal harus lebih dari nol.'.tr);
+      return;
+    }
+    final result = GoalInsight.clampMove(
+      widget.goal,
+      wanted,
+      withdraw: _withdraw,
+    );
+    if (result.amount <= 0) {
+      setState(() => _error = _limitNote(result.amount));
       return;
     }
     final reached = await Get.find<GoalsController>().deposit(
       widget.goal,
-      _withdraw ? -amount : amount,
+      _withdraw ? -result.amount : result.amount,
     );
     if (mounted) Navigator.of(context).pop(reached);
   }
@@ -501,7 +549,7 @@ class _DepositFormState extends State<_DepositForm> {
             controller: _amount,
             autofocus: true,
             keyboardType: TextInputType.number,
-            inputFormatters: [_ThousandsFormatter()],
+            inputFormatters: [GoalThousandsFormatter()],
             decoration: _decoration(context, 'Nominal'.tr, prefix: 'Rp '),
           ),
           const SizedBox(height: 8),
@@ -523,6 +571,38 @@ class _DepositFormState extends State<_DepositForm> {
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 12),
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: _amount,
+            builder: (context, value, _) {
+              final moved = GoalInsight.clampMove(
+                goal,
+                goalDigits(value.text),
+                withdraw: _withdraw,
+              ).amount;
+              final next = goal.savedAmount + (_withdraw ? -moved : moved);
+              final progress = goal.targetAmount <= 0
+                  ? 0.0
+                  : (next / goal.targetAmount).clamp(0.0, 1.0);
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AppProgressBar(
+                    value: progress,
+                    color: _withdraw ? skin.spend : skin.earn,
+                    height: 6,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Jadi @amount terkumpul'.trParams({
+                      'amount': formatIdr(next),
+                    }),
+                    style: skin.body(context, size: 12.5, color: skin.ink2),
+                  ),
+                ],
+              );
+            },
           ),
           if (_error != null) ...[
             const SizedBox(height: 10),
@@ -554,9 +634,74 @@ class _DepositFormState extends State<_DepositForm> {
               ),
             ),
           ),
+          _Details(goal: goal),
           _History(goal: goal),
         ],
       ),
+    );
+  }
+}
+
+/// Rincian tujuan di lembar klasik: yang kurang, setoran terakhir, dan
+/// perkiraan selesai (di Dune ini ada di sisi belakang kartu).
+class _Details extends StatelessWidget {
+  const _Details({required this.goal});
+
+  final SavingsGoal goal;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!Get.isRegistered<GoalsController>()) return const SizedBox.shrink();
+    final skin = Skin.of(context);
+    return FutureBuilder<List<GoalEntry>>(
+      future: Get.find<GoalsController>().entriesOf(goal),
+      builder: (context, snapshot) {
+        final entries = snapshot.data ?? const <GoalEntry>[];
+        final last = GoalInsight.lastMove(entries);
+        final finish = goal.isReached
+            ? null
+            : goal.targetDate ??
+                  GoalInsight.estimateFinish(goal, entries, DateTime.now());
+        final rows = <(String, String)>[
+          ('Kurang'.tr, formatIdr(goal.remaining)),
+          if (last != null)
+            ('Setoran terakhir'.tr, DateLabel.day(last.createdAt.toLocal())),
+          if (finish != null)
+            (
+              'Perkiraan selesai'.tr,
+              '${AppLanguage.monthLong(finish.month)} ${finish.year}',
+            ),
+        ];
+        return Padding(
+          padding: const EdgeInsets.only(top: 16),
+          child: Column(
+            children: [
+              for (final row in rows)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          row.$1,
+                          style: skin.body(
+                            context,
+                            size: 12.5,
+                            color: skin.ink2,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        row.$2,
+                        style: skin.mono(context, size: 12.5),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

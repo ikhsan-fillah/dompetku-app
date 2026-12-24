@@ -9,6 +9,8 @@ import '../../../core/state/resource_state.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/skin_card.dart';
 import '../../../core/widgets/app_progress_bar.dart';
+import '../../../core/widgets/app_bar_icon_button.dart';
+import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/app_title_bar.dart';
 import '../../../core/services/appearance_service.dart';
 import '../../../core/theme/dune/dune_theme.dart';
@@ -16,6 +18,7 @@ import '../../../core/widgets/dune/dune_page.dart';
 import '../../trend/widgets/report_trend_card.dart';
 import '../controllers/report_controller.dart';
 import '../widgets/payment_breakdown_card.dart';
+import 'dune_report_page.dart';
 import '../widgets/report_visuals.dart';
 import '../../../core/widgets/app_skeleton.dart';
 import '../../../core/widgets/motion.dart';
@@ -36,6 +39,11 @@ class _ReportPageState extends State<ReportPage> {
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => controller.loadMonth(DateTime.now()),
     );
+  }
+
+  Future<void> _export() async {
+    final error = await controller.exportMonth();
+    if (error != null) AppToast.show(title: error, kind: ToastKind.error);
   }
 
   String _money(int value) {
@@ -73,16 +81,20 @@ class _ReportPageState extends State<ReportPage> {
     builder: (context, appearance) => appearance.isDune
         ? DuneScope(
             isDay: appearance == Appearance.duneDay,
-            child: Builder(
-              builder: (context) =>
-                  DunePage(title: 'Laporan'.tr, child: _body(context)),
-            ),
+            child: const DuneReportPage(),
           )
         : Scaffold(
             body: SafeArea(
               child: Column(
                 children: [
-                  AppTitleBar(title: 'Laporan'.tr),
+                  AppTitleBar(
+                    title: 'Laporan'.tr,
+                    action: AppBarIconButton(
+                      tooltip: 'Ekspor laporan'.tr,
+                      icon: LucideIcons.download,
+                      onPressed: _export,
+                    ),
+                  ),
                   const SizedBox(height: AppSpacing.gap),
                   Expanded(child: _body(context)),
                 ],
