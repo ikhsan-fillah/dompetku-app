@@ -137,6 +137,8 @@ class _DuneDayChartState extends State<DuneDayChart>
   void didUpdateWidget(DuneDayChart old) {
     super.didUpdateWidget(old);
     if (old.bars != widget.bars) {
+      // Garis menjadi batang (atau sebaliknya): satu klik halus.
+      if (!_reduce) AppHaptics.tick();
       _spring(
         _bar,
         widget.bars ? 1 : 0,
@@ -148,12 +150,16 @@ class _DuneDayChartState extends State<DuneDayChart>
         _rise.value = 0;
         _startBreathing();
       } else {
+        // Garis yang bernapas menjadi data: ketukan ringan.
+        if (!_reduce) AppHaptics.lift();
         _spring(_rise, 1, DuneSprings.lentur);
         _spring(_grow, 1, DuneSprings.halus);
         if (_reduce) _stopBreathing();
       }
     }
     if (!_sameValues(old.values, widget.values)) {
+      // Rentang berganti (bulan lain): bentuk bergeser dengan satu klik.
+      if (!_reduce && !widget.waiting && !old.waiting) AppHaptics.tick();
       final m = _morph.value.clamp(0.0, 1.0);
       _from = [
         for (var i = 0; i < _to.length; i++)

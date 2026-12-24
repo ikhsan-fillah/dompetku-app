@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:dompetku_app/features/trend/services/trend_summary.dart';
 import 'package:dompetku_app/features/trend/services/trend_style_preference.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -1226,7 +1227,7 @@ class _Daily extends StatelessWidget {
           dotColor: tokens.text,
           onScrub: onScrub,
           semanticLabel:
-              'Pengeluaran per hari. Seret untuk menyusuri tanggal.'.tr,
+              '${trendSummary(trend)} ${'Seret untuk menyusuri tanggal.'.tr}',
         ),
         const SizedBox(height: 8),
         SizedBox(

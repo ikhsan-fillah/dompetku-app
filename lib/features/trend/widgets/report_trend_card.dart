@@ -9,6 +9,7 @@ import '../../../core/widgets/app_chip.dart';
 import '../../../core/widgets/skin_card.dart';
 import '../models/monthly_trend.dart';
 import '../services/trend_style_preference.dart';
+import '../services/trend_summary.dart';
 import 'trend_chart.dart';
 
 /// Kartu tren harian di Laporan: "Tren pengeluaran" atau "Tren pemasukan"
@@ -123,7 +124,10 @@ class _ReportTrendCardState extends State<ReportTrendCard> {
                 ),
             ],
           ),
-          TrendChart(
+          Semantics(
+            container: true,
+            label: trendSummary(trend),
+            child: TrendChart(
             trend: trend,
             selected: _selected,
             onTapDay: _select,
@@ -133,6 +137,7 @@ class _ReportTrendCardState extends State<ReportTrendCard> {
             peakColor: _isIncome ? skin.earn : skin.spend,
             showAverage: !_isIncome,
             asLine: _asLine,
+            ),
           ),
           const SizedBox(height: 12),
           Divider(height: 1, thickness: 1, color: skin.line2),

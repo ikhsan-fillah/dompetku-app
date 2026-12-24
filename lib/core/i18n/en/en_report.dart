@@ -70,4 +70,13 @@ const Map<String, String> enReport = {
       'Expenses per day. Drag to move across the dates.',
   '@name, @amount, @percent% dari pengeluaran':
       '@name, @amount, @percent% of expenses',
+  'Pengeluaran per hari, @month. Belum ada pengeluaran.':
+      'Expenses per day, @month. No expenses yet.',
+  'Pemasukan per hari, @month. Belum ada pemasukan.':
+      'Income per day, @month. No income yet.',
+  'Pengeluaran per hari, @month. Total @total, rata-rata @average per hari, tertinggi @peak pada tanggal @day.':
+      'Expenses per day, @month. Total @total, average @average per day, highest @peak on the @day.',
+  'Pemasukan per hari, @month. Total @total, rata-rata @average per hari, tertinggi @peak pada tanggal @day.':
+      'Income per day, @month. Total @total, average @average per day, highest @peak on the @day.',
+  'Seret untuk menyusuri tanggal.': 'Drag to move across the dates.',
 };
