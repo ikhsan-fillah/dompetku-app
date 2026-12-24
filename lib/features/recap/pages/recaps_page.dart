@@ -7,6 +7,13 @@ import 'package:get/get.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/i18n/app_language.dart';
+import '../../../core/services/appearance_service.dart';
+import '../../../core/theme/dune/dune_theme.dart';
+import '../../../core/widgets/dune/dune_list.dart';
+import '../../../core/widgets/dune/dune_page.dart';
+import '../../../core/widgets/dune/dune_scene.dart';
+import '../../../core/theme/dune/dune_icons.dart';
+import 'dune_recaps_view.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/utils/formatter.dart';
@@ -91,7 +98,67 @@ class _RecapsPageState extends State<RecapsPage> {
       _data.any((e) => e.transactionDate.toLocal().year == year);
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => AppearanceBuilder(
+    builder: (context, appearance) => appearance.isDune
+        ? DuneScope(
+            isDay: appearance == Appearance.duneDay,
+            child: Builder(
+              builder: (context) => DunePage(
+                title: 'Rekap'.tr,
+                scene: DuneScene.rekapDaftar,
+                child: _duneBody(context),
+              ),
+            ),
+          )
+        : _classic(),
+  );
+
+  Widget _duneBody(BuildContext context) {
+    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_error != null) {
+      return Center(
+        child: DuneMessage(icon: DuneIcons.peringatan, title: _error!),
+      );
+    }
+    final first = _firstYear;
+    if (first == null) {
+      return Center(
+        child: DuneMessage(
+          icon: DuneIcons.rekap,
+          title: 'Belum ada rekap. Tambahkan transaksi untuk melihat bulan pertamamu.'
+              .tr,
+        ),
+      );
+    }
+    final isCurrentYear = _year == _now.year;
+    final lastMonth = isCurrentYear ? _now.month : 12;
+    final months = [
+      for (var m = 1; m <= 12; m++)
+        _recaps.monthly(_data, year: _year, month: m, now: _now),
+    ];
+    return DuneRecapsView(
+      years: [for (var y = first; y <= _now.year; y++) y],
+      year: _year,
+      currentYear: _now.year,
+      currentMonth: _now.month,
+      hasData: _hasData,
+      onSelectYear: (y) => setState(() => _year = y),
+      months: months,
+      previousDecember: _recaps.monthly(
+        _data,
+        year: _year - 1,
+        month: 12,
+        now: _now,
+      ),
+      active: [
+        for (var m = 1; m <= lastMonth; m++)
+          if (months[m - 1].hasData) months[m - 1],
+      ],
+      topName: _topName,
+    );
+  }
+
+  Widget _classic() {
     return Scaffold(
       backgroundColor: RecapPalette.paper,
       body: SafeArea(

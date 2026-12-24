@@ -14,6 +14,10 @@ enum DuneArt {
   moonLargeFull('moon-krelln-full'),
   moonSmall('moon-muaddib'),
   sandTexture('tekstur-pasir'),
+  // Satu gambar di Malam dan Siang (kartu Rekap yang selalu gelap).
+  duskFixed('gurun-senja'),
+  hallFixed('sampul-aula'),
+  nightFixed('gurun-malam'),
   stoneTexture('tekstur-batu'),
 
   // Dari poster film: tidak ikut di repo publik, lihat assets/dune/pribadi.
