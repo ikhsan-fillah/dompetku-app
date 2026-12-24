@@ -73,7 +73,7 @@ class _DuneDriftState extends State<DuneDrift>
 /// maju dari dekat. Pasang di GetPage yang sudah punya versi Dune; di Tally
 /// klasik perpindahannya tetap seperti sekarang.
 class DuneDepthTransition extends CustomTransition {
-  static const duration = Duration(milliseconds: 420);
+  static const duration = AppearanceService.duneTransition;
 
   @override
   Widget buildTransition(

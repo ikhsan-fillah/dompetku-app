@@ -14,6 +14,7 @@ import '../../../core/utils/percent_rounding.dart';
 import '../../../core/widgets/dune/dune_button.dart';
 import '../../../core/widgets/dune/dune_list.dart';
 import '../../../core/widgets/dune/dune_sheet.dart';
+import '../../../core/widgets/dune/dune_sky.dart';
 import '../../../core/widgets/dune/dune_surface.dart';
 import '../../../core/widgets/motion.dart';
 import '../../../core/widgets/recorded_stamp.dart';
@@ -163,6 +164,8 @@ class _Backdrop extends StatelessWidget {
               child: DuneImage(DuneArt.desert, isDay: tokens.isDay),
             ),
           ),
+          // Langit ikut jam: fajar, siang, senja, atau malam.
+          DuneSky(isDay: tokens.isDay),
           DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(

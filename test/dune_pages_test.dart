@@ -8,6 +8,7 @@ import 'package:dompetku_app/core/theme/app_theme.dart';
 import 'package:dompetku_app/core/theme/dune/dune_tokens.dart';
 import 'package:dompetku_app/core/widgets/app_bottom_nav.dart';
 import 'package:dompetku_app/core/widgets/dune/dune_nav_bar.dart';
+import 'package:dompetku_app/core/widgets/dune/dune_sky.dart';
 import 'package:dompetku_app/features/category/repositories/category_repository.dart';
 import 'package:dompetku_app/features/dashboard/controllers/dashboard_controller.dart';
 import 'package:dompetku_app/features/dashboard/models/dashboard_summary_model.dart';
@@ -169,6 +170,7 @@ void main() {
     expect(find.byType(HomePage), findsOneWidget);
     expect(find.byType(AppBottomNav), findsOneWidget);
     expect(find.byType(DuneNavBar), findsNothing);
+    expect(find.byType(DuneSky), findsNothing);
   });
 
   testWidgets('tema Dune: Beranda memakai data asli dan bisa ke Profil', (
@@ -177,6 +179,7 @@ void main() {
     await setUpApp(Appearance.duneNight);
     await show(tester, const MainShellPage());
     expect(find.byType(DuneHomePage), findsOneWidget);
+    expect(find.byType(DuneSky), findsOneWidget);
     expect(find.text('Halo, Ikzy'), findsOneWidget);
     expect(find.text('Rp 3.420.000'), findsOneWidget);
     await tester.scrollUntilVisible(

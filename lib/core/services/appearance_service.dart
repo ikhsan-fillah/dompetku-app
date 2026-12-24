@@ -30,10 +30,32 @@ class AppearanceService extends GetxService {
   final SharedPrefsService _preferences;
   final _current = Appearance.classic.obs;
 
+  /// Lama perpindahan halaman: klasik tetap bawaan Get, Dune lebih panjang
+  /// supaya gerak kedalamannya terasa.
+  static const classicTransition = Duration(milliseconds: 300);
+  static const duneTransition = Duration(milliseconds: 420);
+
+  @override
+  void onInit() {
+    super.onInit();
+    ever(_current, (_) => _applyTransitionDuration());
+  }
+
+  void _applyTransitionDuration() {
+    // Tanpa GetMaterialApp (mis. tes unit) tidak ada yang perlu diatur.
+    if (!Get.isRegistered<GetMaterialController>()) return;
+    Get.config(
+      defaultDurationTransition: _current.value.isDune
+          ? duneTransition
+          : classicTransition,
+    );
+  }
+
   Appearance get current => _current.value;
 
   Future<void> load() async {
     _current.value = Appearance.parse(await _preferences.getAppearance());
+    _applyTransitionDuration();
   }
 
   /// Tampilan langsung berganti; bila gagal tersimpan, kembali ke sebelumnya.

@@ -56,7 +56,9 @@ import '../../features/budget/repositories/budget_repository.dart';
 import '../../features/drafts/services/draft_notifications.dart';
 
 class AppPages {
-  static final pages = <GetPage>[
+  /// Semua halaman memakai transisi kedalaman Dune. Di tampilan klasik transisi
+  /// itu menyerahkan ke tema Material, jadi gerak klasik tidak berubah.
+  static final pages = _withDepth(<GetPage>[
     GetPage(name: AppRoutes.splash, page: () => const SplashPage()),
     GetPage(name: AppRoutes.login, page: () => const LoginPage()),
     GetPage(
@@ -64,7 +66,6 @@ class AppPages {
       page: () => const DuneCoverPage(),
       middlewares: [FinancialRouteGuard()],
       customTransition: DuneDepthTransition(),
-      transitionDuration: DuneDepthTransition.duration,
     ),
     GetPage(
       name: AppRoutes.home,
@@ -245,6 +246,13 @@ class AppPages {
       name: AppRoutes.receiptReview,
       page: () => const ReceiptReviewPage(),
     ),
+  ]);
+
+  static List<GetPage> _withDepth(List<GetPage> pages) => [
+    for (final page in pages)
+      page.customTransition != null
+          ? page
+          : page.copy(customTransition: DuneDepthTransition()),
   ];
 }
 
