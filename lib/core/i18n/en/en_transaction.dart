@@ -155,4 +155,10 @@ const Map<String, String> enTransaction = {
   'Urutkan dan saring': 'Sort and filter',
   'dari @count catatan': 'from @count notes',
   'pukul': 'at',
+  'Barang': 'Items',
+  'Cocok dengan jumlah @count barang': 'Matches the total of @count items',
+  'Perlu dicek': 'Needs checking',
+  'Toko': 'Store',
+  'Total terbaca': 'Total read',
+  'Ulangi': 'Retake',
 };
