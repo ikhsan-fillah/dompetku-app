@@ -3,15 +3,15 @@ import 'package:get/get.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/constant/domain_enums.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/theme/app_text.dart';
+import '../../../core/theme/skin.dart';
 import '../../../core/theme/category_style.dart';
 import '../../../core/utils/date_label.dart';
 import '../../../core/utils/formatter.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_chip.dart';
 import '../../../core/widgets/category_icon_box.dart';
+import '../../../core/widgets/dune/dune_sheet.dart';
 import '../../../core/widgets/lift_segmented.dart';
 import '../../category/models/category_model.dart';
 import '../../category/repositories/category_repository.dart';
@@ -33,20 +33,10 @@ Future<bool> showRecurringAddSheet(
   } else {
     form.startEdit(edit);
   }
-  final saved = await showModalBottomSheet<bool>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    showDragHandle: true,
-    backgroundColor: AppColors.card,
-    elevation: 0,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(
-        top: Radius.circular(AppRadius.sheet),
-      ),
-      side: BorderSide(color: AppColors.line),
-    ),
-    builder: (_) => _RecurringAddBody(categories: categories),
+  final saved = await showSkinSheet<bool>(
+    context,
+    (_) => _RecurringAddBody(categories: categories),
+    dragHandle: true,
   );
   return saved == true;
 }
@@ -136,6 +126,7 @@ class _RecurringAddBodyState extends State<_RecurringAddBody> {
 
   @override
   Widget build(BuildContext context) {
+    final skin = Skin.of(context);
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
       child: Column(
@@ -148,19 +139,23 @@ class _RecurringAddBodyState extends State<_RecurringAddBody> {
                   _form.isEditing
                       ? 'Ubah transaksi berulang'.tr
                       : 'Transaksi berulang baru'.tr,
-                  style: AppText.display(size: 19),
+                  style: skin.display(context, size: 19),
                 ),
               ),
               IconButton(
                 tooltip: 'Tutup'.tr,
                 onPressed: () => Navigator.of(context).pop(false),
                 icon: const Icon(LucideIcons.x, size: 18),
-                color: AppColors.ink,
+                color: skin.ink,
               ),
             ],
           ),
           const SizedBox(height: 8),
           LiftSegmented<RecurringType>(
+            activeLabelColor: skin.isDune
+                ? const Color(0xFF1A0F08)
+                : Colors.white,
+            inactiveLabelColor: skin.mut,
             segments: [
               for (final t in RecurringType.values)
                 LiftSegment(
@@ -168,9 +163,7 @@ class _RecurringAddBodyState extends State<_RecurringAddBody> {
                   label: t == RecurringType.income
                       ? 'Pemasukan'.tr
                       : 'Pengeluaran'.tr,
-                  color: t == RecurringType.income
-                      ? AppColors.earn
-                      : AppColors.spend,
+                  color: t == RecurringType.income ? skin.earn : skin.spend,
                 ),
             ],
             selected: _form.type.value,
@@ -182,14 +175,19 @@ class _RecurringAddBodyState extends State<_RecurringAddBody> {
           const SizedBox(height: 14),
           TextField(
             controller: _name,
-            decoration: _fieldDecoration('Nama, contoh: Spotify'.tr),
+            style: skin.body(context, size: 13.5),
+            decoration: _fieldDecoration(context, 'Nama, contoh: Spotify'.tr),
           ),
           const SizedBox(height: 10),
           TextField(
             key: const Key('amount'),
             controller: _amount,
             keyboardType: TextInputType.number,
-            decoration: _fieldDecoration('Jumlah (Rp), contoh: 55000'.tr),
+            style: skin.mono(context, size: 13.5),
+            decoration: _fieldDecoration(
+              context,
+              'Jumlah (Rp), contoh: 55000'.tr,
+            ),
             onChanged: (value) {
               _form.amountDigits.value = value.replaceAll(
                 RegExp(r'[^0-9]'),
@@ -225,6 +223,10 @@ class _RecurringAddBodyState extends State<_RecurringAddBody> {
           ),
           _Label('Saat tanggalnya tiba'.tr),
           LiftSegmented<RecurringMode>(
+            activeLabelColor: skin.isDune
+                ? const Color(0xFF1A0F08)
+                : Colors.white,
+            inactiveLabelColor: skin.mut,
             segments: [
               for (final m in RecurringMode.values)
                 LiftSegment(
@@ -232,7 +234,7 @@ class _RecurringAddBodyState extends State<_RecurringAddBody> {
                   label: m == RecurringMode.ask
                       ? 'Tanya dulu'.tr
                       : 'Catat otomatis'.tr,
-                  color: AppColors.ink,
+                  color: skin.pick,
                 ),
             ],
             selected: _form.mode.value,
@@ -255,10 +257,11 @@ class _RecurringAddBodyState extends State<_RecurringAddBody> {
               padding: const EdgeInsets.only(top: 8),
               child: Text(
                 message,
-                style: AppText.body(
+                style: skin.body(
+                  context,
                   size: 12,
                   weight: FontWeight.w700,
-                  color: AppColors.spend,
+                  color: skin.alert,
                 ),
               ),
             );
@@ -279,20 +282,21 @@ class _RecurringAddBodyState extends State<_RecurringAddBody> {
     );
   }
 
-  InputDecoration _fieldDecoration(String hint) {
+  InputDecoration _fieldDecoration(BuildContext context, String hint) {
+    final skin = Skin.of(context);
     OutlineInputBorder border(Color color) => OutlineInputBorder(
       borderRadius: BorderRadius.circular(AppRadius.field),
       borderSide: BorderSide(color: color),
     );
     return InputDecoration(
       hintText: hint,
-      hintStyle: AppText.body(size: 13, color: AppColors.mut),
+      hintStyle: skin.body(context, size: 13, color: skin.mut),
       filled: true,
-      fillColor: AppColors.card,
+      fillColor: skin.card,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-      enabledBorder: border(AppColors.line),
-      focusedBorder: border(AppColors.ink),
-      border: border(AppColors.line),
+      enabledBorder: border(skin.line),
+      focusedBorder: border(skin.pick),
+      border: border(skin.line),
     );
   }
 
@@ -312,7 +316,7 @@ class _Label extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(top: 16, bottom: 8),
-      child: Text(text.toUpperCase(), style: AppText.label()),
+      child: Text(text.toUpperCase(), style: Skin.of(context).label(context)),
     );
   }
 }
@@ -325,11 +329,12 @@ class _DateChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final skin = Skin.of(context);
     return Material(
       color: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.chip),
-        side: const BorderSide(color: AppColors.line),
+        side: BorderSide(color: skin.line),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(AppRadius.chip),
@@ -339,14 +344,15 @@ class _DateChip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(LucideIcons.calendar, size: 14, color: AppColors.ink),
+              Icon(LucideIcons.calendar, size: 14, color: skin.ink),
               const SizedBox(width: 6),
               Text(
                 'Mulai @date'.trParams({'date': DateLabel.day(date)}),
-                style: AppText.body(
+                style: skin.body(
+                  context,
                   size: 12,
                   weight: FontWeight.w600,
-                  color: AppColors.ink,
+                  color: skin.ink,
                 ),
               ),
             ],
@@ -375,7 +381,9 @@ class _CategoryRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Text(
           'Belum ada kategori untuk jenis ini.'.tr,
-          style: AppText.body(size: 12, color: AppColors.mut),
+          style: Skin.of(
+            context,
+          ).body(context, size: 12, color: Skin.of(context).mut),
         ),
       );
     }
@@ -411,6 +419,7 @@ class _CategoryChoice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final skin = Skin.of(context);
     return Semantics(
       button: true,
       selected: selected,
@@ -422,10 +431,10 @@ class _CategoryChoice extends StatelessWidget {
           width: 60,
           padding: const EdgeInsets.symmetric(vertical: 6),
           decoration: BoxDecoration(
-            color: selected ? AppColors.paper2 : Colors.transparent,
+            color: selected ? skin.well : Colors.transparent,
             borderRadius: BorderRadius.circular(AppRadius.smallButton),
             border: Border.all(
-              color: selected ? AppColors.ink : Colors.transparent,
+              color: selected ? skin.pick : Colors.transparent,
             ),
           ),
           child: Column(
@@ -439,10 +448,11 @@ class _CategoryChoice extends StatelessWidget {
                 category.displayName,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: AppText.body(
+                style: skin.body(
+                  context,
                   size: 10,
                   weight: selected ? FontWeight.w700 : FontWeight.w400,
-                  color: selected ? AppColors.ink : AppColors.mut,
+                  color: selected ? skin.ink : skin.mut,
                 ),
               ),
             ],
@@ -467,12 +477,13 @@ class _ReminderSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final on = daysBefore != null;
+    final skin = Skin.of(context);
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 6, 8, 12),
       decoration: BoxDecoration(
-        color: AppColors.card,
+        color: skin.card,
         borderRadius: BorderRadius.circular(AppRadius.field),
-        border: Border.all(color: AppColors.line),
+        border: Border.all(color: skin.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -485,20 +496,24 @@ class _ReminderSection extends StatelessWidget {
                   children: [
                     Text(
                       'Ingatkan aku'.tr,
-                      style: AppText.body(size: 13, weight: FontWeight.w700),
+                      style: skin.body(
+                        context,
+                        size: 13,
+                        weight: FontWeight.w700,
+                      ),
                     ),
                     Text(
                       'Notifikasi di hari transaksi'.tr,
-                      style: AppText.body(size: 11, color: AppColors.mut),
+                      style: skin.body(context, size: 11, color: skin.mut),
                     ),
                   ],
                 ),
               ),
               Switch.adaptive(
                 value: on,
-                activeTrackColor: AppColors.ink,
-                activeThumbColor: AppColors.paper,
-                inactiveTrackColor: AppColors.line,
+                activeTrackColor: skin.pick,
+                activeThumbColor: skin.onInk,
+                inactiveTrackColor: skin.line,
                 inactiveThumbColor: Colors.white,
                 trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
                 onChanged: (value) => onChanged(value ? 0 : null),

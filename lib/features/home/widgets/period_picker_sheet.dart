@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text.dart';
+import '../../../core/theme/skin.dart';
 import '../../../core/utils/date_label.dart';
 import '../../../core/utils/date_range.dart';
 import '../../dashboard/controllers/dashboard_controller.dart';
+import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_date_picker.dart';
+import '../../../core/widgets/dune/dune_sheet.dart';
 
 /// Lembar pilihan periode Beranda:
 /// - Preset periode: Hari ini, 1 Minggu, Bulan ini, 1 Bulan, 3 Bulan, Tahun ini
@@ -23,12 +24,9 @@ class PeriodPickerSheet extends StatefulWidget {
     BuildContext context,
     DashboardController controller,
   ) {
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      // Latar, garis, dan sudut mengikuti tema lembar (sama dengan Catat
-      // Keuangan dan kalender rentang).
-      builder: (_) => PeriodPickerSheet(controller: controller),
+    return showSkinSheet<void>(
+      context,
+      (_) => PeriodPickerSheet(controller: controller),
     );
   }
 
@@ -115,6 +113,7 @@ class _PeriodPickerSheetState extends State<PeriodPickerSheet> {
   @override
   Widget build(BuildContext context) {
     final selectedPreset = _selected;
+    final skin = Skin.of(context);
 
     return SafeArea(
       top: false,
@@ -126,7 +125,13 @@ class _PeriodPickerSheetState extends State<PeriodPickerSheet> {
           children: [
             Text(
               'PILIH PERIODE'.tr,
-              style: AppText.monoLabel(color: AppColors.mut, size: 11.5),
+              style: skin.mono(
+                context,
+                size: 11.5,
+                weight: FontWeight.w700,
+                color: skin.mut,
+                letterSpacing: 0.7,
+              ),
             ),
             const SizedBox(height: 14),
             for (var i = 0; i < _presets.length; i++) ...[
@@ -139,12 +144,18 @@ class _PeriodPickerSheetState extends State<PeriodPickerSheet> {
               if (i < _presets.length - 1 &&
                   selectedPreset != _presets[i].$1 &&
                   selectedPreset != _presets[i + 1].$1)
-                const Divider(height: 1, thickness: 1, color: AppColors.line2),
+                Divider(height: 1, thickness: 1, color: skin.line2),
             ],
             const SizedBox(height: 22),
             Text(
               'RENTANG KUSTOM'.tr,
-              style: AppText.monoLabel(color: AppColors.mut, size: 11.5),
+              style: skin.mono(
+                context,
+                size: 11.5,
+                weight: FontWeight.w700,
+                color: skin.mut,
+                letterSpacing: 0.7,
+              ),
             ),
             const SizedBox(height: 12),
             Row(
@@ -167,28 +178,7 @@ class _PeriodPickerSheetState extends State<PeriodPickerSheet> {
               ],
             ),
             const SizedBox(height: 16),
-            SizedBox(
-              height: 48,
-              child: FilledButton(
-                onPressed: _apply,
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.ink,
-                  foregroundColor: AppColors.paper,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                child: Text(
-                  'Terapkan'.tr,
-                  style: AppText.body(
-                    size: 14,
-                    weight: FontWeight.w700,
-                    color: AppColors.paper,
-                  ),
-                ),
-              ),
-            ),
+            AppButton(label: 'Terapkan'.tr, onPressed: _apply),
           ],
         ),
       ),
@@ -201,13 +191,14 @@ class _PeriodPickerSheetState extends State<PeriodPickerSheet> {
     required String subtitle,
     required bool isSelected,
   }) {
+    final skin = Skin.of(context);
     return InkWell(
       onTap: () => _selectPreset(preset),
       borderRadius: BorderRadius.circular(12),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.ink : Colors.transparent,
+          color: isSelected ? skin.pick : Colors.transparent,
           borderRadius: BorderRadius.circular(12),
         ),
         child: Row(
@@ -218,20 +209,22 @@ class _PeriodPickerSheetState extends State<PeriodPickerSheet> {
                 children: [
                   Text(
                     title,
-                    style: AppText.body(
+                    style: skin.body(
+                      context,
                       size: 14,
                       weight: FontWeight.w700,
-                      color: isSelected ? AppColors.paper : AppColors.ink,
+                      color: isSelected ? skin.onInk : skin.ink,
                     ),
                   ),
                   const SizedBox(height: 3),
                   Text(
                     subtitle,
-                    style: AppText.mono(
+                    style: skin.mono(
+                      context,
                       size: 11.5,
                       color: isSelected
-                          ? AppColors.paper.withValues(alpha: 0.75)
-                          : AppColors.ink2,
+                          ? skin.onInk.withValues(alpha: 0.75)
+                          : skin.ink2,
                       letterSpacing: 0,
                     ),
                   ),
@@ -239,7 +232,7 @@ class _PeriodPickerSheetState extends State<PeriodPickerSheet> {
               ),
             ),
             if (isSelected)
-              const Icon(LucideIcons.check, color: AppColors.paper, size: 20),
+              Icon(LucideIcons.check, color: skin.onInk, size: 20),
           ],
         ),
       ),
@@ -260,11 +253,12 @@ class _DateBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final skin = Skin.of(context);
     return Material(
-      color: AppColors.card,
+      color: skin.card,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: AppColors.line),
+        side: BorderSide(color: skin.line),
       ),
       child: InkWell(
         onTap: onTap,
@@ -274,17 +268,18 @@ class _DateBox extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(label, style: AppText.body(size: 11, color: AppColors.mut)),
+              Text(label, style: skin.body(context, size: 11, color: skin.mut)),
               const SizedBox(height: 4),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
                 child: Text(
                   value,
-                  style: AppText.mono(
+                  style: skin.mono(
+                    context,
                     size: 12.5,
                     weight: FontWeight.w600,
-                    color: AppColors.ink,
+                    color: skin.ink,
                     letterSpacing: 0,
                   ),
                 ),

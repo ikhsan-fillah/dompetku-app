@@ -3,11 +3,11 @@ import 'package:get/get.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/constant/domain_enums.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/theme/app_text.dart';
+import '../../../core/theme/skin.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_text_field.dart';
+import '../../../core/widgets/dune/dune_sheet.dart';
 import '../controllers/category_controller.dart';
 import '../models/category_model.dart';
 import '../utils/category_icons.dart';
@@ -16,24 +16,10 @@ Future<bool> showCategorySheet(
   BuildContext context, {
   CategoryModel? category,
 }) async {
-  final saved = await showModalBottomSheet<bool>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    showDragHandle: true,
-    backgroundColor: AppColors.card,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(
-        top: Radius.circular(AppRadius.sheet),
-      ),
-      side: BorderSide(color: AppColors.line),
-    ),
-    builder: (sheetContext) => Padding(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
-      ),
-      child: CategoryFormSheet(category: category),
-    ),
+  final saved = await showSkinSheet<bool>(
+    context,
+    (_) => CategoryFormSheet(category: category),
+    dragHandle: true,
   );
   return saved == true;
 }
@@ -145,6 +131,7 @@ class _CategoryFormSheetState extends State<CategoryFormSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final skin = Skin.of(context);
     return ConstrainedBox(
       constraints: BoxConstraints(
         maxHeight: MediaQuery.sizeOf(context).height * 0.9,
@@ -161,13 +148,13 @@ class _CategoryFormSheetState extends State<CategoryFormSheet> {
                     widget.category == null
                         ? 'Tambah kategori'.tr
                         : 'Edit kategori'.tr,
-                    style: AppText.display(size: 19),
+                    style: skin.display(context, size: 19),
                   ),
                 ),
                 IconButton(
                   tooltip: 'Tutup'.tr,
                   onPressed: () => Navigator.of(context).pop(false),
-                  icon: const Icon(LucideIcons.x, color: AppColors.ink),
+                  icon: Icon(LucideIcons.x, color: skin.ink),
                 ),
               ],
             ),
@@ -175,12 +162,16 @@ class _CategoryFormSheetState extends State<CategoryFormSheet> {
             SegmentedButton<TransactionType>(
               showSelectedIcon: false,
               style: SegmentedButton.styleFrom(
-                backgroundColor: AppColors.paper2,
-                foregroundColor: AppColors.mut,
-                selectedBackgroundColor: AppColors.card,
-                selectedForegroundColor: AppColors.ink,
-                side: const BorderSide(color: AppColors.line),
-                textStyle: AppText.body(size: 12.5, weight: FontWeight.w700),
+                backgroundColor: skin.well,
+                foregroundColor: skin.mut,
+                selectedBackgroundColor: skin.pick,
+                selectedForegroundColor: skin.onInk,
+                side: BorderSide(color: skin.line),
+                textStyle: skin.body(
+                  context,
+                  size: 12.5,
+                  weight: FontWeight.w700,
+                ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppRadius.smallButton),
                 ),
@@ -214,14 +205,18 @@ class _CategoryFormSheetState extends State<CategoryFormSheet> {
                 Expanded(
                   child: Text(
                     'Favorit'.tr,
-                    style: AppText.body(size: 13, weight: FontWeight.w700),
+                    style: skin.body(
+                      context,
+                      size: 13,
+                      weight: FontWeight.w700,
+                    ),
                   ),
                 ),
                 Switch.adaptive(
                   value: _isFavorite,
-                  activeTrackColor: AppColors.ink,
-                  activeThumbColor: AppColors.paper,
-                  inactiveTrackColor: AppColors.line,
+                  activeTrackColor: skin.pick,
+                  activeThumbColor: skin.onInk,
+                  inactiveTrackColor: skin.line,
                   inactiveThumbColor: Colors.white,
                   trackOutlineColor: WidgetStateProperty.all(
                     Colors.transparent,
@@ -231,7 +226,7 @@ class _CategoryFormSheetState extends State<CategoryFormSheet> {
               ],
             ),
             const SizedBox(height: 16),
-            Text('Ikon'.tr, style: AppText.label()),
+            Text('Ikon'.tr, style: skin.label(context)),
             const SizedBox(height: 8),
             GridView.count(
               crossAxisCount: 5,
@@ -247,31 +242,25 @@ class _CategoryFormSheetState extends State<CategoryFormSheet> {
                     onTap: () => setState(() => _iconKey = iconKey),
                     child: Container(
                       decoration: BoxDecoration(
-                        color: _iconKey == iconKey
-                            ? AppColors.ink
-                            : AppColors.card,
+                        color: _iconKey == iconKey ? skin.pick : skin.card,
                         borderRadius: BorderRadius.circular(
                           AppRadius.smallButton,
                         ),
                         border: Border.all(
-                          color: _iconKey == iconKey
-                              ? AppColors.ink
-                              : AppColors.line,
+                          color: _iconKey == iconKey ? skin.pick : skin.line,
                         ),
                       ),
                       child: Icon(
                         CategoryIcons.of(iconKey),
                         size: 20,
-                        color: _iconKey == iconKey
-                            ? AppColors.paper
-                            : AppColors.ink,
+                        color: _iconKey == iconKey ? skin.onInk : skin.ink,
                       ),
                     ),
                   ),
               ],
             ),
             const SizedBox(height: 16),
-            Text('Warna'.tr, style: AppText.label()),
+            Text('Warna'.tr, style: skin.label(context)),
             const SizedBox(height: 8),
             GridView.count(
               crossAxisCount: 5,
@@ -293,7 +282,7 @@ class _CategoryFormSheetState extends State<CategoryFormSheet> {
                         ),
                         border: Border.all(
                           color: _colorValue == value
-                              ? AppColors.ink
+                              ? skin.ink
                               : Colors.transparent,
                           width: _colorValue == value ? 2 : 0,
                         ),
@@ -301,7 +290,7 @@ class _CategoryFormSheetState extends State<CategoryFormSheet> {
                       child: _colorValue == value
                           ? const Icon(
                               LucideIcons.check,
-                              color: AppColors.paper,
+                              color: Colors.white,
                               size: 18,
                             )
                           : null,
@@ -313,10 +302,11 @@ class _CategoryFormSheetState extends State<CategoryFormSheet> {
               const SizedBox(height: 12),
               Text(
                 _error!,
-                style: AppText.body(
+                style: skin.body(
+                  context,
                   size: 12,
                   weight: FontWeight.w700,
-                  color: AppColors.spend,
+                  color: skin.alert,
                 ),
               ),
             ],
