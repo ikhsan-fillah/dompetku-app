@@ -937,8 +937,12 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
                         final current = c.paymentMethod.value;
                         // Metode lama (kartu, lainnya) tetap tampil bila
                         // catatannya memakainya.
+                        // Urutan Dune: Tunai, QRIS, E-wallet, Transfer.
                         final methods = [
-                          ..._formMethods,
+                          PaymentMethod.cash,
+                          PaymentMethod.qris,
+                          PaymentMethod.eWallet,
+                          PaymentMethod.bankTransfer,
                           if (current != null &&
                               !_formMethods.contains(current))
                             current,

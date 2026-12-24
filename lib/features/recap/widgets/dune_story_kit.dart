@@ -6,6 +6,7 @@ import '../../../core/motion/dune_spring.dart';
 import '../../../core/theme/dune/dune_assets.dart';
 import '../../../core/theme/dune/dune_theme.dart';
 import '../../../core/theme/dune/dune_tokens.dart';
+import '../../../core/utils/haptics.dart';
 
 /// Warna teks kartu Rekap Dune. Malam dan Siang mengikuti `ukuran/`: Siang
 /// memakai cokelat tua, Malam krem. [fixedDay] untuk kartu yang gambarnya
@@ -74,7 +75,8 @@ class StoryInk {
     fontFeatures: features,
     // Prototipe memakai Manrope 400 yang lebih sempit dari berkas 500 yang
     // kita punya; jarak huruf dirapatkan supaya lebar teks sama.
-    letterSpacing: size * (size >= 30 ? -0.036 : (weight.index <= 3 ? -0.028 : -0.014)),
+    letterSpacing:
+        size * (size >= 30 ? -0.036 : (weight.index <= 3 ? -0.028 : -0.014)),
   );
 }
 
@@ -199,9 +201,7 @@ class _DuneWordsState extends State<DuneWords>
   late final int _count = _lines.fold(0, (n, l) => n + l.length);
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: Duration(
-      milliseconds: _each + _step * math.max(0, _count - 1),
-    ),
+    duration: Duration(milliseconds: _each + _step * math.max(0, _count - 1)),
   );
   bool _started = false;
 
@@ -240,7 +240,8 @@ class _DuneWordsState extends State<DuneWords>
           AnimatedBuilder(
             animation: _controller,
             builder: (context, child) {
-              final ms = _controller.value * _controller.duration!.inMilliseconds;
+              final ms =
+                  _controller.value * _controller.duration!.inMilliseconds;
               final p = ((ms - i * _step) / _each).clamp(0.0, 1.0);
               final eased = Curves.easeOutCubic.transform(p);
               return Opacity(
@@ -605,4 +606,112 @@ class _StoryProgressState extends State<StoryProgress> {
     spring: DuneSprings.halus,
     builder: (context, v, _) => widget.builder(context, v),
   );
+}
+
+/// Susuri dengan jari (W20 `susur`): geser horizontal atau ketuk di atas
+/// deretan [count] titik/batang yang berjarak [pitch] mulai dari [left];
+/// [builder] menerima indeks yang sedang disentuh (atau null) dan menggambar
+/// garis tegak serta angkanya. Satu getar ringan tiap titik baru. Ketuk titik
+/// yang sama sekali lagi untuk melepas. Gerak ini tidak bergantung pada
+/// animasi sistem: tetap ikut jari.
+class StoryScrub extends StatefulWidget {
+  const StoryScrub({
+    super.key,
+    required this.count,
+    required this.left,
+    required this.pitch,
+    required this.builder,
+  });
+
+  final int count;
+  final double left;
+  final double pitch;
+  final Widget Function(BuildContext context, int? active) builder;
+
+  @override
+  State<StoryScrub> createState() => _StoryScrubState();
+}
+
+class _StoryScrubState extends State<StoryScrub> {
+  int? _active;
+
+  int _indexAt(double dx) {
+    final i = ((dx - widget.left) / widget.pitch).floor();
+    return i.clamp(0, math.max(0, widget.count - 1));
+  }
+
+  void _touch(double dx, {bool toggle = false}) {
+    if (widget.count == 0) return;
+    final i = _indexAt(dx);
+    if (toggle && i == _active) {
+      setState(() => _active = null);
+      return;
+    }
+    if (i == _active) return;
+    AppHaptics.tick();
+    setState(() => _active = i);
+  }
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    behavior: HitTestBehavior.translucent,
+    onTapUp: (d) => _touch(d.localPosition.dx, toggle: true),
+    onHorizontalDragStart: (d) => _touch(d.localPosition.dx),
+    onHorizontalDragUpdate: (d) => _touch(d.localPosition.dx),
+    child: widget.builder(context, _active),
+  );
+}
+
+/// Garis tegak dan gelembung angka untuk [StoryScrub]: [cx] tengah batang,
+/// [top] dan [bottom] batas garis, [text] isi gelembung.
+List<Widget> storyScrubReadout(
+  BuildContext context, {
+  required double cx,
+  required double top,
+  required double bottom,
+  required String text,
+  required StoryInk ink,
+}) {
+  const w = 170.0;
+  final left = (cx - w / 2).clamp(8.0, 390 - 8 - w);
+  final line = ink.isDay ? const Color(0xFF3E2A18) : const Color(0xFFFFE6C2);
+  return [
+    Positioned(
+      left: cx - 0.75,
+      top: top,
+      width: 1.5,
+      height: bottom - top,
+      child: IgnorePointer(
+        child: ColoredBox(color: line.withValues(alpha: 0.8)),
+      ),
+    ),
+    Positioned(
+      left: left,
+      top: top - 30,
+      width: w,
+      height: 26,
+      child: IgnorePointer(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: ink.isDay
+                ? const Color(0xF2FFF8EC)
+                : const Color(0xF22A1810),
+            borderRadius: BorderRadius.circular(13),
+          ),
+          child: Center(
+            child: Text(
+              text,
+              maxLines: 1,
+              style: ink.body(
+                context,
+                size: 12,
+                weight: FontWeight.w700,
+                lineHeight: 18,
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  ];
 }

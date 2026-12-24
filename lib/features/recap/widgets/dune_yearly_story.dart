@@ -10,6 +10,7 @@ import '../../../core/utils/formatter.dart';
 import '../../../core/widgets/dune/dune_button.dart';
 import '../../../core/widgets/dune/dune_frames.dart';
 import '../../../core/widgets/dune/dune_surface.dart';
+import '../../../core/widgets/dune/dune_vessel.dart';
 import '../../medals/widgets/dune_foil.dart';
 import '../services/recap_calculation_service.dart';
 import '../services/recap_data_loader.dart';
@@ -351,10 +352,11 @@ class DuneYearFlow extends StatelessWidget {
           y: 138,
           w: 176,
           h: 300,
-          child: DuneFrames.vessel(
+          child: DuneVessel(
             value: income > 0 ? 1 : 0,
+            initial: 0,
             width: 176,
-            semanticLabel: null,
+            rippleOnEnter: true,
           ),
         ),
         m.at(
@@ -572,13 +574,27 @@ class DuneYearMonths extends StatelessWidget {
           y: 0,
           w: 390,
           h: 620,
-          child: StoryProgress(
-            builder: (context, t) => Stack(
-              children: [
-                for (var i = 0; i < 12; i++)
-                  _bar(i, spends[i], peak, heavy == i + 1, light == i + 1,
-                      ((t * 1.5) - i * 0.05).clamp(0.0, 1.0), ink),
-              ],
+          child: StoryScrub(
+            count: 12,
+            left: 16,
+            pitch: 29.8,
+            builder: (context, active) => StoryProgress(
+              builder: (context, t) => Stack(
+                children: [
+                  for (var i = 0; i < 12; i++)
+                    _bar(i, spends[i], peak, heavy == i + 1, light == i + 1,
+                        ((t * 1.5) - i * 0.05).clamp(0.0, 1.0), ink),
+                  if (active != null)
+                    ...storyScrubReadout(
+                      context,
+                      cx: 19.5 + 29.8 * active + 12,
+                      top: _base - _tall - 14,
+                      bottom: _base,
+                      text: '${names[active]}  ·  ${formatIdr(spends[active])}',
+                      ink: ink,
+                    ),
+                ],
+              ),
             ),
           ),
         ),

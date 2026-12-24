@@ -10,8 +10,8 @@ import '../../../core/theme/dune/dune_tokens.dart';
 import '../../../core/utils/budget_status.dart';
 import '../../../core/utils/formatter.dart';
 import '../../../core/widgets/dune/dune_button.dart';
-import '../../../core/widgets/dune/dune_frames.dart';
 import '../../../core/widgets/dune/dune_surface.dart';
+import '../../../core/widgets/dune/dune_vessel.dart';
 import '../../medals/data/medal_repository.dart';
 import '../../medals/models/medal.dart';
 import '../../medals/models/medal_info.dart';
@@ -575,7 +575,11 @@ class DuneMonthLimit extends StatelessWidget {
           y: 0,
           w: 390,
           h: 700,
-          child: StoryProgress(
+          child: StoryScrub(
+            count: values.length,
+            left: 18,
+            pitch: pitch,
+            builder: (context, active) => StoryProgress(
             builder: (context, t) => Stack(
               clipBehavior: Clip.none,
               children: [
@@ -636,8 +640,19 @@ class DuneMonthLimit extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (active != null)
+                  ...storyScrubReadout(
+                    context,
+                    cx: 18 + pitch * active + pitch * 0.375,
+                    top: _base - _peakHeight - 10,
+                    bottom: _base,
+                    text:
+                        '${active + 1} ${card.short}  ·  ${formatIdr(values[active])}',
+                    ink: ink,
+                  ),
               ],
             ),
+          ),
           ),
         ),
         m.at(
@@ -1210,10 +1225,12 @@ class _DuneMonthSavedState extends State<DuneMonthSaved> {
                 y: 120,
                 w: 218,
                 h: 372,
-                child: DuneFrames.vessel(
+                child: DuneVessel(
                   value: filled,
+                  initial: 0,
                   width: 218,
-                  semanticLabel: null,
+                  interactive: true,
+                  rippleOnEnter: true,
                 ),
               ),
               m.at(
