@@ -198,7 +198,7 @@ void main() {
       find.byKey(const ValueKey('shot')),
     );
     final bytes = await tester.runAsync(() async {
-      final image = await boundary.toImage(pixelRatio: 1);
+      final image = await boundary.toImage(pixelRatio: 2);
       final data = await image.toByteData(format: ui.ImageByteFormat.png);
       return data!.buffer.asUint8List();
     });
