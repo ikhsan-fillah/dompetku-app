@@ -303,20 +303,17 @@ class _Center extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [
-            Color.lerp(tokens.accent, Colors.white, 0.3)!,
-            tokens.accent,
-          ],
+          colors: const [Color(0xFFFFC482), Color(0xFFE8862F)],
         ),
         boxShadow: [
           BoxShadow(
-            color: tokens.accent.withValues(alpha: 0.4),
+            color: const Color(0xFFE8862F).withValues(alpha: 0.4),
             blurRadius: 16,
           ),
         ],
       ),
       child: Center(
-        child: Icon(DuneIcons.tutup, size: 22, color: tokens.background),
+        child: const Icon(DuneIcons.tutup, size: 22, color: Color(0xFF1A0F08)),
       ),
     ),
   );
