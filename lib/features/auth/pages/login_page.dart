@@ -10,6 +10,8 @@ import '../../../core/theme/app_text.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/auth_scaffold.dart';
 import '../controllers/auth_controller.dart';
+import '../widgets/dune_auth.dart';
+import '../widgets/dune_auth_screens.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -42,7 +44,13 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   @override
-  Widget build(BuildContext context) => AuthScaffold(
+  Widget build(BuildContext context) => AuthModeSwitch(
+    dune: (context) =>
+        DuneStartScreen(busy: busy, error: error, onStart: start),
+    classic: _classic,
+  );
+
+  Widget _classic(BuildContext context) => AuthScaffold(
     icon: LucideIcons.wallet,
     duneIcon: DuneIcons.dompet,
     kicker: 'MULAI'.tr,

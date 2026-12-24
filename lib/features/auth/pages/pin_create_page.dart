@@ -3,8 +3,11 @@ import 'package:get/get.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/services/pin_service.dart';
+import '../../../core/theme/dune/dune_theme.dart';
+import '../../../core/theme/dune/dune_tokens.dart';
 import '../../../core/theme/skin.dart';
 import '../../../core/widgets/auth_scaffold.dart';
+import '../widgets/dune_auth.dart';
 import '../widgets/pin_pad.dart';
 
 /// Create PIN dua langkah: masukkan 6 digit, lalu konfirmasi.
@@ -30,9 +33,12 @@ class _PinCreatePageState extends State<PinCreatePage> {
   bool _confirming = false;
   bool _saving = false;
   String? _error;
+  PinOutcome _outcome = PinOutcome.none;
 
   void _onDigit(String digit) {
-    if (_saving || _value.length >= _length) return;
+    if (_saving || _outcome != PinOutcome.none || _value.length >= _length) {
+      return;
+    }
     setState(() {
       _value += digit;
       _error = null;
@@ -55,10 +61,17 @@ class _PinCreatePageState extends State<PinCreatePage> {
       return;
     }
     if (_value != _first) {
+      // PIN pertama tetap disimpan: pengguna hanya mengetik ulang yang kedua.
+      setState(() => _outcome = PinOutcome.wrong);
+      await Future<void>.delayed(
+        MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : DunePinDots.wrongDuration,
+      );
+      if (!mounted) return;
       setState(() {
         _value = '';
-        _first = '';
-        _confirming = false;
+        _outcome = PinOutcome.none;
         _error = 'PIN tidak cocok. Coba lagi.'.tr;
       });
       return;
@@ -70,7 +83,41 @@ class _PinCreatePageState extends State<PinCreatePage> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => AuthModeSwitch(
+    dune: _dune,
+    classic: (context) => _classic(context),
+  );
+
+  Widget _dune(BuildContext context) => DunePinScreen(
+    title: _confirming ? 'Konfirmasi PIN kamu'.tr : 'Buat PIN'.tr,
+    titleTop: 134,
+    subtitle: _confirming
+        ? 'Ketik PIN yang sama sekali lagi.'.tr
+        : 'Cadangan saat biometrik tidak tersedia. Jika kamu lupa PIN, datamu tidak bisa dibuka, hanya bisa dihapus.'
+              .tr,
+    dotsTop: 280,
+    value: _value,
+    length: _length,
+    outcome: _outcome,
+    error: _error,
+    onDigit: _onDigit,
+    onDelete: _onDelete,
+    enabled: !_saving && _outcome == PinOutcome.none,
+    footerTop: 778,
+    footer: _confirming
+        ? null
+        : Text(
+            'Setelah ini, ketik PIN yang sama sekali lagi'.tr,
+            style: DuneText.body(
+              context,
+              size: 14,
+              weight: FontWeight.w400,
+              color: DuneTokens.of(context).textSoft,
+            ),
+          ),
+  );
+
+  Widget _classic(BuildContext context) {
     return AuthFrame(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),

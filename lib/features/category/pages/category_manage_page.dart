@@ -23,6 +23,7 @@ import '../../../core/widgets/category_icon_box.dart';
 import '../controllers/category_controller.dart';
 import '../models/category_model.dart';
 import '../widgets/category_form_sheet.dart';
+import 'dune_category_manage.dart';
 import '../../../app/routes/app_routes.dart';
 import '../../../core/widgets/app_dialog.dart';
 import '../../../core/widgets/app_toast.dart';
@@ -147,6 +148,19 @@ class _CategoryManagePageState extends State<CategoryManagePage> {
         ? '1 transaksi'.tr
         : '@count transaksi'.trParams({'count': '$count'});
     return '$kind · $used';
+  }
+
+  /// Subjudul baris Dune: hanya jumlah transaksi ("14 transaksi"), atau
+  /// "Belum dipakai" bila nol. Sebelum jumlahnya termuat: jenis kategori.
+  String _duneSubtitle(CategoryModel category, Map<int, int> counts) {
+    // Kategori tanpa transaksi tidak ada di [counts]; kosong berarti belum
+    // termuat.
+    if (counts.isEmpty) return _subtitle(category, counts);
+    final count = counts[category.id] ?? 0;
+    if (count == 0) return 'Belum dipakai'.tr;
+    return count == 1
+        ? '1 transaksi'.tr
+        : '@count transaksi'.trParams({'count': '$count'});
   }
 
   Widget _favoriteIcon(BuildContext context, CategoryModel category) {
@@ -391,13 +405,20 @@ class _CategoryManagePageState extends State<CategoryManagePage> {
             isDay: appearance == Appearance.duneDay,
             child: Builder(
               builder: (context) => DunePage(
-                title: 'Daftar kategori'.tr,
+                title: 'Kategori'.tr,
                 action: DuneIconButton(
                   icon: DuneIcons.tambah,
                   label: 'Tambah kategori'.tr,
                   onPressed: () => _showAddOrEditForm(),
                 ),
-                child: _content(context),
+                child: DuneCategoryManageView(
+                  controller: _controller,
+                  onEdit: _showAddOrEditForm,
+                  onDelete: _confirmDelete,
+                  onFavorite: _toggleFavorite,
+                  onMove: _move,
+                  subtitle: _duneSubtitle,
+                ),
               ),
             ),
           )

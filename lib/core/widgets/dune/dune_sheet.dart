@@ -76,6 +76,7 @@ Future<T?> showDuneScreenSheet<T>(
   required ThemeData dune,
   required WidgetBuilder builder,
   T? dismissResult,
+  DuneScene? scene,
 }) {
   final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
   return showGeneralDialog<T>(
@@ -92,6 +93,7 @@ Future<T?> showDuneScreenSheet<T>(
         child: _DuneScreenSheet(
           animation: animation,
           onDismiss: () => Navigator.of(sheetContext).pop(dismissResult),
+          scene: scene ?? _DuneScreenSheet.defaultScene,
           child: builder(sheetContext),
         ),
       ),
@@ -103,15 +105,17 @@ class _DuneScreenSheet extends StatelessWidget {
   const _DuneScreenSheet({
     required this.animation,
     required this.onDismiss,
+    required this.scene,
     required this.child,
   });
 
+  final DuneScene scene;
   final Animation<double> animation;
   final VoidCallback onDismiss;
   final Widget child;
 
   /// Gurun buram 520 lebar di x -60, y -300 (prototipe L09).
-  static const scene = DuneScene(
+  static const defaultScene = DuneScene(
     art: DuneArt.desertBlur,
     dx: -60,
     dy: -300,
@@ -134,7 +138,7 @@ class _DuneScreenSheet extends StatelessWidget {
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: onDismiss,
-            child: const DuneBackdrop(scene: scene),
+            child: DuneBackdrop(scene: scene),
           ),
         ),
         SlideTransition(

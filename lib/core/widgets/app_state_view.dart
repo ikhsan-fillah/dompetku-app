@@ -2,8 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../theme/dune/dune_assets.dart';
+import '../theme/dune/dune_icons.dart';
+import '../theme/dune/dune_theme.dart';
+import '../theme/dune/dune_tokens.dart';
 import '../theme/skin.dart';
 import 'app_button.dart';
+import 'dune/dune_button.dart';
 
 class AppLoadingView extends StatelessWidget {
   const AppLoadingView({super.key});
@@ -164,7 +169,14 @@ class AppErrorView extends StatelessWidget {
   final VoidCallback onRetry;
 
   @override
-  Widget build(BuildContext context) => AppEmptyView(
+  Widget build(BuildContext context) {
+    if (DuneTokens.maybeOf(context) != null) {
+      return _DuneErrorView(message: message, onRetry: onRetry);
+    }
+    return _classic(context);
+  }
+
+  Widget _classic(BuildContext context) => AppEmptyView(
     icon: LucideIcons.triangleAlert,
     title: 'Terjadi kendala'.tr,
     message: message,
@@ -176,4 +188,68 @@ class AppErrorView extends StatelessWidget {
       onPressed: onRetry,
     ),
   );
+}
+
+/// Gagal memuat bergaya Dune (L59): jam pasir kosong terguling 84 derajat,
+/// judul besar, dan tombol Coba lagi. Latar dan judul halaman dipegang
+/// halaman pemanggil.
+class _DuneErrorView extends StatelessWidget {
+  const _DuneErrorView({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ExcludeSemantics(
+              child: SizedBox(
+                height: 240,
+                child: Center(
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween(begin: reduce ? 84 : 0, end: 84),
+                    duration: const Duration(milliseconds: 900),
+                    curve: Curves.easeOutBack,
+                    builder: (context, degrees, child) => Transform.rotate(
+                      angle: degrees * 3.1415926535 / 180,
+                      child: child,
+                    ),
+                    child: Image.asset(
+                      DuneArt.hourglass(0),
+                      width: 240,
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                message,
+                textAlign: TextAlign.center,
+                style: DuneText.title(context, size: 26),
+              ),
+            ),
+            const SizedBox(height: 22),
+            SizedBox(
+              width: 152,
+              child: DuneButton(
+                label: 'Coba lagi'.tr,
+                icon: DuneIcons.pulihkan,
+                onPressed: onRetry,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

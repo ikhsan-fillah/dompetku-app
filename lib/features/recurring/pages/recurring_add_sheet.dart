@@ -11,7 +11,10 @@ import '../../../core/utils/formatter.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_chip.dart';
 import '../../../core/widgets/category_icon_box.dart';
+import '../../../core/services/shared_prefs_service.dart';
+import '../../../core/theme/dune/dune_tokens.dart';
 import '../../../core/widgets/dune/dune_sheet.dart';
+import '../widgets/dune_recurring_form.dart';
 import '../../../core/widgets/lift_segmented.dart';
 import '../../category/models/category_model.dart';
 import '../../category/repositories/category_repository.dart';
@@ -33,6 +36,18 @@ Future<bool> showRecurringAddSheet(
     form.startNew();
   } else {
     form.startEdit(edit);
+  }
+  // Dune: lembar berdiri seperti satu layar dengan gurun siang di belakang.
+  final dune = DuneTokens.maybeOf(context) != null ? Theme.of(context) : null;
+  if (dune != null) {
+    final saved = await showDuneScreenSheet<bool>(
+      context,
+      dune: dune,
+      dismissResult: false,
+      scene: duneRecurringFormScene,
+      builder: (_) => _RecurringAddBody(categories: categories),
+    );
+    return saved == true;
   }
   final saved = await showSkinSheet<bool>(
     context,
@@ -62,10 +77,42 @@ class _RecurringAddBodyState extends State<_RecurringAddBody> {
   );
   List<CategoryModel> _all = const [];
 
+  /// Jam pengingat (menit sejak tengah malam), satu untuk semua aturan.
+  int _reminderMinutes = 8 * 60;
+
+  /// Izin notifikasi ditolak saat sakelar pengingat dinyalakan.
+  bool _permissionDenied = false;
+
   @override
   void initState() {
     super.initState();
     _loadCategories();
+    _loadReminderMinutes();
+  }
+
+  Future<void> _loadReminderMinutes() async {
+    if (!Get.isRegistered<SharedPrefsService>()) return;
+    final minutes = await Get.find<SharedPrefsService>()
+        .getRecurringReminderMinutes();
+    if (!mounted) return;
+    setState(() => _reminderMinutes = minutes);
+  }
+
+  /// Menyalakan pengingat meminta izin dulu; bila ditolak sakelar tetap mati
+  /// dan penjelasan tampil.
+  Future<void> _setRemind(int? value) async {
+    if (value != null && _form.remindDaysBefore.value == null) {
+      final granted = await _requestNotificationPermission();
+      if (!mounted) return;
+      if (!granted) {
+        setState(() => _permissionDenied = true);
+        return;
+      }
+    }
+    _select(() {
+      _permissionDenied = false;
+      _form.remindDaysBefore.value = value;
+    });
   }
 
   @override
@@ -108,9 +155,23 @@ class _RecurringAddBodyState extends State<_RecurringAddBody> {
     if (picked != null) _form.startDate.value = picked;
   }
 
-  Future<void> _requestNotificationPermission() async {
-    if (!Get.isRegistered<RecurringReminderService>()) return;
-    await Get.find<RecurringReminderService>().requestPermission();
+  Future<void> _pickReminderTime() async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(
+        hour: _reminderMinutes ~/ 60,
+        minute: _reminderMinutes % 60,
+      ),
+    );
+    if (picked != null && mounted) {
+      setState(() => _reminderMinutes = picked.hour * 60 + picked.minute);
+    }
+  }
+
+  /// Tanpa layanan pengingat (mis. di tes) dianggap diizinkan.
+  Future<bool> _requestNotificationPermission() async {
+    if (!Get.isRegistered<RecurringReminderService>()) return true;
+    return Get.find<RecurringReminderService>().requestPermission();
   }
 
   void _select(VoidCallback change) {
@@ -120,14 +181,61 @@ class _RecurringAddBodyState extends State<_RecurringAddBody> {
 
   Future<void> _save() async {
     _form.name.value = _name.text;
+    if (_form.remindDaysBefore.value != null &&
+        Get.isRegistered<SharedPrefsService>()) {
+      await Get.find<SharedPrefsService>().setRecurringReminderMinutes(
+        _reminderMinutes,
+      );
+    }
     final ok = await _form.save();
     if (!mounted) return;
     if (ok) Navigator.of(context).pop(true);
   }
 
+  Widget _buildDune(BuildContext context) => Obx(
+    () => DuneRecurringForm(
+      title: _form.isEditing
+          ? 'Ubah transaksi berulang'.tr
+          : 'Transaksi berulang baru'.tr,
+      saveLabel: _form.isEditing
+          ? 'Simpan perubahan'.tr
+          : 'Simpan transaksi berulang'.tr,
+      type: _form.type.value,
+      onType: (t) => _select(() {
+        _form.type.value = t;
+        _form.categoryId.value = null;
+      }),
+      amountController: _amount,
+      onAmount: (value) => _form.amountDigits.value = value.replaceAll(
+        RegExp(r'[^0-9]'),
+        '',
+      ),
+      nameController: _name,
+      categories: _options,
+      categoryId: _form.categoryId.value,
+      onCategory: (id) => _select(() => _form.categoryId.value = id),
+      frequency: _form.frequency.value,
+      onFrequency: (f) => _select(() => _form.frequency.value = f),
+      startDate: _form.startDate.value ?? DateTime.now(),
+      onPickDate: _pickStartDate,
+      mode: _form.mode.value,
+      onMode: (m) => _select(() => _form.mode.value = m),
+      remindDaysBefore: _form.remindDaysBefore.value,
+      onRemind: _setRemind,
+      reminderMinutes: _reminderMinutes,
+      onMinutes: (value) => setState(() => _reminderMinutes = value),
+      permissionDenied: _permissionDenied,
+      error: _form.error.value,
+      saving: _form.saving.value,
+      onSave: _save,
+      onClose: () => Navigator.of(context).pop(false),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final skin = Skin.of(context);
+    if (skin.isDune) return _buildDune(context);
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
       child: Column(
@@ -244,12 +352,10 @@ class _RecurringAddBodyState extends State<_RecurringAddBody> {
           _Label('Pengingat'.tr),
           _ReminderSection(
             daysBefore: _form.remindDaysBefore.value,
-            onChanged: (value) async {
-              if (value != null && _form.remindDaysBefore.value == null) {
-                await _requestNotificationPermission();
-              }
-              _select(() => _form.remindDaysBefore.value = value);
-            },
+            onChanged: _setRemind,
+            minutes: _reminderMinutes,
+            permissionDenied: _permissionDenied,
+            onPickTime: _pickReminderTime,
           ),
           Obx(() {
             final message = _form.error.value;
@@ -469,11 +575,25 @@ String recurringAmountLabel(int amount) => formatIdr(amount);
 
 /// "Ingatkan aku": sakelar dan pilihan waktu pengingat.
 class _ReminderSection extends StatelessWidget {
-  const _ReminderSection({required this.daysBefore, required this.onChanged});
+  const _ReminderSection({
+    required this.daysBefore,
+    required this.onChanged,
+    required this.minutes,
+    required this.permissionDenied,
+    required this.onPickTime,
+  });
 
   /// null mati, 0 hari itu, 1 sehari sebelum.
   final int? daysBefore;
   final ValueChanged<int?> onChanged;
+
+  /// Jam pengingat, menit sejak tengah malam.
+  final int minutes;
+  final bool permissionDenied;
+  final VoidCallback onPickTime;
+
+  String get _time =>
+      '${(minutes ~/ 60).toString().padLeft(2, '0')}.${(minutes % 60).toString().padLeft(2, '0')}';
 
   @override
   Widget build(BuildContext context) {
@@ -523,7 +643,7 @@ class _ReminderSection extends StatelessWidget {
               runSpacing: 8,
               children: [
                 AppChip(
-                  label: 'Hari itu · 08.00'.tr,
+                  label: 'Hari itu'.tr,
                   selected: daysBefore == 0,
                   onTap: () => onChanged(0),
                 ),
@@ -532,9 +652,23 @@ class _ReminderSection extends StatelessWidget {
                   selected: daysBefore == 1,
                   onTap: () => onChanged(1),
                 ),
+                AppChip(
+                  label: 'Jam @time'.trParams({'time': _time}),
+                  selected: false,
+                  onTap: onPickTime,
+                ),
               ],
             ),
           ],
+          if (permissionDenied && !on)
+            Padding(
+              padding: const EdgeInsets.only(top: 8, right: 6),
+              child: Text(
+                'Izin notifikasi ditolak. Aktifkan di pengaturan perangkat supaya pengingat bisa berbunyi.'
+                    .tr,
+                style: skin.body(context, size: 11, color: skin.alert),
+              ),
+            ),
         ],
       ),
     );

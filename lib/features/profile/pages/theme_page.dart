@@ -1,4 +1,9 @@
+import 'dart:async';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:get/get.dart';
 
 import '../../../core/services/appearance_service.dart';
@@ -12,6 +17,7 @@ import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_title_bar.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/dune/dune_page.dart';
+import '../../../core/widgets/dune/dune_sky_switch.dart';
 import '../../../core/widgets/dune/dune_surface.dart';
 import '../widgets/theme_preview.dart';
 
@@ -111,71 +117,236 @@ class _ClassicThemeView extends StatelessWidget {
   }
 }
 
-class _DuneThemeView extends StatelessWidget {
+class _DuneThemeView extends StatefulWidget {
   const _DuneThemeView({required this.current});
 
   final Appearance current;
 
   @override
+  State<_DuneThemeView> createState() => _DuneThemeViewState();
+}
+
+class _DuneThemeViewState extends State<_DuneThemeView> {
+  final _page = GlobalKey();
+  final _switch = GlobalKey();
+  OverlayEntry? _sweep;
+
+  @override
+  void dispose() {
+    _sweep?.remove();
+    _sweep = null;
+    super.dispose();
+  }
+
+  /// Sakelar langit: tema baru menyapu melingkar dari sakelar (W23 `sapu`,
+  /// 720 ms). Gambar lama ditahan di atas dan lubang bundar yang melebar
+  /// membuka tema baru di bawahnya. Tanpa animasi, atau bila sapuan lain
+  /// masih berjalan, tema langsung berganti.
+  Future<void> _toggleSky(bool day) async {
+    final target = day ? Appearance.duneDay : Appearance.duneNight;
+    if (target == widget.current) return;
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    final overlay = Overlay.maybeOf(context, rootOverlay: true);
+    final boundary = _page.currentContext?.findRenderObject();
+    final box = _switch.currentContext?.findRenderObject();
+    if (reduce ||
+        _sweep != null ||
+        overlay == null ||
+        boundary is! RenderRepaintBoundary ||
+        box is! RenderBox) {
+      await ThemePage._select(target);
+      return;
+    }
+    final origin = box.localToGlobal(box.size.center(Offset.zero));
+    final ratio = math.min(MediaQuery.devicePixelRatioOf(context), 2.0);
+    final old = await boundary.toImage(pixelRatio: ratio);
+    if (!mounted) {
+      old.dispose();
+      return;
+    }
+    final entry = OverlayEntry(
+      builder: (_) => _ThemeSweep(
+        image: old,
+        origin: origin,
+        onDone: () {
+          _sweep?.remove();
+          _sweep = null;
+          old.dispose();
+        },
+      ),
+    );
+    _sweep = entry;
+    overlay.insert(entry);
+    await ThemePage._select(target);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final tokens = DuneTokens.of(context);
-    return DunePage(
-      title: 'Tema'.tr,
-      child: ListView(
-        padding: EdgeInsets.fromLTRB(
-          16,
-          8,
-          16,
-          24 + MediaQuery.paddingOf(context).bottom,
+    final current = widget.current;
+    return RepaintBoundary(
+      key: _page,
+      child: DunePage(
+        title: 'Tema'.tr,
+        action: Padding(
+          padding: const EdgeInsets.only(right: 4),
+          child: DuneSkySwitch(
+            key: _switch,
+            isDay: current == Appearance.duneDay,
+            label: current.label.tr,
+            onChanged: _toggleSky,
+          ),
         ),
-        children: [
-          for (final option in Appearance.values)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: _OptionSemantics(
-                option: option,
-                selected: option == current,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => ThemePage._select(option),
-                  child: DunePanel(
-                    radius: 26,
-                    selected: option == current,
-                    padding: const EdgeInsets.fromLTRB(12, 12, 18, 12),
-                    child: _OptionRow(
-                      option: option,
-                      titleStyle: DuneText.title(context, size: 18),
-                      bodyStyle: DuneText.body(
-                        context,
-                        size: 13.5,
-                        color: tokens.textSoft,
-                      ),
-                      mark: _Mark(
-                        selected: option == current,
-                        active: tokens.accent,
-                        idle: const Color(0xFF8A7867),
+        child: ListView(
+          padding: EdgeInsets.fromLTRB(
+            16,
+            12,
+            16,
+            24 + MediaQuery.paddingOf(context).bottom,
+          ),
+          children: [
+            for (final option in Appearance.values)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: _OptionSemantics(
+                  option: option,
+                  selected: option == current,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => ThemePage._select(option),
+                    child: DunePanel(
+                      radius: 26,
+                      selected: option == current,
+                      padding: const EdgeInsets.fromLTRB(12, 12, 18, 12),
+                      child: _OptionRow(
+                        option: option,
+                        titleStyle: DuneText.title(context, size: 18),
+                        bodyStyle: DuneText.body(
+                          context,
+                          size: 13.5,
+                          color: tokens.textSoft,
+                        ),
+                        mark: _Mark(
+                          selected: option == current,
+                          active: tokens.accent,
+                          idle: const Color(0xFF8A7867),
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Text(
-              ThemePage._note,
-              style: DuneText.body(
-                context,
-                size: 14,
-                height: 1.5,
-                color: tokens.textMuted,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Text(
+                ThemePage._note,
+                style: DuneText.body(
+                  context,
+                  size: 14,
+                  height: 1.5,
+                  color: tokens.textMuted,
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
+}
+
+/// Gambar halaman lama dengan lubang bundar yang melebar dari [origin].
+class _ThemeSweep extends StatefulWidget {
+  const _ThemeSweep({
+    required this.image,
+    required this.origin,
+    required this.onDone,
+  });
+
+  final ui.Image image;
+  final Offset origin;
+  final VoidCallback onDone;
+
+  @override
+  State<_ThemeSweep> createState() => _ThemeSweepState();
+}
+
+class _ThemeSweepState extends State<_ThemeSweep>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 720),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(
+      _c.forward().whenComplete(() {
+        if (mounted) widget.onDone();
+      }),
+    );
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: AnimatedBuilder(
+      animation: _c,
+      builder: (context, _) => CustomPaint(
+        size: MediaQuery.sizeOf(context),
+        painter: _SweepPainter(
+          image: widget.image,
+          origin: widget.origin,
+          progress: Curves.easeInOut.transform(_c.value),
+        ),
+      ),
+    ),
+  );
+}
+
+class _SweepPainter extends CustomPainter {
+  const _SweepPainter({
+    required this.image,
+    required this.origin,
+    required this.progress,
+  });
+
+  final ui.Image image;
+  final Offset origin;
+  final double progress;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final far = [
+      Offset.zero,
+      Offset(size.width, 0),
+      Offset(0, size.height),
+      Offset(size.width, size.height),
+    ].map((corner) => (corner - origin).distance).reduce(math.max);
+    final hole = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(Offset.zero & size)
+      ..addOval(Rect.fromCircle(center: origin, radius: far * progress));
+    canvas
+      ..save()
+      ..clipPath(hole)
+      ..drawImageRect(
+        image,
+        Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
+        Offset.zero & size,
+        Paint()..filterQuality = FilterQuality.low,
+      )
+      ..restore();
+  }
+
+  @override
+  bool shouldRepaint(_SweepPainter old) => old.progress != progress;
 }
 
 class _OptionSemantics extends StatelessWidget {

@@ -101,6 +101,8 @@ class InitialBinding extends Bindings {
       RecurringReminderService(
         store: Get.find<RecurringRepositoryImpl>(),
         transactions: Get.find<TransactionRepository>(),
+        reminderMinutes: () =>
+            Get.find<SharedPrefsService>().getRecurringReminderMinutes(),
         dailyConfig: () async {
           final prefs = Get.find<SharedPrefsService>();
           return DailyReminderConfig(

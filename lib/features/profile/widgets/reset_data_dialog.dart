@@ -6,7 +6,11 @@ import '../../../app/routes/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text.dart';
+import '../../../core/theme/dune/dune_theme.dart';
 import '../../../core/theme/dune/dune_tokens.dart';
+import '../../../core/widgets/dune/dune_button.dart';
+import '../../../core/widgets/dune/dune_hold_button.dart';
+import '../../../core/widgets/dune/dune_sheet.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_dialog.dart';
 import '../../../core/widgets/app_toast.dart';
@@ -18,6 +22,25 @@ Future<void> confirmResetAllData(
   BuildContext context,
   ProfileController controller,
 ) async {
+  final dune = DuneTokens.maybeOf(context);
+  // Dune: tahan tombol 1,25 detik (W21). Lewat TalkBack tombol itu membuka
+  // dialog ketik HAPUS yang sama dengan klasik.
+  final confirmed = dune != null
+      ? await showDuneSheet<bool>(
+          context,
+          title: 'Hapus semua data?'.tr,
+          builder: (sheetContext) => _HoldDeleteBody(
+            onTypedConfirm: () => _confirmTyped(sheetContext),
+          ),
+        )
+      : await _confirmTyped(context);
+  if (confirmed != true) return;
+  await _runReset(context, controller);
+}
+
+/// Dialog ketik HAPUS; satu-satunya jalan di klasik dan jalan lewat TalkBack
+/// di Dune.
+Future<bool?> _confirmTyped(BuildContext context) async {
   final dune = DuneTokens.maybeOf(context);
   final confirmationController = TextEditingController();
   var canDelete = false;
@@ -92,8 +115,13 @@ Future<void> confirmResetAllData(
     ),
   );
   confirmationController.dispose();
-  if (confirmed != true) return;
+  return confirmed;
+}
 
+Future<void> _runReset(
+  BuildContext context,
+  ProfileController controller,
+) async {
   final reset = await controller.resetAllData();
   // Pindah ke masuk tidak butuh context: setelah reset, tema kembali ke klasik
   // dan halaman Dune pemanggil sudah terlepas sebelum baris ini jalan.
@@ -108,4 +136,51 @@ Future<void> confirmResetAllData(
         controller.error.value ?? 'Gagal menghapus semua data. Coba lagi.'.tr,
     kind: ToastKind.error,
   );
+}
+
+/// Isi lembar Dune: peringatan dan tombol tahan. Dilepas sebelum penuh tidak
+/// menghapus apa pun.
+class _HoldDeleteBody extends StatelessWidget {
+  const _HoldDeleteBody({required this.onTypedConfirm});
+
+  final Future<bool?> Function() onTypedConfirm;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = DuneTokens.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Tindakan ini menghapus seluruh data keuangan, pengaturan, dan kunci aman dari perangkat ini. Tindakan tidak dapat dibatalkan.'
+              .tr,
+          style: DuneText.body(context, size: 14, color: tokens.textSoft),
+        ),
+        const SizedBox(height: 20),
+        DuneHoldButton(
+          label: 'Tahan untuk menghapus semua data'.tr,
+          onConfirmed: () => Navigator.of(context).pop(true),
+          onAccessibleConfirm: () async {
+            final typed = await onTypedConfirm();
+            if (typed == true && context.mounted) {
+              Navigator.of(context).pop(true);
+            }
+          },
+        ),
+        const SizedBox(height: 10),
+        Text(
+          'Lepas sebelum penuh untuk membatalkan.'.tr,
+          textAlign: TextAlign.center,
+          style: DuneText.body(context, size: 12.5, color: tokens.textMuted),
+        ),
+        const SizedBox(height: 8),
+        DuneButton(
+          label: 'Batal'.tr,
+          kind: DuneButtonKind.ghost,
+          onPressed: () => Navigator.of(context).pop(false),
+        ),
+      ],
+    );
+  }
 }

@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../app/routes/app_routes.dart';
 import '../../../core/constant/app_constant.dart';
 import '../../../core/constant/domain_enums.dart';
+import '../../../core/theme/dune/dune_tokens.dart';
 import '../../../core/theme/skin.dart';
 import '../../../core/widgets/auth_scaffold.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -13,6 +14,8 @@ import '../../../core/utils/display_name.dart';
 import '../../profile/controllers/profile_controller.dart';
 import '../utils/greeting.dart';
 import '../controllers/auth_controller.dart';
+import '../widgets/dune_auth.dart';
+import '../widgets/dune_auth_screens.dart';
 
 /// Halaman Unlock Biometrik & Layar Terkunci sesuai Mockup 4 & 5:
 /// - Unlock: sapaan sesuai jam, "Selamat datang kembali", kartu angka tersamar,
@@ -26,15 +29,57 @@ class BiometricUnlockPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final auth = Get.find<AuthController>();
 
-    return AuthFrame(
-      child: Obx(() {
-        if (auth.isLockedOut) {
-          return _LockedOutView(auth: auth);
-        }
-        return _UnlockView(auth: auth);
-      }),
+    return AuthModeSwitch(
+      dune: (context) => Obx(
+        () => auth.isLockedOut
+            ? _LockedOutView(auth: auth)
+            : _DuneUnlockView(auth: auth),
+      ),
+      classic: (context) => AuthFrame(
+        child: Obx(() {
+          if (auth.isLockedOut) {
+            return _LockedOutView(auth: auth);
+          }
+          return _UnlockView(auth: auth);
+        }),
+      ),
     );
   }
+}
+
+/// Gerbang terkunci bergaya Dune (L05).
+class _DuneUnlockView extends StatefulWidget {
+  const _DuneUnlockView({required this.auth});
+
+  final AuthController auth;
+
+  @override
+  State<_DuneUnlockView> createState() => _DuneUnlockViewState();
+}
+
+class _DuneUnlockViewState extends State<_DuneUnlockView> {
+  late final Future<bool> _hasPin = widget.auth.hasPin();
+
+  Future<void> _unlock() async {
+    final success = await widget.auth.unlockWithBiometric();
+    if (success && mounted) Get.offAllNamed(AppRoutes.home);
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<bool>(
+    future: _hasPin,
+    builder: (context, snapshot) => Obx(() {
+      final status = widget.auth.biometricStatus.value;
+      return DuneLockScreen(
+        busy: status == BiometricStatus.authenticating,
+        failed: status == BiometricStatus.failed,
+        failures: widget.auth.biometricFailureCount.value,
+        hasPin: snapshot.data == true,
+        onUnlock: _unlock,
+        onUsePin: () => Get.offAllNamed(AppRoutes.pinUnlock),
+      );
+    }),
+  );
 }
 
 /// Tampilan Buka Kunci: sapaan sesuai jam, kartu angka tersamar, dan tombol
@@ -481,6 +526,9 @@ class _LockedOutViewState extends State<_LockedOutView> {
 
   @override
   Widget build(BuildContext context) {
+    if (DuneTokens.maybeOf(context) != null) {
+      return DuneLockedOutScreen(remaining: _formatDuration(_remaining));
+    }
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
