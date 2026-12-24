@@ -5,7 +5,12 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/constant/domain_enums.dart';
 import '../../../core/constant/payment_provider.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/dune/dune_theme.dart';
+import '../../../core/theme/dune/dune_tokens.dart';
 import '../../../core/theme/skin.dart';
+import '../../../core/widgets/dune/dune_button.dart';
+import '../../../core/widgets/dune/dune_sheet.dart';
+import 'dune_provider_ring.dart';
 
 /// Lingkaran logo aplikasi atau bank. Tanpa berkas logo, tampil huruf awal di
 /// atas cakram.
@@ -74,37 +79,91 @@ class PaymentProviderPicker extends StatelessWidget {
   /// Dipanggil dengan kunci/nama baru, atau `null` untuk melepas pilihan.
   final ValueChanged<String?> onSelect;
 
+  /// Isian nama bebas, paling banyak 18 huruf. Dune memakai lembar kaca, klasik
+  /// dialog biasa.
   Future<void> _askCustom(BuildContext context) async {
     final field = TextEditingController(
       text: PaymentProvider.byKey(selected) == null ? selected : '',
     );
-    final value = await showDialog<String>(
-      context: Navigator.of(context, rootNavigator: true).context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(
-          method == PaymentMethod.eWallet ? 'Nama e-wallet'.tr : 'Nama bank'.tr,
-        ),
-        content: TextField(
-          key: const Key('provider-custom-field'),
-          controller: field,
-          autofocus: true,
-          maxLength: 24,
-          textCapitalization: TextCapitalization.words,
-          decoration: InputDecoration(hintText: 'Contoh: Bank Kampus'.tr),
-          onSubmitted: (v) => Navigator.of(dialogContext).pop(v),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text('Batal'.tr),
+    final title = method == PaymentMethod.eWallet
+        ? 'Nama e-wallet'.tr
+        : 'Nama bank'.tr;
+    final String? value;
+    if (DuneTokens.maybeOf(context) != null) {
+      value = await showDuneSheet<String>(
+        context,
+        title: title,
+        builder: (sheetContext) {
+          final tokens = DuneTokens.of(sheetContext);
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                key: const Key('provider-custom-field'),
+                controller: field,
+                autofocus: true,
+                maxLength: 18,
+                textCapitalization: TextCapitalization.words,
+                cursorColor: tokens.accent,
+                style: DuneText.body(sheetContext, size: 16),
+                decoration: InputDecoration(
+                  hintText: 'Contoh: Bank Kampus'.tr,
+                  hintStyle: DuneText.body(
+                    sheetContext,
+                    size: 16,
+                    color: tokens.textMuted,
+                  ),
+                  counterStyle: DuneText.body(
+                    sheetContext,
+                    size: 12,
+                    color: tokens.textMuted,
+                  ),
+                  enabledBorder: UnderlineInputBorder(
+                    borderSide: BorderSide(color: tokens.controlRim),
+                  ),
+                  focusedBorder: UnderlineInputBorder(
+                    borderSide: BorderSide(color: tokens.accent),
+                  ),
+                ),
+                onSubmitted: (v) => Navigator.of(sheetContext).pop(v),
+              ),
+              const SizedBox(height: 16),
+              DuneButton(
+                label: 'Pakai'.tr,
+                onPressed: () => Navigator.of(sheetContext).pop(field.text),
+              ),
+            ],
+          );
+        },
+      );
+    } else {
+      value = await showDialog<String>(
+        context: Navigator.of(context, rootNavigator: true).context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(title),
+          content: TextField(
+            key: const Key('provider-custom-field'),
+            controller: field,
+            autofocus: true,
+            maxLength: 18,
+            textCapitalization: TextCapitalization.words,
+            decoration: InputDecoration(hintText: 'Contoh: Bank Kampus'.tr),
+            onSubmitted: (v) => Navigator.of(dialogContext).pop(v),
           ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(field.text),
-            child: Text('Simpan'.tr),
-          ),
-        ],
-      ),
-    );
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text('Batal'.tr),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(field.text),
+              child: Text('Pakai'.tr),
+            ),
+          ],
+        ),
+      );
+    }
     field.dispose();
     final trimmed = value?.trim();
     if (trimmed != null && trimmed.isNotEmpty) onSelect(trimmed);
@@ -116,6 +175,15 @@ class PaymentProviderPicker extends StatelessWidget {
     final custom = selected != null && PaymentProvider.byKey(selected) == null
         ? selected
         : null;
+    if (DuneTokens.maybeOf(context) != null) {
+      return DuneProviderRing(
+        providers: shown,
+        selected: selected,
+        customName: custom,
+        onSelect: onSelect,
+        onOther: () => _askCustom(context),
+      );
+    }
     Widget item({
       required String label,
       required Widget logo,

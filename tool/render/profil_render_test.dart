@@ -44,6 +44,12 @@ import 'package:dompetku_app/features/goals/data/goal_repository.dart';
 import 'package:dompetku_app/features/goals/models/savings_goal.dart';
 import 'package:dompetku_app/features/drafts/repositories/draft_repository.dart';
 import 'profil_harness.dart';
+import 'package:dompetku_app/core/widgets/app_skeleton.dart';
+import 'package:dompetku_app/core/widgets/app_state_view.dart';
+import 'package:dompetku_app/core/theme/dune/dune_assets.dart';
+import 'package:dompetku_app/core/theme/dune/dune_theme.dart';
+import 'package:dompetku_app/features/transaction/widgets/payment_provider_picker.dart';
+import 'package:dompetku_app/core/widgets/dune/dune_page.dart';
 import 'package:dompetku_app/core/constant/domain_enums.dart';
 import 'package:dompetku_app/core/services/pin_service.dart';
 import 'package:dompetku_app/features/auth/controllers/auth_controller.dart';
@@ -500,6 +506,116 @@ void main() {
       await showPage(tester, const PinUnlockPage());
       await tester.pump(const Duration(seconds: 1));
       await shot(tester, 'L06-${sideName(appearance)}');
+    });
+  }
+
+  for (final appearance in [Appearance.duneNight, Appearance.duneDay]) {
+    testWidgets('render W24 ${appearance.name}', (tester) async {
+      await loadDuneFonts();
+      await setUpApp(appearance);
+      await showPage(
+        tester,
+        AuthModeSwitch(
+          dune: (context) => DunePage(
+            title: 'Pilih bank',
+            child: Center(
+              child: PaymentProviderPicker(
+                method: PaymentMethod.bankTransfer,
+                selected: 'bca',
+                onSelect: (_) {},
+              ),
+            ),
+          ),
+          classic: (context) => const SizedBox(),
+        ),
+      );
+      await tester.pump(const Duration(seconds: 2));
+      await shot(tester, 'W24-${sideName(appearance)}');
+    });
+  }
+
+  for (final appearance in [Appearance.duneNight, Appearance.duneDay]) {
+    testWidgets('render L58 ${appearance.name}', (tester) async {
+      await loadDuneFonts();
+      await setUpApp(appearance);
+      await showPage(
+        tester,
+        AuthModeSwitch(
+          dune: (context) => Stack(
+            fit: StackFit.expand,
+            children: [
+              const DuneAuthBackdrop(
+                art: DuneArt.desert,
+                dx: 0,
+                dy: -150,
+                width: 390,
+                height: 845,
+              ),
+              Positioned(
+                left: 20,
+                top: 54,
+                child: Text('Transaksi', style: DuneText.title(context, size: 17)),
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 300,
+                bottom: 0,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: DuneTokens.of(context).isDay ? const Color(0xFFF1E3C8) : const Color(0xFF1A1410),
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+                  ),
+                  child: const Padding(
+                    padding: EdgeInsets.only(top: 22),
+                    child: ListSkeleton(),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          classic: (context) => const SizedBox(),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 700));
+      await shot(tester, 'L58-${sideName(appearance)}');
+    });
+
+    testWidgets('render L59 ${appearance.name}', (tester) async {
+      await loadDuneFonts();
+      await setUpApp(appearance);
+      await showPage(
+        tester,
+        AuthModeSwitch(
+          dune: (context) => Stack(
+            fit: StackFit.expand,
+            children: [
+              const DuneAuthBackdrop(
+                art: DuneArt.desertBlur,
+                dx: -120,
+                dy: -300,
+                width: 560,
+                height: 1214,
+              ),
+              Positioned(
+                left: 20,
+                top: 54,
+                child: Text('Anggaran', style: DuneText.title(context, size: 17)),
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 140,
+                height: 440,
+                child: AppErrorView(message: 'Gagal memuat anggaran', onRetry: () {}),
+              ),
+            ],
+          ),
+          classic: (context) => const SizedBox(),
+        ),
+      );
+      await tester.pump(const Duration(seconds: 2));
+      await shot(tester, 'L59-${sideName(appearance)}');
     });
   }
 }

@@ -48,9 +48,12 @@ class PaymentProvider {
   /// logo; sisanya lewat "Lainnya".
   static List<PaymentProvider> shown(PaymentMethod method) {
     final of = all.where((p) => p.method == method).toList();
+    // Urutan di lingkaran logo: Bank Jago, BRI, BCA, BNI, Mandiri.
+    const bankOrder = ['jago', 'bri', 'bca', 'bni', 'mandiri'];
     return switch (method) {
       PaymentMethod.eWallet => of.take(4).toList(),
-      PaymentMethod.bankTransfer => of.take(5).toList(),
+      PaymentMethod.bankTransfer =>
+        [for (final key in bankOrder) byKey(key)!],
       _ => const [],
     };
   }

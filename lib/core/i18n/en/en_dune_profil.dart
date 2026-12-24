@@ -89,4 +89,6 @@ const Map<String, String> enDuneProfil = {
   'Masukkan PIN': 'Enter PIN',
   'Pakai sidik jari': 'Use fingerprint',
   'Hapus angka': 'Delete digit',
+  'Pakai': 'Use',
+  'Lepas pilihan': 'Clear selection',
 };
