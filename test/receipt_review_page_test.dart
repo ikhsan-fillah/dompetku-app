@@ -121,7 +121,14 @@ void main() {
           expect(find.text('Indomie goreng x4'), findsOneWidget);
           expect(find.text('Sabun cuci piring'), findsOneWidget);
           expect(find.byKey(const Key('receipt-items-match')), findsOneWidget);
-          expect(find.text('Cocok dengan jumlah barang'), findsOneWidget);
+          expect(
+            find.text(
+              appearance == Appearance.classic
+                  ? 'Cocok dengan jumlah barang'
+                  : 'Cocok dengan jumlah 4 barang',
+            ),
+            findsOneWidget,
+          );
           // Alamat tiruan tidak lagi dicetak di kertas struk.
           expect(find.textContaining('Kaliurang'), findsNothing);
           expect(tester.takeException(), isNull);

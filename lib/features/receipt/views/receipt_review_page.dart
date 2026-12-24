@@ -10,7 +10,6 @@ import '../../../core/theme/app_text.dart';
 import '../../../core/theme/dune/dune_theme.dart';
 import '../../../core/theme/skin.dart';
 import '../../../core/widgets/app_button.dart';
-import '../../../core/widgets/dune/dune_page.dart';
 import '../../../core/widgets/dune/dune_sheet.dart';
 import '../../../core/utils/date_label.dart';
 import '../../../core/utils/formatter.dart';
@@ -20,6 +19,7 @@ import '../../category/repositories/category_repository.dart';
 import '../../transaction/models/transaction_model.dart';
 import '../../transaction/repositories/transaction_repository.dart';
 import '../services/receipt_ocr_service.dart';
+import 'dune_receipt_review.dart';
 import '../../../core/widgets/app_dialog.dart';
 import '../../../core/widgets/app_date_picker.dart';
 import '../../../core/widgets/app_toast.dart';
@@ -68,6 +68,9 @@ class _ReceiptReviewPageState extends State<ReceiptReviewPage> {
   CategoryModel? _selectedCategory;
   List<CategoryModel> _categories = [];
   bool _saving = false;
+
+  /// Kategori yang disarankan sudah dipilih pengguna (Dune: "Perlu dicek").
+  bool _categoryChecked = false;
 
   /// Barang hasil baca struk. Hanya diisi bila jumlahnya cocok dengan total
   /// terbaca; daftar yang tidak cocok bisa salah baca dan tidak ditampilkan.
@@ -118,7 +121,20 @@ class _ReceiptReviewPageState extends State<ReceiptReviewPage> {
     }
   }
 
-  Future<void> _editMerchant() async {
+  Future<void> _editMerchant([BuildContext? at]) async {
+    if (at != null) {
+      final text = await showDuneTextEdit(
+        at,
+        title: 'Ubah Merchant'.tr,
+        label: 'Nama Merchant'.tr,
+        initial: _merchant,
+      );
+      final value = text?.trim();
+      if (value != null && value.isNotEmpty && mounted) {
+        setState(() => _merchant = value);
+      }
+      return;
+    }
     final controller = TextEditingController(text: _merchant);
     final result = await showDialog<String>(
       context: context,
@@ -139,9 +155,9 @@ class _ReceiptReviewPageState extends State<ReceiptReviewPage> {
     }
   }
 
-  Future<void> _editDate() async {
+  Future<void> _editDate([BuildContext? at]) async {
     final picked = await showAppDatePicker(
-      context,
+      at ?? context,
       initialDate: _date,
       firstDate: DateTime(2000),
       lastDate: DateTime.now(),
@@ -151,7 +167,26 @@ class _ReceiptReviewPageState extends State<ReceiptReviewPage> {
     }
   }
 
-  Future<void> _editTotal() async {
+  Future<void> _editTotal([BuildContext? at]) async {
+    if (at != null) {
+      final text = await showDuneTextEdit(
+        at,
+        title: 'Ubah Total'.tr,
+        label: 'Total Pembayaran'.tr,
+        initial: _total.toString(),
+        numeric: true,
+      );
+      final value = int.tryParse(
+        (text ?? '').replaceAll(RegExp(r'[^0-9]'), ''),
+      );
+      if (value != null && value > 0 && mounted) {
+        setState(() {
+          _total = value;
+          _totalDoubtful = false;
+        });
+      }
+      return;
+    }
     final controller = TextEditingController(text: _total.toString());
     final result = await showDialog<int>(
       context: context,
@@ -184,9 +219,9 @@ class _ReceiptReviewPageState extends State<ReceiptReviewPage> {
     }
   }
 
-  void _chooseCategory() {
+  void _chooseCategory([BuildContext? at]) {
     if (_categories.isEmpty) return;
-    showSkinSheet<void>(context, dragHandle: true, (ctx) {
+    showSkinSheet<void>(at ?? context, dragHandle: true, (ctx) {
       final skin = Skin.of(ctx);
       return SafeArea(
         child: Padding(
@@ -213,7 +248,10 @@ class _ReceiptReviewPageState extends State<ReceiptReviewPage> {
                             )
                           : null,
                       onTap: () {
-                        setState(() => _selectedCategory = cat);
+                        setState(() {
+                          _selectedCategory = cat;
+                          _categoryChecked = true;
+                        });
                         Navigator.of(ctx).pop();
                       },
                     );
@@ -277,8 +315,26 @@ class _ReceiptReviewPageState extends State<ReceiptReviewPage> {
         ? DuneScope(
             isDay: appearance == Appearance.duneDay,
             child: Builder(
-              builder: (context) =>
-                  DunePage(title: 'Periksa struk'.tr, child: _content(context)),
+              builder: (context) => DuneReceiptReview(
+                merchant: _merchant,
+                date: _date,
+                total: _total,
+                items: _receiptItems,
+                itemsMatch: _itemsMatch,
+                categoryName: _selectedCategory?.displayName ?? '-',
+                categoryChecked: _categoryChecked,
+                totalDoubtful: _totalDoubtful,
+                saving: _saving,
+                onEditMerchant: _editMerchant,
+                onEditDate: _editDate,
+                onEditTotal: _editTotal,
+                onChooseCategory: _chooseCategory,
+                onRetake: () {
+                  Navigator.of(context).pop();
+                  widget.onRetake?.call();
+                },
+                onSave: _confirmAndSave,
+              ),
             ),
           )
         : Scaffold(
