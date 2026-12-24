@@ -75,6 +75,12 @@ void main() {
           ),
           child: child!,
         ),
+        getPages: [
+          GetPage(
+            name: '/worm-alert',
+            page: () => const Text('halaman-cacing'),
+          ),
+        ],
         home: const DuneBudgetPage(),
       ),
     );
@@ -142,6 +148,18 @@ void main() {
     await tester.tap(find.text('Lihat transaksi'));
     await tester.pump();
     expect(Get.find<MainShellController>().tabIndex.value, 1);
+  });
+
+  testWidgets('ketuk baris yang lewat batas membuka Tanda cacing', (
+    tester,
+  ) async {
+    budgets.state.value = ResourceState.success([
+      _item('Hiburan', 300000, 380000, categoryId: 3),
+    ]);
+    await show(tester);
+    await tester.tap(find.byKey(ValueKey('budget-${'Hiburan'.hashCode}')));
+    await tester.pumpAndSettle();
+    expect(find.text('halaman-cacing'), findsOneWidget);
   });
 
   testWidgets('belum ada anggaran: ajakan membuat', (tester) async {

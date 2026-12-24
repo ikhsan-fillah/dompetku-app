@@ -51,6 +51,12 @@ void main() {
     await tester.pumpWidget(
       GetMaterialApp(
         theme: theme ?? AppTheme.light,
+        getPages: [
+          GetPage(
+            name: '/worm-alert',
+            page: () => const Text('halaman-cacing'),
+          ),
+        ],
         home: const Scaffold(body: OverLimitBanner()),
       ),
     );
@@ -89,14 +95,32 @@ void main() {
     expect(find.text('2 anggaran lewat batas'), findsOneWidget);
   });
 
-  testWidgets('diketuk membuka tab Anggaran', (tester) async {
+  testWidgets(
+    'satu anggaran terlampaui: diketuk membuka halaman Tanda cacing',
+    (tester) async {
+      budgets.state.value = ResourceState.success([
+        _item('Makan', 500000, 560000),
+      ]);
+      await show(tester);
+      await tester.tap(find.text('Belanja lewat batas: Makan'));
+      await tester.pumpAndSettle();
+      expect(find.text('halaman-cacing'), findsOneWidget);
+      expect(Get.arguments, {'budgetId': 'Makan'.hashCode});
+    },
+  );
+
+  testWidgets('beberapa anggaran terlampaui: diketuk membuka tab Anggaran', (
+    tester,
+  ) async {
     budgets.state.value = ResourceState.success([
       _item('Makan', 500000, 560000),
+      _item('Hiburan', 300000, 350000),
     ]);
     await show(tester);
-    await tester.tap(find.text('Belanja lewat batas: Makan'));
+    await tester.tap(find.text('2 anggaran lewat batas'));
     await tester.pump();
     expect(Get.find<MainShellController>().tabIndex.value, 2);
+    expect(find.text('halaman-cacing'), findsNothing);
   });
 
   testWidgets('tidak ada pengendali anggaran: tidak tampil dan tidak error', (
@@ -128,6 +152,12 @@ void main() {
             ).copyWith(textScaler: const TextScaler.linear(1.3)),
             child: child!,
           ),
+          getPages: [
+            GetPage(
+              name: '/worm-alert',
+              page: () => const Text('halaman-cacing'),
+            ),
+          ],
           home: const Scaffold(body: OverLimitBanner()),
         ),
       );

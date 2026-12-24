@@ -1,4 +1,15 @@
 const Map<String, String> enBudget = {
+  'Tanda cacing': 'Worm sign',
+  '@name, @month': '@name, @month',
+  'Lewat @amount': 'Over by @amount',
+  'Terpakai @used dari @limit.': 'Spent @used of @limit.',
+  'Masih ada @days hari sampai akhir periode.':
+      '@days days left until the period ends.',
+  'Hari terakhir periode ini.': 'Last day of this period.',
+  'Periode ini sudah berakhir.': 'This period has ended.',
+  'Lihat transaksi @name': 'View @name transactions',
+  'Anggaran ini tidak lagi melewati batas.':
+      'This budget is no longer over its limit.',
   'Gagal memuat anggaran.': 'Failed to load budgets.',
   'Gagal memuat anggaran terarsip.': 'Failed to load archived budgets.',
   'Gagal mengarsipkan anggaran.': 'Failed to archive the budget.',

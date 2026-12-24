@@ -12,6 +12,7 @@ import '../../features/auth/pages/pin_unlock_page.dart';
 import '../../features/auth/pages/login_page.dart';
 import '../../features/budget/bindings/budget_binding.dart';
 import '../../features/budget/views/budget_archive_page.dart';
+import '../../features/budget/views/worm_alert_page.dart';
 import '../../features/category/controllers/category_controller.dart';
 import '../../features/category/controllers/category_detail_controller.dart';
 import '../../features/category/pages/category_detail_page.dart';
@@ -120,6 +121,11 @@ class AppPages {
         );
         BudgetBinding().dependencies();
       }),
+    ),
+    GetPage(
+      name: AppRoutes.wormAlert,
+      page: () => const WormAlertPage(),
+      middlewares: [FinancialRouteGuard()],
     ),
     GetPage(
       name: AppRoutes.budgetArchive,

@@ -31,6 +31,10 @@ class DuneBudgetPage extends StatelessWidget {
 
   BudgetController get _controller => Get.find<BudgetController>();
 
+  /// Anggaran yang terlampaui membuka Tanda cacing; ubah lewat geser.
+  void _openWorm(BudgetViewModel item) =>
+      Get.toNamed(AppRoutes.wormAlert, arguments: {'budgetId': item.budget.id});
+
   Future<void> _openForm(BuildContext context, [BudgetViewModel? item]) async {
     await showTransactionSheet(
       context,
@@ -193,7 +197,9 @@ class DuneBudgetPage extends StatelessWidget {
                               : _controller.categoryNames[items[i]
                                     .budget
                                     .categoryId],
-                          onTap: () => _openForm(context, items[i]),
+                          onTap: () => items[i].remaining < 0
+                              ? _openWorm(items[i])
+                              : _openForm(context, items[i]),
                         ),
                       ),
                   ],

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../app/routes/app_routes.dart';
 import '../../../core/theme/skin.dart';
 import '../../../core/utils/formatter.dart';
 import '../../budget/controllers/budget_controller.dart';
@@ -57,6 +58,12 @@ class _Banner extends StatelessWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(skin.isDune ? 18 : 10),
           onTap: () {
+            // Satu anggaran: buka halaman Tanda cacing. Beberapa: pilih dari
+            // tab Anggaran.
+            if (single?.budget.id case final id?) {
+              Get.toNamed(AppRoutes.wormAlert, arguments: {'budgetId': id});
+              return;
+            }
             if (Get.isRegistered<MainShellController>()) {
               Get.find<MainShellController>().select(2);
             }

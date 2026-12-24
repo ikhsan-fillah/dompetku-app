@@ -10,6 +10,7 @@ abstract class AppRoutes {
   static const pinCreate = '/pin-create';
   static const pinUnlock = '/pin-unlock';
   static const budgetArchive = '/budget-archive';
+  static const wormAlert = '/worm-alert';
   static const report = '/report';
   static const receiptReview = '/receipt-review';
   static const recurring = '/recurring';

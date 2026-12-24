@@ -40,6 +40,10 @@ class BudgetPage extends GetView<BudgetController> {
     return 'Rp$buffer';
   }
 
+  /// Anggaran yang terlampaui membuka Tanda cacing; ubah lewat geser.
+  void _openWorm(BudgetViewModel item) =>
+      Get.toNamed(AppRoutes.wormAlert, arguments: {'budgetId': item.budget.id});
+
   Future<void> _openForm([BudgetViewModel? item]) async {
     await showTransactionSheet(
       Get.context!,
@@ -143,7 +147,9 @@ class BudgetPage extends GetView<BudgetController> {
                   money: _money,
                   categoryName: _categoryName(items[i]),
                   last: i == items.length - 1,
-                  onTap: () => _openForm(items[i]),
+                  onTap: () => items[i].remaining < 0
+                      ? _openWorm(items[i])
+                      : _openForm(items[i]),
                 ),
               ),
           ],
