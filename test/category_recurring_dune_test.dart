@@ -124,9 +124,16 @@ void main() {
         await pumpPage(tester, const CategoryManagePage(), appearance, scale);
         String sub(int id) =>
             tester.widget<Text>(find.byKey(Key('category-sub-$id'))).data!;
-        expect(sub(1), 'Bawaan · 12 transaksi');
-        expect(sub(2), 'Kustom · 1 transaksi');
-        expect(sub(3), 'Bawaan · penampung, tidak bisa dihapus');
+        if (appearance == Appearance.classic) {
+          expect(sub(1), 'Bawaan · 12 transaksi');
+          expect(sub(2), 'Kustom · 1 transaksi');
+          expect(sub(3), 'Bawaan · penampung, tidak bisa dihapus');
+        } else {
+          // Rancangan Dune: hanya jumlah, atau "Belum dipakai" bila nol.
+          expect(sub(1), '12 transaksi');
+          expect(sub(2), '1 transaksi');
+          expect(sub(3), 'Belum dipakai');
+        }
         expect(tester.takeException(), isNull);
       });
 
@@ -141,12 +148,20 @@ void main() {
           ),
         );
         await pumpPage(tester, const RecurringPage(), appearance, scale);
-        expect(find.byKey(const Key('next-bill')), findsOneWidget);
-        expect(find.text('Tagihan berikutnya'), findsOneWidget);
-        expect(
-          tester.widget<Text>(find.byKey(const Key('next-bill-when'))).data,
-          'Besok · 25 Des 2026',
-        );
+        if (appearance == Appearance.classic) {
+          expect(find.byKey(const Key('next-bill')), findsOneWidget);
+          expect(find.text('Tagihan berikutnya'), findsOneWidget);
+          expect(
+            tester.widget<Text>(find.byKey(const Key('next-bill-when'))).data,
+            'Besok · 25 Des 2026',
+          );
+        } else {
+          // Rancangan Dune: tagihan terdekat jadi baris pertama yang disorot,
+          // dengan hitungan hari di barisnya sendiri.
+          expect(find.text('Listrik'), findsOneWidget);
+          expect(find.text('Besok'), findsOneWidget);
+          expect(find.text('6 hari lagi'), findsOneWidget);
+        }
         expect(tester.takeException(), isNull);
       });
     }

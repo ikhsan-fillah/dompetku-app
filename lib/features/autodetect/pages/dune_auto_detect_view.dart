@@ -449,10 +449,10 @@ class _AppRow extends StatelessWidget {
         ? '1 draf menunggu'.tr
         : '@count draf menunggu'.trParams({'count': '$waiting'});
     return MergeSemantics(
-      child: SizedBox(
-        height: 66,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 66),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
           child: Row(
             children: [
               Container(
@@ -541,8 +541,8 @@ class _Fact extends StatelessWidget {
       decoration: BoxDecoration(
         border: first ? null : Border(top: BorderSide(color: tokens.hairline)),
       ),
-      child: SizedBox(
-        height: first ? 44 : 45,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: first ? 44 : 45),
         child: Row(
           children: [
             Expanded(

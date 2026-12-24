@@ -282,6 +282,7 @@ class _BackupButtonState extends State<_BackupButton> {
                       child: Material(
                         type: MaterialType.transparency,
                         child: InkWell(
+                          key: const Key('backup-create'),
                           customBorder: const StadiumBorder(),
                           onTap: compact ? null : _run,
                           child: Stack(
@@ -302,14 +303,17 @@ class _BackupButtonState extends State<_BackupButton> {
                                         color: _ink,
                                       ),
                                       const SizedBox(width: 10),
-                                      Text(
-                                        'Cadangkan sekarang'.tr,
-                                        maxLines: 1,
-                                        style: DuneText.body(
-                                          context,
-                                          size: 15,
-                                          weight: FontWeight.w700,
-                                          color: _ink,
+                                      Flexible(
+                                        child: Text(
+                                          'Cadangkan sekarang'.tr,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: DuneText.body(
+                                            context,
+                                            size: 15,
+                                            weight: FontWeight.w700,
+                                            color: _ink,
+                                          ),
                                         ),
                                       ),
                                     ],
@@ -318,10 +322,16 @@ class _BackupButtonState extends State<_BackupButton> {
                               ),
                               Opacity(
                                 opacity: v < 0.4 ? 1 - v / 0.4 : 0,
-                                child: KeyedSubtree(
-                                  key: _bubbleKey,
-                                  child: _Bubble(done: _phase == _Phase.done),
-                                ),
+                                // Gelembung hanya dibangun saat dipakai, supaya
+                                // cincin putarnya tidak berputar tanpa terlihat.
+                                child: compact || v < 0.4
+                                    ? KeyedSubtree(
+                                        key: _bubbleKey,
+                                        child: _Bubble(
+                                          done: _phase == _Phase.done,
+                                        ),
+                                      )
+                                    : const SizedBox(width: 52, height: 52),
                               ),
                             ],
                           ),

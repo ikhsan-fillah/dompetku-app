@@ -55,14 +55,15 @@ class DuneCategoryManageView extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Obx(() {
             final selected = controller.selectedType.value;
-            return Row(
+            return Wrap(
+              spacing: 8,
+              runSpacing: 8,
               children: [
                 DuneDrawChip(
                   label: 'Pengeluaran'.tr,
                   selected: selected == TransactionType.expense,
                   onTap: () => controller.setType(TransactionType.expense),
                 ),
-                const SizedBox(width: 8),
                 DuneDrawChip(
                   label: 'Pemasukan'.tr,
                   selected: selected == TransactionType.income,

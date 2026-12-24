@@ -197,7 +197,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(DuneProfilePage), findsOneWidget);
     expect(find.byType(DuneHomePage), findsNothing);
-    expect(find.text('128 transaksi tercatat'), findsOneWidget);
+    expect(find.text('Mencatat sejak Mei 2026'), findsOneWidget);
   });
 
   for (final appearance in [Appearance.duneNight, Appearance.duneDay]) {

@@ -103,15 +103,26 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  final pages = <String, (Widget Function(), String)>{
-    'Mulai': (() => const LoginPage(), 'Mulai kelola uangmu'),
-    'Pasang kunci': (() => const BiometricSetupPage(), 'Pasang kunci dulu.'),
+  // Teks judul per tema: klasik, Dune.
+  final pages = <String, (Widget Function(), String, String)>{
+    'Mulai': (
+      () => const LoginPage(),
+      'Mulai kelola uangmu',
+      'Mulai kelola uangmu',
+    ),
+    'Pasang kunci': (
+      () => const BiometricSetupPage(),
+      'Pasang kunci dulu.',
+      'Pasang kunci dulu',
+    ),
     'Buka kunci': (
       () => const BiometricUnlockPage(),
       'Verifikasi untuk membuka',
+      'Sentuh untuk masuk',
     ),
     'Buat PIN': (
       () => PinCreatePage(pinService: PinService(_Storage()), onCreated: () {}),
+      'Buat PIN',
       'Buat PIN',
     ),
   };
@@ -123,7 +134,13 @@ void main() {
           '${entry.key} $appearance @ $scale: tampil tanpa overflow',
           (tester) async {
             await show(tester, entry.value.$1(), appearance, scale);
-            expect(find.text(entry.value.$2), findsOneWidget);
+            final isDune =
+                appearance == Appearance.duneNight ||
+                appearance == Appearance.duneDay;
+            expect(
+              find.text(isDune ? entry.value.$3 : entry.value.$2),
+              findsOneWidget,
+            );
             expect(tester.takeException(), isNull);
           },
         );
