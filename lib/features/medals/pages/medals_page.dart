@@ -13,6 +13,7 @@ import '../../../core/widgets/skin_card.dart';
 import '../data/medal_repository.dart';
 import '../models/medal.dart';
 import '../models/medal_info.dart';
+import 'dune_medals_view.dart';
 import '../services/medal_watcher.dart';
 
 /// Dua belas medali: yang sudah didapat berwarna dan bertanggal, yang belum
@@ -95,6 +96,9 @@ class _MedalsPageState extends State<MedalsPage> {
     }
     if (earned == null) {
       return const Center(child: CircularProgressIndicator());
+    }
+    if (skin.isDune) {
+      return DuneMedalsView(earned: earned, fresh: _fresh);
     }
     return LayoutBuilder(
       builder: (context, box) {

@@ -58,6 +58,38 @@ extension MedalInfo on MedalKey {
       'Pengeluaran turun 20% atau lebih dari bulan sebelumnya (masing-masing minimal 10 transaksi).',
   };
 
+  /// Syarat singkat untuk tema Dune (dua baris di bawah koin).
+  String get duneRequirement => switch (this) {
+    MedalKey.tikusGurun => '30 hari mencatat beruntun',
+    MedalKey.tetesAir => 'Setoran tabungan pertama',
+    MedalKey.cincinAir => '3 tangki tabungan aktif',
+    MedalKey.pintuSietch => 'Dana darurat 50%',
+    MedalKey.mawCacing => 'Lewat batas lalu kembali di bawahnya',
+    MedalKey.thumper => '4 tagihan berulang tepat waktu',
+    MedalKey.bulanKembar => 'Rekap 2 bulan berturut-turut',
+    MedalKey.pisauKris => 'Hapus 10 draf palsu',
+    MedalKey.kelelawarCielago => '50 draf dikonfirmasi',
+    MedalKey.elangGurun => 'Pemasukan naik 3 bulan',
+    MedalKey.ornitopter => 'Transportasi di bawah anggaran',
+    MedalKey.troutPasir => 'Belanja turun 20%',
+  };
+
+  /// Urutan koleksi di tema Dune (menurut prototipe).
+  static const duneOrder = [
+    MedalKey.mawCacing,
+    MedalKey.tikusGurun,
+    MedalKey.tetesAir,
+    MedalKey.cincinAir,
+    MedalKey.pintuSietch,
+    MedalKey.thumper,
+    MedalKey.bulanKembar,
+    MedalKey.pisauKris,
+    MedalKey.elangGurun,
+    MedalKey.ornitopter,
+    MedalKey.kelelawarCielago,
+    MedalKey.troutPasir,
+  ];
+
   /// Ikon untuk tema klasik, yang tidak memakai gambar Dune.
   IconData get icon => switch (this) {
     MedalKey.tikusGurun => LucideIcons.flame,

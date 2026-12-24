@@ -10,6 +10,10 @@ import '../../../core/theme/category_style.dart';
 import '../../../core/utils/formatter.dart';
 import '../services/recap_calculation_service.dart';
 import '../services/recap_data_loader.dart';
+import '../widgets/dune_story_frame.dart';
+import '../widgets/dune_yearly_story.dart';
+import '../../../core/services/appearance_service.dart';
+import '../../../core/theme/dune/dune_theme.dart';
 import '../widgets/recap_widgets.dart';
 import '../widgets/story_frame.dart';
 import '../widgets/story_scene.dart';
@@ -17,9 +21,12 @@ import '../widgets/story_share.dart';
 
 /// Recap satu tahun dalam bentuk story: 7 kartu, auto-advance 6 detik.
 class YearlyRecapPage extends StatelessWidget {
-  const YearlyRecapPage({super.key, required this.year});
+  const YearlyRecapPage({super.key, required this.year, this.initialCard = 0});
 
   final int year;
+
+  /// Kartu yang dibuka lebih dulu (dipakai tes render tema Dune).
+  final int initialCard;
 
   @override
   Widget build(BuildContext context) {
@@ -72,8 +79,41 @@ class YearlyRecapPage extends StatelessWidget {
             ),
           );
         }
-        return StoryFrame(footer: 'Tally · $year', cards: _cards(recap, data));
+        return AppearanceBuilder(
+          builder: (context, appearance) => appearance.isDune
+              ? DuneScope(
+                  isDay: appearance == Appearance.duneDay,
+                  child: Builder(builder: (context) => _duneStory(recap, data)),
+                )
+              : StoryFrame(footer: 'Tally · $year', cards: _cards(recap, data)),
+        );
       },
+    );
+  }
+
+  /// Kartu Rekap tahunan bertema Dune (L40-L47); isinya sama dengan klasik.
+  Widget _duneStory(YearlyRecap recap, RecapData data) {
+    final card = YearCardData(recap: recap, data: data);
+    return DuneStoryFrame(
+      label: 'Rekap @year'.trParams({'year': '$year'}),
+      initialIndex: initialCard,
+      cards: [
+        DuneStoryCard(builder: (_) => DuneYearCover(card: card)),
+        DuneStoryCard(builder: (_) => DuneYearFlow(card: card)),
+        DuneStoryCard(builder: (_) => DuneYearMonths(card: card)),
+        DuneStoryCard(builder: (_) => DuneYearCategories(card: card)),
+        DuneStoryCard(
+          fixedDay: true,
+          builder: (_) => DuneYearMerchant(card: card),
+        ),
+        DuneStoryCard(builder: (_) => DuneYearQuiet(card: card)),
+        DuneStoryCard(builder: (_) => DuneYearBudget(card: card)),
+        DuneStoryCard(
+          auto: false,
+          bottomHold: 170,
+          builder: (_) => DuneYearSaved(card: card),
+        ),
+      ],
     );
   }
 

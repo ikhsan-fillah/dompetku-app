@@ -7,6 +7,7 @@ import '../../../core/services/data_refresh_service.dart';
 import '../../../core/services/shared_prefs_service.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../budget/repositories/budget_repository.dart';
+import '../widgets/dune_medal_celebration.dart';
 import '../../calendar/data/no_spend_repository.dart';
 import '../../category/repositories/category_repository.dart';
 import '../../drafts/repositories/draft_repository.dart';
@@ -163,6 +164,8 @@ class MedalWatcher extends GetxService {
     final dune =
         Get.isRegistered<AppearanceService>() &&
         Get.find<AppearanceService>().current.isDune;
+    // Tema Dune merayakan satu medali dengan lapisan penuh (W19).
+    if (dune && DuneMedalCelebration.show(fresh)) return;
     final first = fresh.first;
     final name = (dune ? first.duneName : first.classicName).tr;
     AppToast.show(

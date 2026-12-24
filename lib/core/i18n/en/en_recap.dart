@@ -120,4 +120,115 @@ const Map<String, String> enRecap = {
   'Rekap @year': '@year recap',
   '@label · sejauh ini': '@label · so far',
   '@amount\ndibelanjakan': '@amount\nspent',
+  // Rekap dan Medali bertema Dune
+  'Makin penuh bulannya, makin besar belanjanya. Persen dibanding bulan sebelumnya.':
+      'The fuller the month, the more you spent. Percent compares with the previous month.',
+  '1 sampai @days @name @year':
+      '1 to @days @name @year',
+  '@amount, terbanyak @name':
+      '@amount, most in @name',
+  '@cards kartu dari @days hari':
+      '@cards cards from @days days',
+  '@count kali, total @total':
+      '@count times, @total in total',
+  '@count kunjungan, @total':
+      '@count visits, @total',
+  '@inside masih di dalam batas, @over lewat.':
+      '@inside still within the limit, @over over.',
+  '@name, @date':
+      '@name, @date',
+  '@pct% dari semua yang masuk tahun ini.':
+      '@pct% of everything that came in this year.',
+  '@used\ndari @limit':
+      '@used\nof @limit',
+  '@year, sejauh ini':
+      '@year, so far',
+  'Ada hari yang tenang,\nada hari yang ramai':
+      'Some days are quiet,\nsome days are busy',
+  'Bagian tahun yang\nterasa berat':
+      'The part of the year\nthat felt heavy',
+  'Batas harian dihitung dari anggaran bulanmu dibagi jumlah hari.':
+      'The daily limit is your monthly budget divided by the number of days.',
+  'Belum ada merchant tahun ini.':
+      'No merchants yet this year.',
+  'Belum ada pemasukan tercatat tahun ini.':
+      'No income recorded this year.',
+  'Bulan berikutnya bisa dimulai dari awal.':
+      'Next month can start fresh.',
+  'Bulan di @year':
+      'Months in @year',
+  'Ceritamu':
+      'Your story',
+  'Dua belas bulan,\nsatu tahun penuh':
+      'Twelve months,\none full year',
+  'Dua belas bulan,\nsejauh ini':
+      'Twelve months,\nso far',
+  'Itu @kept% dari @income yang masuk di @name.':
+      'That\'s @kept% of the @income that came in during @name.',
+  'Jumlah barang':
+      'Items',
+  'Kategori terbesarmu. @total dari @count pembelian.':
+      'Your biggest category. @total from @count purchases.',
+  'Lewat':
+      'Over',
+  'Makin besar bulannya, makin banyak yang keluar.':
+      'The bigger the month, the more went out.',
+  'Paling sering kamu datangi':
+      'The place you visited most',
+  'Pengeluaranmu melebihi pemasukan sebesar':
+      'Your spending was more than your income by',
+  'Per hari':
+      'Per day',
+  'Rapor anggaranmu':
+      'Your budget report card',
+  'Rekap ini diperbarui lagi pada 31 Desember.':
+      'This recap updates again on 31 December.',
+  'Satu goresan untuk setiap hari yang kamu catat':
+      'One stroke for every day you logged',
+  'Satu tahun gurun,\ndan airmu bertambah':
+      'One year of desert,\nand your water grew',
+  'Satu tahun gurun,\ndan kamu bertahan':
+      'One year of desert,\nand you held on',
+  'Sejauh ini':
+      'So far',
+  'Sobek untuk membuka':
+      'Tear to open',
+  'Sobek untuk membuka rekap @name':
+      'Tear to open the @name recap',
+  'Tahun berikutnya bisa dimulai dari awal.':
+      'Next year can start fresh.',
+  'Tahunmu dalam\nlima kategori':
+      'Your year in\nfive categories',
+  'Tanpa data':
+      'No data',
+  'Tempat langgananmu':
+      'Your regular places',
+  'Terberat, @month':
+      'Heaviest, @month',
+  'Terima kasih. Bersambung.':
+      'Thank you. To be continued.',
+  'Terima kasih. Sampai jumpa di @month.':
+      'Thank you. See you in @month.',
+  'Teringan, @month':
+      'Lightest, @month',
+  'Tidak ada pengeluaran tahun ini.':
+      'No spending this year.',
+  'Tutup rekap':
+      'Close recap',
+  'bertanda garis putus':
+      'marked with dashed lines',
+  'dari @days hari\ndi bawah batas':
+      'of @days days\nunder the limit',
+  'dari @total bulan di dalam batas anggaranmu':
+      'of @total months within your budget',
+  'di bulan @name':
+      'in @name',
+  'hari':
+      'days',
+  'hari berturut-turut\ntanpa belanja':
+      'days in a row\nwith no spending',
+  'hari\ntanpa\nputus':
+      'days\nwithout\na break',
+  'sampai':
+      'to',
 };
