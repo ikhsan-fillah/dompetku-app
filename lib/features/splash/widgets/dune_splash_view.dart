@@ -7,6 +7,7 @@ import '../../../core/theme/dune/dune_assets.dart';
 import '../../../core/theme/dune/dune_theme.dart';
 import '../../../core/theme/dune/dune_tokens.dart';
 import '../../../core/widgets/dune/dune_motion.dart';
+import '../../../core/widgets/dune/dune_sand.dart';
 
 /// Splash tema Dune: cacing pasir memenuhi layar, kamera maju pelan.
 class DuneSplashView extends StatelessWidget {
@@ -117,6 +118,7 @@ class DuneSplashView extends StatelessWidget {
                   ),
                 ),
               ),
+              const Positioned.fill(child: DuneDust(seed: 5)),
             ],
           );
         },

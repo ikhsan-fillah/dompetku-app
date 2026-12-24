@@ -16,6 +16,7 @@ import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_title_bar.dart';
 import '../../../core/widgets/dune/dune_button.dart';
+import '../../../core/widgets/dune/dune_words.dart';
 import '../../../core/widgets/skin_card.dart';
 import '../../transaction/widgets/transaction_form_sheet.dart';
 import '../controllers/budget_controller.dart';
@@ -407,9 +408,10 @@ class _DuneBodyState extends State<_DuneBody> with TickerProviderStateMixin {
                                       ),
                                     ),
                                     const SizedBox(height: 15),
-                                    Text(
+                                    DuneWords(
                                       _detail(alert),
                                       key: const Key('worm-detail'),
+                                      delay: const Duration(milliseconds: 500),
                                       style: DuneText.body(
                                         context,
                                         size: 15,

@@ -13,6 +13,8 @@ import '../../../core/utils/formatter.dart';
 import '../../../core/utils/percent_rounding.dart';
 import '../../../core/widgets/dune/dune_button.dart';
 import '../../../core/widgets/dune/dune_list.dart';
+import '../../../core/widgets/dune/dune_sand.dart';
+import '../../../core/widgets/dune/dune_words.dart';
 import '../../../core/widgets/dune/dune_scene.dart';
 import '../../../core/widgets/dune/dune_sheet.dart';
 import '../../../core/widgets/dune/dune_sky.dart';
@@ -72,7 +74,7 @@ class DuneHomePage extends StatelessWidget {
               ),
               const SizedBox(width: 13),
               Expanded(
-                child: Text(
+                child: DuneWords(
                   insight.message,
                   style: DuneText.body(
                     context,
@@ -178,6 +180,7 @@ class _Backdrop extends StatelessWidget {
           ),
           // Langit ikut jam: fajar, siang, senja, atau malam.
           DuneSky(isDay: tokens.isDay),
+          const Positioned.fill(child: DuneDust()),
           DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
