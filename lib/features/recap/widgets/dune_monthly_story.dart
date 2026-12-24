@@ -3,9 +3,11 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/motion/dune_spring.dart';
 import '../../../core/theme/dune/dune_assets.dart';
 import '../../../core/theme/dune/dune_tokens.dart';
 import '../../../core/utils/formatter.dart';
+import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/dune/dune_surface.dart';
 import 'dune_monthly_card_data.dart';
 import 'dune_story_frame.dart';
@@ -401,13 +403,47 @@ class _Tube extends StatelessWidget {
 
 /// Setiap hari (L32): kalender berpanas. Hari termahal paling terang, hari
 /// tanpa belanja bergaris putus.
-class DuneMonthDays extends StatelessWidget {
+class DuneMonthDays extends StatefulWidget {
   const DuneMonthDays({super.key, required this.card});
 
   final MonthlyCardData card;
 
+  @override
+  State<DuneMonthDays> createState() => _DuneMonthDaysState();
+}
+
+class _DuneMonthDaysState extends State<DuneMonthDays>
+    with SingleTickerProviderStateMixin {
   static const _cell = 42.0;
   static const _pitch = 48.0;
+
+  MonthlyCardData get card => widget.card;
+
+  /// Riak dari tanggal yang diketuk (W20 `panas`): gelombang menjalar ke kotak
+  /// sekitarnya. Tanpa animasi sistem hanya tanggal terpilih yang berubah.
+  late final AnimationController _ripple = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  );
+  int? _picked;
+  int _origin = 0;
+
+  @override
+  void dispose() {
+    _ripple.dispose();
+    super.dispose();
+  }
+
+  void _pick(int day, int slot) {
+    AppHaptics.tick();
+    setState(() {
+      _picked = day;
+      _origin = slot;
+    });
+    if (!(MediaQuery.maybeDisableAnimationsOf(context) ?? false)) {
+      _ripple.forward(from: 0);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -483,27 +519,59 @@ class DuneMonthDays extends StatelessWidget {
           w: 390,
           h: 600,
           child: StoryProgress(
-            builder: (context, t) => Stack(
-              children: [
-                for (var d = 0; d < days; d++)
-                  _dayCell(
-                    context,
-                    day: d + 1,
-                    slot: offset + d,
-                    value: recap.dailySpend[d],
-                    maxDay: maxDay,
-                    future: d >= recap.elapsedDays,
-                    isHeaviest: heaviest == d + 1,
-                    heavySlot: heaviest == null ? 0 : offset + heaviest - 1,
-                    t: t,
-                    heat: heat,
-                    ink: ink,
-                    m: m,
-                  ),
-              ],
+            builder: (context, t) => AnimatedBuilder(
+              animation: _ripple,
+              builder: (context, _) => Stack(
+                children: [
+                  for (var d = 0; d < days; d++)
+                    _dayCell(
+                      context,
+                      day: d + 1,
+                      slot: offset + d,
+                      value: recap.dailySpend[d],
+                      maxDay: maxDay,
+                      future: d >= recap.elapsedDays,
+                      isHeaviest: heaviest == d + 1,
+                      heavySlot: heaviest == null ? 0 : offset + heaviest - 1,
+                      t: t,
+                      heat: heat,
+                      ink: ink,
+                      m: m,
+                    ),
+                ],
+              ),
             ),
           ),
         ),
+        if (_picked != null)
+          m.at(
+            x: 24,
+            y: 580,
+            w: 342,
+            h: 30,
+            child: Center(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: ink.isDay
+                      ? const Color(0xE6FFF8EC)
+                      : const Color(0xE62A1810),
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  child: Text(
+                    '$_picked ${card.short}  ·  ${formatIdr(recap.dailySpend[_picked! - 1])}',
+                    style: ink.body(
+                      context,
+                      size: 13,
+                      weight: FontWeight.w700,
+                      lineHeight: 30,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
         m.at(
           x: 24,
           y: 664,
@@ -553,6 +621,13 @@ class DuneMonthDays extends StatelessWidget {
     // Gelombang dari hari termahal ke sekitarnya (`panas`).
     final dist = (slot - heavySlot).abs();
     final p = ((t * 1.7) - dist * 0.045).clamp(0.0, 1.0);
+    // Riak: puncak gelombang berada di jarak (kotak) sebesar r * 9 dari asal.
+    final r = _ripple.value;
+    final ring = (slot ~/ 7 - _origin ~/ 7).abs() + (slot % 7 - _origin % 7).abs();
+    final bump = _ripple.isAnimating && r > 0
+        ? math.max(0.0, 1 - (ring - r * 9).abs() / 1.6) * (1 - r)
+        : 0.0;
+    final picked = _picked == day;
     final ratio = maxDay == 0 ? 0.0 : value / maxDay;
     final strong = ratio >= 0.5 || isHeaviest;
     final label = Text(
@@ -612,9 +687,30 @@ class DuneMonthDays extends StatelessWidget {
       top: 265 + _pitch * row + m.inset,
       width: _cell,
       height: _cell,
-      child: Opacity(
-        opacity: p,
-        child: Transform.scale(scale: 0.8 + 0.2 * p, child: cell),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: future ? null : () => _pick(day, slot),
+        child: Opacity(
+          opacity: p,
+          child: Transform.scale(
+            scale: (0.8 + 0.2 * p) * (1 + 0.22 * bump),
+            child: picked
+                ? DecoratedBox(
+                    position: DecorationPosition.foreground,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: ink.isDay
+                            ? const Color(0xFF3E2A18)
+                            : const Color(0xFFFFE6C2),
+                        width: 2,
+                      ),
+                    ),
+                    child: cell,
+                  )
+                : cell,
+          ),
+        ),
       ),
     );
   }
@@ -721,10 +817,42 @@ class _Stat extends StatelessWidget {
 
 /// Kategori teratas (L33): donat kategori melingkari bulan, persentase besar
 /// di tengah, dan empat kategori berikutnya sebagai legenda.
-class DuneMonthCategory extends StatelessWidget {
+class DuneMonthCategory extends StatefulWidget {
   const DuneMonthCategory({super.key, required this.card});
 
   final MonthlyCardData card;
+
+  @override
+  State<DuneMonthCategory> createState() => _DuneMonthCategoryState();
+}
+
+class _DuneMonthCategoryState extends State<DuneMonthCategory> {
+  /// Potongan yang sedang mekar (W20 `donat`); awalnya yang terbesar.
+  int _selected = 0;
+
+  MonthlyCardData get card => widget.card;
+
+  void _select(int i) {
+    if (i == _selected) return;
+    AppHaptics.tick();
+    setState(() => _selected = i);
+  }
+
+  /// Potongan yang terkena ketukan di [p] (koordinat kartu), atau null bila
+  /// ketukan jauh dari cincin.
+  int? _hit(Offset p, List<double> share) {
+    const center = Offset(195, 293);
+    final d = p - center;
+    if ((d.distance - 139).abs() > 34) return null;
+    var a = math.atan2(d.dy, d.dx) + math.pi / 2;
+    if (a < 0) a += 2 * math.pi;
+    var end = 0.0;
+    for (var i = 0; i < share.length; i++) {
+      end += share[i] * 2 * math.pi;
+      if (a <= end) return i;
+    }
+    return share.length - 1;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -754,7 +882,8 @@ class DuneMonthCategory extends StatelessWidget {
         ],
       );
     }
-    final top = cats.first;
+    if (_selected >= cats.length) _selected = 0;
+    final top = cats[_selected];
     final pct = (top.total * 100 / recap.spent).round();
     final share = [for (final c in cats) c.total / recap.spent];
     final nameOf = card.categoryName;
@@ -818,15 +947,28 @@ class DuneMonthCategory extends StatelessWidget {
           y: 0,
           w: 390,
           h: 460,
-          child: StoryProgress(
-            builder: (context, t) => CustomPaint(
-              painter: _DonutPainter(
-                shares: share,
-                colors: palette,
-                progress: t.clamp(0.0, 1.0),
-                center: const Offset(195, 293),
-                radius: 139,
-                stroke: 14,
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onTapUp: (d) {
+              final i = _hit(d.localPosition, share);
+              if (i != null) _select(i);
+            },
+            child: StoryProgress(
+              builder: (context, t) => DuneSpringBuilder(
+                target: _selected.toDouble(),
+                spring: DuneSprings.pantul,
+                builder: (context, s, _) => CustomPaint(
+                  painter: _DonutPainter(
+                    shares: share,
+                    colors: palette,
+                    progress: t.clamp(0.0, 1.0),
+                    center: const Offset(195, 293),
+                    radius: 139,
+                    stroke: 14,
+                    bloom: s,
+                    bloomRamp: ((t - 0.6) / 0.4).clamp(0.0, 1.0),
+                  ),
+                ),
               ),
             ),
           ),
@@ -844,6 +986,7 @@ class DuneMonthCategory extends StatelessWidget {
               children: [
                 DuneRollNumber(
                   '$pct',
+                  key: ValueKey('pct-$_selected'),
                   style: ink.body(
                     context,
                     size: 84,
@@ -871,6 +1014,7 @@ class DuneMonthCategory extends StatelessWidget {
           h: 59,
           child: DuneWords(
             nameOf(top.categoryId),
+            key: ValueKey('nama-$_selected'),
             style: ink.body(
               context,
               size: 54,
@@ -884,24 +1028,30 @@ class DuneMonthCategory extends StatelessWidget {
           y: 551,
           w: 342,
           child: Text(
-            'Kategori terbesarmu. @total dari @count pembelian.'.trParams({
-              'total': formatIdr(top.total),
-              'count': '${top.count}',
-            }),
+            (_selected == 0
+                    ? 'Kategori terbesarmu. @total dari @count pembelian.'
+                    : '@pct% dari semua pengeluaranmu.\n@total dari @count pembelian.')
+                .trParams({
+                  'pct': '$pct',
+                  'total': formatIdr(top.total),
+                  'count': '${top.count}',
+                }),
             style: ink.body(context, size: 16, color: ink.soft, lineHeight: 24),
           ),
         ),
-        for (var i = 1; i < cats.length; i++)
-          _legend(
-            context,
-            m: m,
-            ink: ink,
-            color: palette[i],
-            name: nameOf(cats[i].categoryId),
-            pct: (cats[i].total * 100 / recap.spent).round(),
-            col: (i - 1) % 2,
-            row: (i - 1) ~/ 2,
-          ),
+        for (var k = 0, n = 0; k < cats.length; k++)
+          if (k != _selected)
+            _legend(
+              context,
+              m: m,
+              ink: ink,
+              color: palette[k % palette.length],
+              name: nameOf(cats[k].categoryId),
+              pct: (cats[k].total * 100 / recap.spent).round(),
+              col: n % 2,
+              row: n++ ~/ 2,
+              onTap: () => _select(k),
+            ),
       ],
     );
   }
@@ -915,11 +1065,22 @@ class DuneMonthCategory extends StatelessWidget {
     required int pct,
     required int col,
     required int row,
+    required VoidCallback onTap,
   }) {
     final x = col == 0 ? 24.0 : 208.0;
     final y = 640.0 + 34 * row;
     return Stack(
       children: [
+        m.at(
+          x: x - 6,
+          y: y - 4,
+          w: 170,
+          h: 30,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+          ),
+        ),
         m.at(
           x: x,
           y: y + 6,
@@ -974,7 +1135,15 @@ class _DonutPainter extends CustomPainter {
     required this.center,
     required this.radius,
     required this.stroke,
+    this.bloom = 0,
+    this.bloomRamp = 1,
   });
+
+  /// Indeks potongan yang mekar (nilai pegas, boleh pecahan dan melampaui).
+  final double bloom;
+
+  /// 0 sampai 1: mekar baru terasa setelah cincin selesai menyapu.
+  final double bloomRamp;
 
   final List<double> shares;
   final List<Color> colors;
@@ -1011,7 +1180,8 @@ class _DonutPainter extends CustomPainter {
             ..color = colors[i % colors.length]
             ..style = PaintingStyle.stroke
             ..strokeCap = StrokeCap.round
-            ..strokeWidth = stroke,
+            ..strokeWidth =
+                stroke + 9 * bloomRamp * (1 - (i - bloom).abs()).clamp(0.0, 1.3),
         );
       }
       start += full;
@@ -1020,5 +1190,8 @@ class _DonutPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_DonutPainter old) =>
-      old.progress != progress || old.shares != shares;
+      old.progress != progress ||
+      old.shares != shares ||
+      old.bloom != bloom ||
+      old.bloomRamp != bloomRamp;
 }

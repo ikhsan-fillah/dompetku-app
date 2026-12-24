@@ -53,40 +53,57 @@ class _DuneFoilState extends State<DuneFoil>
         onPointerMove: (e) => _move(e.localPosition, box.maxWidth),
         onPointerUp: (_) => _rest(),
         onPointerCancel: (_) => _rest(),
-        child: Stack(
-          children: [
-            widget.child,
-            Positioned.fill(
-              child: IgnorePointer(
-                child: ExcludeSemantics(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(widget.radius),
-                    child: AnimatedBuilder(
-                      animation: _pos,
-                      builder: (context, _) {
-                        final c = -0.6 + _pos.value * 2.2;
-                        return DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment(c - 0.5, -1),
-                              end: Alignment(c + 0.5, 1),
-                              colors: [
-                                Colors.white.withValues(alpha: 0),
-                                Colors.white.withValues(
-                                  alpha: widget.strength,
-                                ),
-                                Colors.white.withValues(alpha: 0),
-                              ],
+        child: AnimatedBuilder(
+          animation: _pos,
+          // Perspektif tipis: kartu ikut miring sedikit ke arah jari.
+          builder: (context, child) {
+            final reduce =
+                MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+            if (reduce) return child!;
+            return Transform(
+              alignment: Alignment.center,
+              transform: Matrix4.identity()
+                ..setEntry(3, 2, 0.0012)
+                ..rotateY((_pos.value - 0.5) * 0.12),
+              child: child,
+            );
+          },
+          child: Stack(
+            fit: StackFit.passthrough,
+            children: [
+              widget.child,
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: ExcludeSemantics(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(widget.radius),
+                      child: AnimatedBuilder(
+                        animation: _pos,
+                        builder: (context, _) {
+                          final c = -0.6 + _pos.value * 2.2;
+                          return DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment(c - 0.5, -1),
+                                end: Alignment(c + 0.5, 1),
+                                colors: [
+                                  Colors.white.withValues(alpha: 0),
+                                  Colors.white.withValues(
+                                    alpha: widget.strength,
+                                  ),
+                                  Colors.white.withValues(alpha: 0),
+                                ],
+                              ),
                             ),
-                          ),
-                        );
-                      },
+                          );
+                        },
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
+import 'package:get/get.dart';
 
 import '../../motion/dune_spring.dart';
 import '../../utils/haptics.dart';
@@ -37,7 +38,11 @@ class DuneBloomOrigin {
 
   /// Catat kotak [context] sebagai asal halaman yang akan dibuka, lalu beri
   /// getar ringan. Mengembalikan false bila kotaknya belum punya ukuran.
-  static bool mark(BuildContext context, {DateTime? now}) {
+  static bool mark(
+    BuildContext context, {
+    DateTime? now,
+    Duration duration = const Duration(milliseconds: 520),
+  }) {
     final box = context.findRenderObject();
     AppHaptics.lift();
     if (box is! RenderBox || !box.hasSize || !box.attached) {
@@ -46,6 +51,17 @@ class DuneBloomOrigin {
     }
     _pending = box.localToGlobal(Offset.zero) & box.size;
     _markedAt = now ?? DateTime.now();
+    // Mekar sedikit lebih lambat dari perpindahan biasa. Get membaca durasi
+    // saat rute dibuat (sekarang juga), jadi dipulihkan setelah bingkai ini.
+    if (Get.isRegistered<GetMaterialController>()) {
+      final previous = Get.defaultTransitionDuration;
+      Get.config(defaultDurationTransition: duration);
+      WidgetsBinding.instance
+        ..addPostFrameCallback(
+          (_) => Get.config(defaultDurationTransition: previous),
+        )
+        ..scheduleFrame();
+    }
     return true;
   }
 

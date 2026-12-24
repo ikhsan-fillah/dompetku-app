@@ -1177,7 +1177,9 @@ class _DuneKindSwitchState<T> extends State<DuneKindSwitch<T>> {
                                   ),
                                   const SizedBox(width: 6),
                                   Flexible(
-                                    child: Text(
+                                    child: _FitLabel(
+                                      fit: !bigText,
+                                      child: Text(
                                       widget.options[i].label,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
@@ -1197,6 +1199,7 @@ class _DuneKindSwitchState<T> extends State<DuneKindSwitch<T>> {
                                         height: 1.4,
                                       ),
                                     ),
+                                    ),
                                   ),
                                 ],
                               ),
@@ -1213,4 +1216,18 @@ class _DuneKindSwitchState<T> extends State<DuneKindSwitch<T>> {
       ),
     );
   }
+}
+
+/// Label segmen: mengecil sedikit supaya tidak terpotong "..." di segmen yang
+/// sempit. Teks yang diperbesar pengguna tidak diciutkan (di sana tetap
+/// dipotong, lebar segmen sudah dibuat sama).
+class _FitLabel extends StatelessWidget {
+  const _FitLabel({required this.fit, required this.child});
+
+  final bool fit;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      fit ? FittedBox(fit: BoxFit.scaleDown, child: child) : child;
 }
