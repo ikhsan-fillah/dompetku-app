@@ -5,6 +5,7 @@ import '../../theme/dune/dune_assets.dart';
 import '../../theme/dune/dune_icons.dart';
 import '../../theme/dune/dune_theme.dart';
 import '../../theme/dune/dune_tokens.dart';
+import 'dune_scene.dart';
 
 /// Rangka halaman daftar: gurun buram, tombol kembali, judul, lalu isi.
 class DunePage extends StatelessWidget {
@@ -13,13 +14,13 @@ class DunePage extends StatelessWidget {
     required this.title,
     required this.child,
     this.action,
-    this.art = DuneArt.desertBlur,
+    this.scene,
   });
 
   final String title;
   final Widget child;
   final Widget? action;
-  final DuneArt art;
+  final DuneScene? scene;
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +35,7 @@ class DunePage extends StatelessWidget {
             left: 0,
             width: MediaQuery.sizeOf(context).width,
             height: MediaQuery.sizeOf(context).height,
-            child: DuneBackdrop(art: art),
+            child: DuneBackdrop(scene: scene),
           ),
           SafeArea(
             bottom: false,
@@ -81,43 +82,75 @@ class DunePage extends StatelessWidget {
   }
 }
 
-/// Latar tenang untuk halaman daftar: gurun yang sudah diburamkan sejak
-/// berkasnya dibuat, jadi tidak ada blur saat app berjalan.
+/// Latar halaman Dune: [scene] menentukan gambar, letaknya, dan bayangan
+/// ke warna latar. Tanpa [scene] dipakai gurun buram halaman daftar. Berkas
+/// gambar sudah diburamkan sejak dibuat, jadi tidak ada blur saat berjalan.
 class DuneBackdrop extends StatelessWidget {
-  const DuneBackdrop({super.key, this.art = DuneArt.desertBlur});
+  const DuneBackdrop({super.key, this.art = DuneArt.desertBlur, this.scene});
 
   final DuneArt art;
+  final DuneScene? scene;
 
   @override
   Widget build(BuildContext context) {
     final tokens = DuneTokens.of(context);
-    final tint = tokens.isDay ? tokens.background : const Color(0xFF180B05);
+    final scene = this.scene ?? DuneScene.latar(art: art);
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final k = screenWidth / 390;
+    final tint = tokens.isDay
+        ? tokens.background
+        : Color.fromARGB(
+            255,
+            scene.tintRgb[0],
+            scene.tintRgb[1],
+            scene.tintRgb[2],
+          );
+    final last = scene.stops.length - 1;
+    final colors = <Color>[];
+    final stops = <double>[];
+    for (var i = 0; i <= last; i++) {
+      final alpha = scene.alphas[i];
+      colors.add(
+        alpha >= 1
+            ? tokens.background
+            : tint.withValues(alpha: tokens.isDay ? alpha * 0.8 : alpha),
+      );
+      stops.add(scene.stops[i]);
+    }
+    if (stops.last < 1) {
+      colors.add(tokens.background);
+      stops.add(1);
+    }
     return RepaintBoundary(
       child: Stack(
         fit: StackFit.expand,
         children: [
-          ClipRect(
-            child: Transform.scale(
-              scale: 4 / 3,
-              alignment: const Alignment(0, 0.77),
-              child: DuneImage(art, isDay: tokens.isDay),
-            ),
+          ColoredBox(color: tokens.background),
+          Positioned(
+            left: scene.dx * k,
+            top: scene.dy * k,
+            width: scene.width * k,
+            child: DuneImage(scene.art, isDay: tokens.isDay),
           ),
           DecoratedBox(
+            key: const ValueKey('dune-scrim'),
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                stops: const [0, 0.34, 0.66, 1],
-                colors: [
-                  tint.withValues(alpha: 0.6),
-                  tint.withValues(alpha: 0.56),
-                  tint.withValues(alpha: 0.74),
-                  tokens.background,
-                ],
+                stops: stops,
+                colors: colors,
               ),
             ),
           ),
+          for (final sprite in scene.sprites)
+            Positioned(
+              left: sprite.dx * k,
+              top: sprite.dy * k,
+              width: sprite.size * k,
+              height: sprite.size * k,
+              child: DuneImage(sprite.art, isDay: tokens.isDay),
+            ),
         ],
       ),
     );

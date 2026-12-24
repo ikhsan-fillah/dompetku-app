@@ -27,6 +27,7 @@ import '../../../core/widgets/app_chip.dart';
 import '../../../core/widgets/dune/dune_button.dart';
 import '../../../core/widgets/dune/dune_list.dart';
 import '../../../core/widgets/dune/dune_page.dart';
+import '../../../core/widgets/dune/dune_scene.dart';
 import '../../../core/widgets/dune/dune_sheet.dart';
 import '../../../core/widgets/dune/dune_surface.dart';
 import '../controllers/draft_controller.dart';
@@ -140,6 +141,7 @@ class _DraftsPageState extends State<DraftsPage> {
     final controller = Get.find<DraftController>();
     final tokens = DuneTokens.of(context);
     return DunePage(
+      scene: DuneScene.draf,
       title: 'Draf'.tr,
       child: Obx(() {
         final state = controller.state.value;

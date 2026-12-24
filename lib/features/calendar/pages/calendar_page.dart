@@ -18,6 +18,7 @@ import '../../../core/widgets/app_title_bar.dart';
 import '../../../core/widgets/dune/dune_button.dart';
 import '../../../core/widgets/dune/dune_list.dart';
 import '../../../core/widgets/dune/dune_page.dart';
+import '../../../core/widgets/dune/dune_scene.dart';
 import '../../../core/widgets/dune/dune_surface.dart';
 import '../controllers/calendar_controller.dart';
 import '../services/spending_calendar_service.dart';
@@ -34,8 +35,11 @@ class CalendarPage extends StatelessWidget {
         ? DuneScope(
             isDay: appearance == Appearance.duneDay,
             child: Builder(
-              builder: (context) =>
-                  DunePage(title: 'Kalender'.tr, child: const _Content()),
+              builder: (context) => DunePage(
+                scene: DuneScene.kalender,
+                title: 'Kalender'.tr,
+                child: const _Content(),
+              ),
             ),
           )
         : Scaffold(

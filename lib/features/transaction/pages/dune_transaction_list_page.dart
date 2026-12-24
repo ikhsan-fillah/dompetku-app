@@ -16,6 +16,7 @@ import '../../../core/widgets/dune/dune_button.dart';
 import '../../../core/widgets/dune/dune_filter_button.dart';
 import '../../../core/widgets/dune/dune_list.dart';
 import '../../../core/widgets/dune/dune_page.dart';
+import '../../../core/widgets/dune/dune_scene.dart';
 import '../../../core/widgets/dune/dune_surface.dart';
 import '../../../core/widgets/sort_filter_sheet.dart';
 import '../../../core/widgets/swipe_actions.dart';
@@ -180,7 +181,7 @@ class _DuneTransactionListPageState extends State<DuneTransactionListPage> {
             left: 0,
             width: MediaQuery.sizeOf(context).width,
             height: MediaQuery.sizeOf(context).height,
-            child: const DuneBackdrop(),
+            child: const DuneBackdrop(scene: DuneScene.transaksi),
           ),
           SafeArea(
             bottom: false,

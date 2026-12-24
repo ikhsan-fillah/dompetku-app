@@ -16,6 +16,7 @@ import 'package:dompetku_app/features/transaction/services/transaction_list_serv
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'support/dune_asset.dart';
 
 final _now = DateTime.now();
 final _noon = DateTime(_now.year, _now.month, _now.day, 12);
@@ -154,6 +155,10 @@ void main() {
         'daftar tampil tanpa meluap (${day ? 'Siang' : 'Malam'}, teks ${(scale * 100).round()}%)',
         (tester) async {
           await _open(tester, day: day, scale: scale);
+          expect(
+            findDuneAsset(day ? 'gurun-siang' : 'gurun-senja'),
+            findsOneWidget,
+          );
           expect(find.text('Kopi'), findsOneWidget);
           expect(find.text('Bensin'), findsOneWidget);
           expect(find.text('Gaji'), findsWidgets);

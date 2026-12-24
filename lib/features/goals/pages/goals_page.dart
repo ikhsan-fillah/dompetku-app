@@ -25,6 +25,7 @@ import '../../../core/widgets/dune/dune_button.dart';
 import '../../../core/widgets/dune/dune_frames.dart';
 import '../../../core/widgets/dune/dune_list.dart';
 import '../../../core/widgets/dune/dune_page.dart';
+import '../../../core/widgets/dune/dune_scene.dart';
 import '../../../core/widgets/dune/dune_surface.dart';
 import '../controllers/goals_controller.dart';
 import '../models/savings_goal.dart';
@@ -64,6 +65,7 @@ class GoalsPage extends StatelessWidget {
     final controller = Get.find<GoalsController>();
     final tokens = DuneTokens.of(context);
     return DunePage(
+      scene: DuneScene.tabungan,
       title: 'Tabungan'.tr,
       action: DuneIconButton(
         icon: DuneIcons.tambah,

@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'support/dune_asset.dart';
 
 class _Controller extends GetxController implements BackupController {
   @override
@@ -80,6 +81,16 @@ void main() {
         tester,
       ) async {
         await open(tester, appearance, scale);
+        if (appearance != Appearance.classic) {
+          expect(
+            findDuneAsset(
+              appearance == Appearance.duneDay
+                  ? 'gurun-siang-buram'
+                  : 'gurun-malam-buram',
+            ),
+            findsOneWidget,
+          );
+        }
         expect(
           tester.widget<Text>(find.byKey(const Key('backup-summary'))).data,
           '128 transaksi · 6 anggaran · 15 kategori',

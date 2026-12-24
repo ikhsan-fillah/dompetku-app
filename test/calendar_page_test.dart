@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'support/dune_asset.dart';
 
 import 'calendar_controller_test.dart'
     show FakeNoSpend, FakeTransactions, expense;
@@ -128,6 +129,14 @@ void main() {
         (tester) async {
           await open(tester, appearance: appearance, textScale: scale);
           expect(find.byType(DunePage), findsOneWidget);
+          expect(
+            findDuneAsset(
+              appearance == Appearance.duneDay ? 'gurun-siang' : 'gurun-malam',
+            ),
+            findsOneWidget,
+          );
+          expect(findDuneAsset('moon-krelln'), findsOneWidget);
+          expect(findDuneAsset('moon-muaddib'), findsOneWidget);
           await flow(tester);
         },
       );

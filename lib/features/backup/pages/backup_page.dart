@@ -11,6 +11,7 @@ import '../../../core/theme/dune/dune_theme.dart';
 import '../../../core/theme/skin.dart';
 import '../../../core/widgets/app_chip.dart';
 import '../../../core/widgets/dune/dune_page.dart';
+import '../../../core/widgets/dune/dune_scene.dart';
 import '../../../core/widgets/skin_card.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text.dart';
@@ -93,8 +94,11 @@ class BackupPage extends StatelessWidget {
         ? DuneScope(
             isDay: appearance == Appearance.duneDay,
             child: Builder(
-              builder: (context) =>
-                  DunePage(title: 'Cadangan data'.tr, child: _list(context)),
+              builder: (context) => DunePage(
+                scene: DuneScene.cadangan,
+                title: 'Cadangan data'.tr,
+                child: _list(context),
+              ),
             ),
           )
         : Scaffold(

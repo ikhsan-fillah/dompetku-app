@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'support/dune_asset.dart';
 
 class _Goals implements GoalRepository {
   _Goals(this.items);
@@ -190,6 +191,14 @@ void main() {
             percent: 16,
           );
           expect(find.byType(DunePage), findsOneWidget);
+          expect(
+            findDuneAsset(
+              appearance == Appearance.duneDay
+                  ? 'gurun-siang-buram'
+                  : 'gurun-malam-buram',
+            ),
+            findsOneWidget,
+          );
           expect(find.text('Rp 1.250.000'), findsOneWidget);
           expect(find.text('13%'), findsOneWidget);
           expect(

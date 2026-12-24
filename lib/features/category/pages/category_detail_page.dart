@@ -12,6 +12,7 @@ import '../../../core/theme/duotone_icon.dart';
 import '../../../core/widgets/dune/dune_button.dart';
 import '../../../core/widgets/dune/dune_list.dart';
 import '../../../core/widgets/dune/dune_page.dart';
+import '../../../core/widgets/dune/dune_scene.dart';
 import '../../../core/widgets/dune/dune_surface.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -80,6 +81,7 @@ class _CategoryDetailPageState extends State<CategoryDetailPage> {
       final sortNewest =
           controller.sort.value == CategoryTransactionSort.newest;
       return DunePage(
+        scene: DuneScene.kategoriDetail,
         title: category?.displayName ?? 'Detail kategori'.tr,
         action: DuneChip(
           label: sortNewest ? 'Terbaru'.tr : 'Terlama'.tr,

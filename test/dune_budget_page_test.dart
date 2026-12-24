@@ -10,6 +10,7 @@ import 'package:dompetku_app/features/shell/controllers/main_shell_controller.da
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'support/dune_asset.dart';
 
 class _Repository implements BudgetRepository {
   @override
@@ -104,6 +105,7 @@ void main() {
   ) async {
     fill();
     await show(tester);
+    expect(findDuneAsset('gurun-senja-buram'), findsOneWidget);
     // Batas total 800.000, terpakai 450.000, sisa 350.000.
     expect(find.text('Rp 350.000'), findsOneWidget);
     expect(find.text('Sisa batas'), findsOneWidget);
