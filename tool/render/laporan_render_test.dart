@@ -37,7 +37,7 @@ TransactionModel _tx(
   return TransactionModel(
     id: null,
     type: type,
-    title: merchant ?? 'Catatan',
+    title: merchant ?? 'Catatan ${amount}',
     amount: amount,
     transactionDate: date,
     categoryId: category,

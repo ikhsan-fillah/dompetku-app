@@ -939,6 +939,7 @@ class _FlowBar extends StatelessWidget {
         alignment: Alignment.centerLeft,
         child: FractionallySizedBox(
           widthFactor: value.clamp(0.0, 1.0).toDouble().clamp(0.02, 1.0),
+          heightFactor: 1,
           child: DecoratedBox(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(8),
@@ -1165,7 +1166,10 @@ class _Divider extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(
     height: 1,
-    child: ColoredBox(color: DuneTokens.of(context).hairline),
+    width: double.infinity,
+    child: ColoredBox(
+      color: DuneTokens.of(context).text.withValues(alpha: 0.16),
+    ),
   );
 }
 
@@ -1497,14 +1501,14 @@ class _MiniBar extends StatelessWidget {
         builder: (context, value) => ClipRRect(
           borderRadius: BorderRadius.circular(3),
           child: Stack(
+            fit: StackFit.expand,
             children: [
-              Positioned.fill(
-                child: ColoredBox(color: tokens.hairline),
-              ),
+              ColoredBox(color: tokens.panelRim.withValues(alpha: 0.5)),
               Align(
                 alignment: Alignment.centerLeft,
                 child: FractionallySizedBox(
                   widthFactor: value.clamp(0.03, 1.0),
+                  heightFactor: 1,
                   child: ColoredBox(color: color),
                 ),
               ),
