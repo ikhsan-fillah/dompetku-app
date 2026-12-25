@@ -158,18 +158,55 @@ class _Balance extends StatelessWidget {
                       child: Align(
                         alignment: AlignmentDirectional.centerStart,
                         widthFactor: 1,
-                        child: Text(
-                          month == null
-                              ? 'Saldo periode ini'.tr
-                              : 'Saldo @month'.trParams({
-                                  'month': AppLanguage.monthLong(month),
-                                }),
-                          style: DuneText.body(
-                            context,
-                            size: 13,
-                            weight: FontWeight.w600,
-                            color: tokens.textSoft,
-                          ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              month == null
+                                  ? 'Saldo periode ini'.tr
+                                  : 'Saldo @month'.trParams({
+                                      'month': AppLanguage.monthLong(month),
+                                    }),
+                              style: DuneText.body(
+                                context,
+                                size: 13,
+                                weight: FontWeight.w600,
+                                color: tokens.textSoft,
+                              ),
+                            ),
+                            // Tanggal dari dan sampai, sama seperti di Tally
+                            // klasik; ketuk untuk mengganti periode.
+                            if (range case final shown?)
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      DateLabel.range(shown),
+                                      key: const ValueKey('balance-range'),
+                                      style: DuneText.body(
+                                        context,
+                                        size: 13,
+                                        weight: FontWeight.w700,
+                                        color: tokens.accent,
+                                      ),
+                                    ),
+                                  ),
+                                  if (onPickPeriod != null) ...[
+                                    const SizedBox(width: 4),
+                                    RotatedBox(
+                                      quarterTurns: 1,
+                                      child: Icon(
+                                        DuneIcons.kanan,
+                                        size: 14,
+                                        color: tokens.accent,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                          ],
                         ),
                       ),
                     ),

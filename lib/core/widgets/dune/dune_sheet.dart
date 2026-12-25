@@ -152,11 +152,6 @@ class _DuneScreenSheet extends StatelessWidget {
   }
 }
 
-/// Konteks dengan tema klasik, untuk membuka lembar lama yang belum punya
-/// versi Dune. Tanpa ini teks gelapnya bercampur dengan warna Dune.
-BuildContext classicContext(BuildContext context) =>
-    Navigator.of(context, rootNavigator: true).context;
-
 class _SheetFrame extends StatelessWidget {
   const _SheetFrame({required this.title, required this.child});
 

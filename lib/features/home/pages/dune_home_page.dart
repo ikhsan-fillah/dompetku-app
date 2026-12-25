@@ -20,7 +20,6 @@ import '../../drafts/widgets/drafts_banner.dart';
 import '../../../core/widgets/dune/dune_sand.dart';
 import '../../../core/widgets/dune/dune_words.dart';
 import '../../../core/widgets/dune/dune_scene.dart';
-import '../../../core/widgets/dune/dune_sheet.dart';
 import '../../../core/widgets/dune/dune_surface.dart';
 import '../../../core/widgets/dune/dune_warm_up.dart';
 import '../../../core/widgets/motion.dart';
@@ -122,10 +121,8 @@ class DuneHomePage extends StatelessWidget {
                     DuneHomeGate(
                       summary: state.data?.summary,
                       range: controller.range.value,
-                      onPickPeriod: () => PeriodPickerSheet.show(
-                        classicContext(context),
-                        controller,
-                      ),
+                      onPickPeriod: () =>
+                          PeriodPickerSheet.show(context, controller),
                     ),
                   const SizedBox(height: 18),
                   const _Shortcuts(),

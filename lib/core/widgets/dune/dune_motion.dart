@@ -1,3 +1,4 @@
+import '../../theme/dune/dune_route_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -179,7 +180,7 @@ class DuneDepthTransition extends CustomTransition {
 /// bawahnya ikut bergerak mundur.
 GetPageRoute<T> duneRoute<T>(Widget Function() page, {String? name}) =>
     GetPageRoute<T>(
-      page: page,
+      page: () => DuneRouteTheme(child: page()),
       routeName: name,
       settings: RouteSettings(name: name),
       customTransition: DuneDepthTransition(),

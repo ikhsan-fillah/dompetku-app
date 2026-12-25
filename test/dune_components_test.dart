@@ -161,7 +161,6 @@ void main() {
     await tester.pumpAndSettle();
     await sheet;
 
-    expect(DuneTokens.maybeOf(classicContext(page)), isNull);
   });
 
   testWidgets('toast mengikuti tema yang dipilih', (tester) async {

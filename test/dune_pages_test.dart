@@ -289,6 +289,13 @@ void main() {
           findsOneWidget,
         );
         expect(find.text('Air tersimpan bulan ini'), findsOneWidget);
+        // Tanggal dari dan sampai tampil di bawah label.
+        expect(
+          find.text(
+            DateLabel.range(Get.find<DashboardController>().range.value),
+          ),
+          findsOneWidget,
+        );
         // Empat pintasan, Kalender pindah ke kepala.
         for (final name in ['Laporan', 'Tabungan', 'Berulang', 'Rekap']) {
           expect(find.text(name), findsWidgets);

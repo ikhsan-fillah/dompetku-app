@@ -20,6 +20,7 @@ import '../../features/category/pages/category_manage_page.dart';
 import '../../features/autodetect/pages/auto_detect_page.dart';
 import '../../features/profile/pages/dune_cover_page.dart';
 import '../../features/profile/pages/theme_page.dart';
+import '../../core/theme/dune/dune_route_theme.dart';
 import '../../core/widgets/dune/dune_motion.dart';
 import '../../features/recap/pages/recaps_page.dart';
 import '../../features/drafts/controllers/draft_controller.dart';
@@ -256,9 +257,10 @@ class AppPages {
 
   static List<GetPage> _withDepth(List<GetPage> pages) => [
     for (final page in pages)
-      page.customTransition != null
-          ? page
-          : page.copy(customTransition: DuneDepthTransition()),
+      page.copy(
+        page: () => DuneRouteTheme(child: page.page()),
+        customTransition: page.customTransition ?? DuneDepthTransition(),
+      ),
   ];
 }
 
