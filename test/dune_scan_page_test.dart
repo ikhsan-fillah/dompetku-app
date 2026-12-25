@@ -9,7 +9,6 @@ import 'package:dompetku_app/features/transaction/controllers/transaction_form_c
 import 'package:dompetku_app/features/transaction/models/transaction_model.dart';
 import 'package:dompetku_app/features/transaction/repositories/transaction_repository.dart';
 import 'package:dompetku_app/features/transaction/widgets/transaction_form_sheet.dart';
-import 'package:dompetku_app/core/i18n/app_translations.dart';
 import 'package:dompetku_app/core/theme/app_theme.dart';
 import 'package:dompetku_app/core/theme/dune/dune_theme.dart';
 import 'package:dompetku_app/features/receipt/services/receipt_sight.dart';

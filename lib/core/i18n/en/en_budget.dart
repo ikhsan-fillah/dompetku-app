@@ -1,4 +1,5 @@
 const Map<String, String> enBudget = {
+  'Atur ulang filter': 'Reset filters',
   'Sama dengan bulan lalu': 'Same as last month',
   '@count kali': '@count times',
   'Jika tombolnya abu-abu (Android 13+), buka Info aplikasi, ketuk ⋮ > "Izinkan pengaturan terbatas", lalu kembali dan aktifkan.':
