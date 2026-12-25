@@ -68,6 +68,14 @@ class TransactionController extends GetxController {
       (categoryIds.isEmpty ? 0 : 1) +
       (minAmount.value != null || maxAmount.value != null ? 1 : 0) +
       (filterRange.value == null ? 0 : 1);
+
+  /// Ada kata cari, jenis, metode, atau saringan lembar yang sedang aktif.
+  bool get hasCriteria =>
+      query.value.trim().isNotEmpty ||
+      activeFilterCount > 0 ||
+      paymentKey.value != null ||
+      filter.value != TransactionTypeFilter.all;
+
   final hasMore = true.obs;
   final isLoadingMore = false.obs;
 
@@ -121,6 +129,14 @@ class TransactionController extends GetxController {
   void setFilter(TransactionTypeFilter value) {
     if (filter.value == value) return;
     filter.value = value;
+    _resetPagedLoad();
+  }
+
+  /// Memilih chip jenis sekaligus melepas chip metode, dengan satu kali muat.
+  void selectType(TransactionTypeFilter value) {
+    if (filter.value == value && paymentKey.value == null) return;
+    filter.value = value;
+    paymentKey.value = null;
     _resetPagedLoad();
   }
 
@@ -206,6 +222,20 @@ class TransactionController extends GetxController {
     this.minAmount.value = minAmount;
     this.maxAmount.value = maxAmount;
     filterRange.value = range;
+    _resetPagedLoad();
+  }
+
+  /// Menghapus semua kriteria (kata cari, jenis, metode, kategori, nominal,
+  /// rentang saringan) dengan satu kali muat ulang. Urutan dibiarkan.
+  void resetCriteria() {
+    _queryDebounce?.cancel();
+    query.value = '';
+    filter.value = TransactionTypeFilter.all;
+    paymentKey.value = null;
+    categoryIds.clear();
+    minAmount.value = null;
+    maxAmount.value = null;
+    filterRange.value = null;
     _resetPagedLoad();
   }
 
@@ -356,9 +386,7 @@ class TransactionController extends GetxController {
     }
     isLoadingMore.value = true;
     try {
-      final page = await pageRepository.getPage(
-        _request(offset: _loadedCount),
-      );
+      final page = await pageRepository.getPage(_request(offset: _loadedCount));
       _collectPayments(page);
       final current = state.value.data ?? const <TransactionModel>[];
       final combined = [...current, ...page];
@@ -462,7 +490,6 @@ class TransactionController extends GetxController {
     }
   }
 }
-
 
 /// Satu chip metode pembayaran di Transaksi.
 class PaymentChoice {

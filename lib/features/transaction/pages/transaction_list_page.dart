@@ -192,6 +192,24 @@ class _TransactionListPageState extends State<TransactionListPage> {
     TransactionSort.kategoriAZ => 'Kategori'.tr,
   };
 
+  /// Tanpa hasil karena kriteria: selalu beri jalan mengatur ulang.
+  Widget _noResults() => AppEmptyView(
+    icon: LucideIcons.search,
+    title: 'Tidak ada hasil'.tr,
+    message: 'Coba kata kunci atau filter lain.'.tr,
+    action: _controller.hasCriteria
+        ? AppButton(
+            label: 'Atur ulang filter'.tr,
+            icon: LucideIcons.rotateCcw,
+            expand: false,
+            onPressed: () {
+              _search.clear();
+              _controller.resetCriteria();
+            },
+          )
+        : null,
+  );
+
   Widget _body() {
     final state = _controller.state.value;
     switch (state.status) {
@@ -204,6 +222,7 @@ class _TransactionListPageState extends State<TransactionListPage> {
           onRetry: () => _controller.load(),
         );
       case ResourceStatus.empty:
+        if (_controller.hasCriteria) return _noResults();
         return AppEmptyView(
           icon: LucideIcons.receiptText,
           title: 'Belum ada transaksi'.tr,
@@ -217,13 +236,7 @@ class _TransactionListPageState extends State<TransactionListPage> {
         );
       case ResourceStatus.success:
         final result = _controller.list;
-        if (result.isEmpty) {
-          return AppEmptyView(
-            icon: LucideIcons.search,
-            title: 'Tidak ada hasil'.tr,
-            message: 'Coba kata kunci atau filter lain.'.tr,
-          );
-        }
+        if (result.isEmpty) return _noResults();
         final entries = <_TransactionEntry>[];
         if (result.isGrouped) {
           for (final group in result.groups) {

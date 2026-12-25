@@ -104,6 +104,7 @@ const Map<String, String> enTransaction = {
   'Isi sendiri': 'Fill in myself',
   'Tercatat @amount': 'Recorded @amount',
   'Cari': 'Search',
+  'Atur ulang filter': 'Reset filters',
   'Tutup pencarian': 'Close search',
   'Metode pembayaran': 'Payment method',
   'Nama anggaran (opsional)': 'Budget name (optional)',

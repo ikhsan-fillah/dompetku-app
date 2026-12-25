@@ -169,6 +169,24 @@ void main() {
     expect(find.text('Tidak ada hasil'), findsOneWidget);
   });
 
+  testWidgets(
+    'tanpa hasil karena kriteria: tombol atur ulang melepas semuanya',
+    (tester) async {
+      await _open(tester);
+      await tester.enterText(find.byType(TextField), 'zzzz');
+      await tester.pumpAndSettle();
+      expect(find.text('Tidak ada hasil'), findsOneWidget);
+      await tester.tap(find.text('Atur ulang filter'));
+      await tester.pumpAndSettle();
+      expect(find.text('Tidak ada hasil'), findsNothing);
+      expect(Get.find<TransactionController>().hasCriteria, isFalse);
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        '',
+      );
+    },
+  );
+
   testWidgets('geser kartu menampilkan Edit dan Hapus; hapus tanpa dialog', (
     tester,
   ) async {

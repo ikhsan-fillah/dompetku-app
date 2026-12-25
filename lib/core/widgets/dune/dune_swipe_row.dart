@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
@@ -52,11 +53,34 @@ class _DuneSwipeRowState extends State<DuneSwipeRow>
     ..addListener(() => setState(() {}));
   int _stage = 0;
   bool _gone = false;
+  bool _dragging = false;
+
+  ValueNotifier<bool>? _scrolling;
 
   bool get _open => _x.value <= -DuneSwipeRow.reveal + 1;
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Gulir tegak daftar menutup baris yang terbuka, supaya tombol hapus tidak
+    // tertinggal terbuka di baris yang sudah bergeser jauh.
+    final next = Scrollable.maybeOf(context)?.position.isScrollingNotifier;
+    if (!identical(next, _scrolling)) {
+      _scrolling?.removeListener(_onScroll);
+      _scrolling = next?..addListener(_onScroll);
+    }
+  }
+
+  void _onScroll() {
+    if ((_scrolling?.value ?? false) && _x.value != 0 && !_gone && !_dragging) {
+      if (_opened == this) _opened = null;
+      close();
+    }
+  }
+
+  @override
   void dispose() {
+    _scrolling?.removeListener(_onScroll);
     if (_opened == this) _opened = null;
     _x.dispose();
     super.dispose();
@@ -74,12 +98,25 @@ class _DuneSwipeRowState extends State<DuneSwipeRow>
 
   void close() => _springTo(0);
 
+  void _start(DragStartDetails details) {
+    if (_gone) return;
+    _dragging = true;
+    _x.stop();
+    // Baris lain yang terbuka menutup begitu jari mulai menggeser baris ini.
+    if (_opened != null && _opened != this) _opened!.close();
+  }
+
   void _update(DragUpdateDetails details) {
     if (_gone) return;
     var next = _x.value + details.delta.dx;
     if (widget.onEdit == null && next > 0) next = 0;
-    // Tahanan lembut di ujung.
-    if (next > DuneSwipeRow.editAt) next = _x.value + details.delta.dx * 0.35;
+    // Tahanan lembut di ujung kanan: bagian gerak melewati ambang ubah
+    // ditempuh baris hanya sepertiganya.
+    if (next > DuneSwipeRow.editAt) {
+      final dx = details.delta.dx;
+      final free = math.max(0.0, DuneSwipeRow.editAt - _x.value);
+      next = dx > free ? _x.value + free + (dx - free) * 0.35 : _x.value + dx;
+    }
     _x.value = next;
     final stage = next <= -DuneSwipeRow.deleteAt
         ? 2
@@ -94,12 +131,30 @@ class _DuneSwipeRowState extends State<DuneSwipeRow>
     }
   }
 
+  /// Gestur dibatalkan (mis. induk merebut gulir): berhenti di posisi diam
+  /// terdekat, tanpa memicu hapus atau ubah.
+  void _cancel() {
+    _dragging = false;
+    if (_gone) return;
+    _stage = 0;
+    if (_x.value <= -DuneSwipeRow.settle) {
+      _opened?.close();
+      _opened = this;
+      _springTo(-DuneSwipeRow.reveal);
+    } else {
+      if (_opened == this) _opened = null;
+      _springTo(0);
+    }
+  }
+
   void _end(DragEndDetails details) {
+    _dragging = false;
     if (_gone) return;
     final v = details.velocity.pixelsPerSecond.dx;
     final x = _x.value;
     _stage = 0;
-    if (x <= -DuneSwipeRow.deleteAt || (v < -2200 && x < -DuneSwipeRow.settle)) {
+    if (x <= -DuneSwipeRow.deleteAt ||
+        (v < -2200 && x < -DuneSwipeRow.settle)) {
       _delete(v);
     } else if (x <= -DuneSwipeRow.settle) {
       _opened?.close();
@@ -177,6 +232,7 @@ class _DuneSwipeRowState extends State<DuneSwipeRow>
           children: [
             if (x < 0)
               Positioned(
+                key: const ValueKey('swipe-delete'),
                 right: 0,
                 top: 5.5,
                 child: button(
@@ -188,6 +244,7 @@ class _DuneSwipeRowState extends State<DuneSwipeRow>
               ),
             if (x > 0 && widget.onEdit != null)
               Positioned(
+                key: const ValueKey('swipe-edit'),
                 left: 0,
                 top: 5.5,
                 child: button(
@@ -200,14 +257,22 @@ class _DuneSwipeRowState extends State<DuneSwipeRow>
                   },
                 ),
               ),
+            // Lapisan geser ikut bergeser bersama baris, sehingga tombol yang
+            // tersingkap di baliknya tetap menerima ketukan.
+            // Berkunci: tombol di atasnya muncul dan hilang di tengah geser,
+            // dan tanpa kunci elemen lapisan ini ikut diganti sehingga gestur
+            // yang sedang berjalan terputus setelah gerakan pertama.
             Positioned.fill(
-              child: GestureDetector(
-                behavior: HitTestBehavior.translucent,
-                onHorizontalDragUpdate: _update,
-                onHorizontalDragEnd: _end,
-                onTap: _open ? close : null,
-                child: Transform.translate(
-                  offset: Offset(x, 0),
+              key: const ValueKey('swipe-layer'),
+              child: Transform.translate(
+                offset: Offset(x, 0),
+                child: GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onHorizontalDragStart: _start,
+                  onHorizontalDragUpdate: _update,
+                  onHorizontalDragEnd: _end,
+                  onHorizontalDragCancel: _cancel,
+                  onTap: _open ? close : null,
                   child: IgnorePointer(ignoring: _open, child: widget.child),
                 ),
               ),

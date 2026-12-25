@@ -305,6 +305,13 @@ class _DuneTransactionListPageState extends State<DuneTransactionListPage> {
     _controller.setQuery('');
   }
 
+  /// Menghapus semua kriteria sekaligus, termasuk teks di kolom cari.
+  void _resetCriteria() {
+    AppHaptics.sel();
+    _search.clear();
+    _controller.resetCriteria();
+  }
+
   String _periodLabel(DateRange? range) {
     if (range == null) return 'Keluar sepanjang waktu'.tr;
     final month = DateLabel.monthOf(range);
@@ -327,11 +334,7 @@ class _DuneTransactionListPageState extends State<DuneTransactionListPage> {
       resizeToAvoidBottomInset: false,
       body: Obx(() {
         final state = _controller.state.value;
-        final criteria =
-            _controller.query.value.trim().isNotEmpty ||
-            _controller.activeFilterCount > 0 ||
-            _controller.paymentKey.value != null ||
-            _controller.filter.value != TransactionTypeFilter.all;
+        final criteria = _controller.hasCriteria;
         final loading =
             state.status == ResourceStatus.idle ||
             state.status == ResourceStatus.loading;
@@ -370,8 +373,11 @@ class _DuneTransactionListPageState extends State<DuneTransactionListPage> {
                 inset: inset,
                 searchKey: _searchKey,
                 controller: _search,
+                tx: _controller,
                 onChanged: _controller.setQuery,
                 onClear: _clearSearch,
+                onFilter: _openSortFilter,
+                onReset: _resetCriteria,
               )
             else ...[
               _Header(
@@ -473,51 +479,51 @@ class _DuneTransactionListPageState extends State<DuneTransactionListPage> {
       onRefresh: () => _controller.load(),
       top: 4,
       child: ListView.builder(
-      controller: _scroll,
-      physics: DuneRefresh.physics,
-      padding: const EdgeInsets.only(top: 18, bottom: 190),
-      itemCount: entries.length + 2 + more,
-      itemBuilder: (context, index) {
-        if (index == 0) {
-          return _Filters(
-            searchKey: _searchKey,
-            search: _search,
-            onSearch: _controller.setQuery,
-            onClear: _clearSearch,
-            onFilter: _openSortFilter,
-            controller: _controller,
-          );
-        }
-        if (index == entries.length + 1) {
-          return more == 1
-              ? const Padding(
-                  padding: EdgeInsets.all(16),
-                  child: Center(child: CircularProgressIndicator()),
-                )
-              : const SizedBox.shrink();
-        }
-        final entry = entries[index - 1];
-        return switch (entry) {
-          _DayEntry() => _DayHeader(
-            label: entry.label,
-            spent: entry.spent,
-            top: index == 1 ? 11 : 16,
-          ),
-          _RowEntry() => DuneFlightRow(
-            key: ValueKey('tx-${entry.item.id}'),
-            id: entry.item.id,
-            child: _TransactionRow(
-              item: entry.item,
-              model: byId[entry.item.id],
-              first: entry.first,
-              withDate: entry.withDate,
-              onOpen: () => _openSheet(entry.item.id),
-              onEdit: () => _edit(entry.item.id),
-              onDelete: () => _delete(entry.item.id),
+        controller: _scroll,
+        physics: DuneRefresh.physics,
+        padding: const EdgeInsets.only(top: 18, bottom: 190),
+        itemCount: entries.length + 2 + more,
+        itemBuilder: (context, index) {
+          if (index == 0) {
+            return _Filters(
+              searchKey: _searchKey,
+              search: _search,
+              onSearch: _controller.setQuery,
+              onClear: _clearSearch,
+              onFilter: _openSortFilter,
+              controller: _controller,
+            );
+          }
+          if (index == entries.length + 1) {
+            return more == 1
+                ? const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                : const SizedBox.shrink();
+          }
+          final entry = entries[index - 1];
+          return switch (entry) {
+            _DayEntry() => _DayHeader(
+              label: entry.label,
+              spent: entry.spent,
+              top: index == 1 ? 11 : 16,
             ),
-          ),
-        };
-      },
+            _RowEntry() => DuneFlightRow(
+              key: ValueKey('tx-${entry.item.id}'),
+              id: entry.item.id,
+              child: _TransactionRow(
+                item: entry.item,
+                model: byId[entry.item.id],
+                first: entry.first,
+                withDate: entry.withDate,
+                onOpen: () => _openSheet(entry.item.id),
+                onEdit: () => _edit(entry.item.id),
+                onDelete: () => _delete(entry.item.id),
+              ),
+            ),
+          };
+        },
       ),
     );
   }
@@ -964,47 +970,60 @@ class _Filters extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 6),
-        Obx(() {
-          final options = controller.paymentOptions.toList();
-          final type = controller.filter.value;
-          final payment = controller.paymentKey.value;
-          return SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            clipBehavior: Clip.none,
-            padding: const EdgeInsets.only(left: 20),
-            child: Row(
-              children: [
-                for (final entry in [
-                  (TransactionTypeFilter.all, 'Semua'.tr),
-                  (TransactionTypeFilter.expense, 'Pengeluaran'.tr),
-                  (TransactionTypeFilter.income, 'Pemasukan'.tr),
-                ])
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: DuneRingChip(
-                      label: entry.$2,
-                      selected: type == entry.$1 && payment == null,
-                      onTap: () {
-                        controller.setPayment(null);
-                        controller.setFilter(entry.$1);
-                      },
-                    ),
-                  ),
-                for (final option in options)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: DuneRingChip(
-                      label: option.label,
-                      selected: payment == option.key,
-                      onTap: () => controller.setPayment(option.key),
-                    ),
-                  ),
-              ],
-            ),
-          );
-        }),
+        _TypeChips(controller: controller),
       ],
     );
+  }
+}
+
+/// Baris chip jenis (Semua/Pengeluaran/Pemasukan) dan metode pembayaran yang
+/// bisa digulir mendatar. Dipakai di daftar dan di keadaan tanpa hasil supaya
+/// kriteria selalu bisa dilepas.
+class _TypeChips extends StatelessWidget {
+  const _TypeChips({required this.controller});
+
+  final TransactionController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return Obx(() {
+      final options = controller.paymentOptions.toList();
+      final type = controller.filter.value;
+      final payment = controller.paymentKey.value;
+      return SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        clipBehavior: Clip.none,
+        // Kanan diberi ruang yang sama supaya chip terakhir bisa digulir
+        // lepas dari tepi layar.
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Row(
+          children: [
+            for (final entry in [
+              (TransactionTypeFilter.all, 'Semua'.tr),
+              (TransactionTypeFilter.expense, 'Pengeluaran'.tr),
+              (TransactionTypeFilter.income, 'Pemasukan'.tr),
+            ])
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: DuneRingChip(
+                  label: entry.$2,
+                  selected: type == entry.$1 && payment == null,
+                  onTap: () => controller.selectType(entry.$1),
+                ),
+              ),
+            for (final option in options)
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: DuneRingChip(
+                  label: option.label,
+                  selected: payment == option.key,
+                  onTap: () => controller.setPayment(option.key),
+                ),
+              ),
+          ],
+        ),
+      );
+    });
   }
 }
 
@@ -1477,15 +1496,21 @@ class _EmptySearch extends StatelessWidget {
     required this.inset,
     required this.searchKey,
     required this.controller,
+    required this.tx,
     required this.onChanged,
     required this.onClear,
+    required this.onFilter,
+    required this.onReset,
   });
 
   final double inset;
   final GlobalKey searchKey;
   final TextEditingController controller;
+  final TransactionController tx;
   final ValueChanged<String> onChanged;
   final VoidCallback onClear;
+  final VoidCallback onFilter;
+  final VoidCallback onReset;
 
   @override
   Widget build(BuildContext context) {
@@ -1563,15 +1588,29 @@ class _EmptySearch extends StatelessWidget {
                     ),
                   ),
                 ),
+                Obx(
+                  () => _RoundIcon(
+                    icon: DuneIcons.filter,
+                    label: 'Urutkan & saring'.tr,
+                    badge: tx.activeFilterCount,
+                    onTap: onFilter,
+                  ),
+                ),
                 const SizedBox(width: 6),
               ],
             ),
           ),
         ),
         Positioned(
+          left: 0,
+          right: 0,
+          top: 168 + inset,
+          child: _TypeChips(controller: tx),
+        ),
+        Positioned(
           left: 32,
           right: 32,
-          top: math.min(330.0, h * 0.39) + inset,
+          top: math.max(math.min(330.0, h * 0.39), 250.0) + inset,
           child: Column(
             children: [
               Text(
@@ -1591,6 +1630,19 @@ class _EmptySearch extends StatelessWidget {
                   height: 1.5,
                 ),
               ),
+              Obx(() {
+                // Tombol hanya bila ada yang bisa dilepas; selama memuat
+                // layar ini bertahan, jadi tidak berkedip.
+                if (!tx.hasCriteria) return const SizedBox.shrink();
+                return Padding(
+                  padding: const EdgeInsets.only(top: 22),
+                  child: DuneButton(
+                    label: 'Atur ulang filter'.tr,
+                    kind: DuneButtonKind.ghost,
+                    onPressed: onReset,
+                  ),
+                );
+              }),
             ],
           ),
         ),

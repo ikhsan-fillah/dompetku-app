@@ -208,6 +208,94 @@ void main() {
     expect(find.text('Kopi'), findsNothing);
   });
 
+  // Hasil kosong karena kriteria tidak boleh menjebak: kolom cari, tombol
+  // saring, chip, dan jalan mengatur ulang harus tetap ada.
+  for (final day in [false, true]) {
+    testWidgets('tanpa hasil: kriteria masih bisa dilepas '
+        '(${day ? 'Siang' : 'Malam'})', (tester) async {
+      await _open(tester, day: day);
+      final c = Get.find<TransactionController>();
+
+      // 1. Kata cari tak cocok.
+      await tester.enterText(find.byType(TextField), 'zzz');
+      await tester.pumpAndSettle();
+      expect(find.text('Tidak ada hasil'), findsOneWidget);
+      expect(find.byIcon(DuneIcons.filter), findsOneWidget);
+      expect(find.widgetWithText(DuneRingChip, 'Semua'), findsOneWidget);
+      expect(find.widgetWithText(DuneRingChip, 'Pengeluaran'), findsOneWidget);
+      expect(find.widgetWithText(DuneRingChip, 'Pemasukan'), findsOneWidget);
+      expect(find.text('Atur ulang filter'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text('Atur ulang filter'));
+      await tester.pumpAndSettle();
+      expect(c.query.value, '');
+      expect(find.text('Tidak ada hasil'), findsNothing);
+      expect(find.text('Kopi'), findsOneWidget);
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        '',
+      );
+
+      // 2. Jenis dan nominal membuat hasil kosong; semuanya terlepas sekaligus.
+      c.applySortFilter(
+        sort: c.sort.value,
+        categoryIds: const {},
+        minAmount: 900000000,
+      );
+      c.setFilter(TransactionTypeFilter.income);
+      c.setQuery('zzz');
+      await tester.pumpAndSettle();
+      expect(find.text('Tidak ada hasil'), findsOneWidget);
+      expect(c.activeFilterCount, 1);
+      // Lencana jumlah saringan terlihat di tombol saring.
+      expect(find.text('1'), findsWidgets);
+
+      // Chip jenis di keadaan kosong bekerja: kembali ke Semua tak menolong
+      // karena kata cari dan nominal masih aktif; reset yang membersihkan.
+      await tester.tap(find.widgetWithText(DuneRingChip, 'Semua'));
+      await tester.pumpAndSettle();
+      expect(c.filter.value, TransactionTypeFilter.all);
+      expect(find.text('Tidak ada hasil'), findsOneWidget);
+      await tester.tap(find.text('Atur ulang filter'));
+      await tester.pumpAndSettle();
+      expect(c.hasCriteria, isFalse);
+      expect(c.minAmount.value, isNull);
+      expect(find.text('Kopi'), findsOneWidget);
+      expect(find.text('Atur ulang filter'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('resetCriteria menghapus semua kriteria dan memuat sekali', (
+    tester,
+  ) async {
+    await _open(tester, day: false);
+    final c = Get.find<TransactionController>();
+    c.setQuery('kopi');
+    c.setFilter(TransactionTypeFilter.expense);
+    c.setPayment('m:cash');
+    c.applySortFilter(
+      sort: TransactionSort.nominalTerbesar,
+      categoryIds: {1},
+      minAmount: 1,
+      maxAmount: 2,
+    );
+    expect(c.hasCriteria, isTrue);
+    c.resetCriteria();
+    expect(c.query.value, '');
+    expect(c.filter.value, TransactionTypeFilter.all);
+    expect(c.paymentKey.value, isNull);
+    expect(c.categoryIds, isEmpty);
+    expect(c.minAmount.value, isNull);
+    expect(c.maxAmount.value, isNull);
+    expect(c.filterRange.value, isNull);
+    expect(c.hasCriteria, isFalse);
+    // Urutan dibiarkan.
+    expect(c.sort.value, TransactionSort.nominalTerbesar);
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('keadaan kosong menawarkan tambah transaksi', (tester) async {
     await _open(tester, day: true, items: []);
     expect(find.text('Belum ada transaksi'), findsOneWidget);
