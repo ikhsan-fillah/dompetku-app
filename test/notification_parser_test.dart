@@ -188,4 +188,86 @@ void main() {
       }
     });
   });
+
+  // Contoh teks di bawah disusun mengikuti pola notifikasi yang umum; teks asli
+  // dari HP Ikhsan belum tersedia, jadi ganti dengan teks nyata bila sudah ada.
+  group('transfer dan uang masuk di BRImo, Jago, GoPay', () {
+    const parser = NotificationParser();
+
+    void expectCase(String app, String text, int amount, bool expense) {
+      final r = parser.parse(app, text);
+      expect(r, isNotNull, reason: text);
+      expect(r!.amount, amount, reason: text);
+      expect(r.isExpense, expense, reason: text);
+    }
+
+    test('BRImo transfer keluar tanpa kata kirim/bayar', () {
+      expectCase(
+        'id.co.bri.brimo',
+        'BRImo Transfer Berhasil Rp150.000 ke BUDI SANTOSO',
+        150000,
+        true,
+      );
+    });
+
+    test('nama penerima tidak dianggap uang masuk', () {
+      expectCase(
+        'id.co.bri.brimo',
+        'Transfer ke rekening penerima ANDI Rp75.000 berhasil',
+        75000,
+        true,
+      );
+    });
+
+    test('Jago transfer keluar dan uang masuk', () {
+      expectCase(
+        'com.jago.digitalBanking',
+        'Kamu berhasil transfer Rp200.000,00 ke Siti',
+        200000,
+        true,
+      );
+      expectCase(
+        'com.jago.digitalBanking',
+        'Kamu menerima Rp500.000 dari Budi',
+        500000,
+        false,
+      );
+      expectCase(
+        'com.jago.digitalBanking',
+        'Transfer dari Budi Rp50.000 ke Kantong Utama',
+        50000,
+        false,
+      );
+    });
+
+    test('GoPay kirim dan terima uang', () {
+      expectCase(
+        'com.gojek.gopay',
+        'Transfer berhasil! Kamu udah kirim Rp25.000 ke Andi',
+        25000,
+        true,
+      );
+      expectCase(
+        'com.gojek.gopay',
+        'Kamu dapat Rp30.000 dari Rina',
+        30000,
+        false,
+      );
+      expectCase(
+        'com.gojek.gopay',
+        'Pembayaran berhasil Rp18.000 ke Kopi Kenangan. Kamu dapat cashback Rp1.000',
+        18000,
+        true,
+      );
+    });
+
+    test('nominal IDR dan sisa saldo', () {
+      expectCase(
+        'com.jago.digitalBanking',
+        'Transfer IDR 100.000 berhasil. Sisa saldo Rp900.000',
+        100000,
+        true,
+      );
+    });
+  });
 }

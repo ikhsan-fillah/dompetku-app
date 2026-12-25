@@ -21,8 +21,13 @@ class NotificationParser {
       r'\botp\b|kode verifikasi|jangan bagikan|verification code';
   static const _promo = r'promo|diskon|cashback\s+\d|voucher|flash sale';
 
+  static const _income =
+      r'(terima|menerima|diterima|received|masuk|kredit|credited|dikreditkan|kiriman|mendapat|dapat rp|transfer dari|dikirim(?:kan)? (?:oleh|dari))';
+  static const _expense =
+      r'(bayar|pembayaran|paid|payment (?:to|of|successful)|sent|kirim|keluar|debit|belanja|pembelian|purchase|transfer|qris|tarik tunai|penarikan)';
+
   static final _amountPattern = RegExp(
-    r'(?:Rp\.?\s?)([0-9]{1,3}(?:[.,][0-9]{3})+|[0-9]+)',
+    r'(?:Rp\.?|IDR)\s?([0-9]{1,3}(?:[.,][0-9]{3})+|[0-9]+)',
     caseSensitive: false,
   );
 
@@ -44,14 +49,10 @@ class NotificationParser {
     );
     if (amount == null || amount <= 0) return null;
 
-    final isExpense =
-        RegExp(
-          r'(bayar|pembayaran|paid|payment (?:to|of|successful)|sent|kirim|keluar|debit|belanja|pembelian|purchase)',
-        ).hasMatch(lower) &&
-        !RegExp(r'(terima|menerima|received|masuk|cashback)').hasMatch(lower);
-    final isIncome = RegExp(
-      r'(terima|menerima|received|masuk|kredit|credited)',
-    ).hasMatch(lower);
+    // "Penerima" (nama tujuan) bukan tanda uang masuk; buang sebelum dicocokkan.
+    final words = lower.replaceAll(RegExp(r'\bpenerima\w*'), ' ');
+    final isIncome = RegExp(_income).hasMatch(words);
+    final isExpense = !isIncome && RegExp(_expense).hasMatch(words);
     if (!isExpense && !isIncome) return null;
 
     final merchant = _merchant(text);

@@ -17,14 +17,16 @@ object PaymentParser {
     )
     private val promo = Regex("promo|diskon|cashback\\s+\\d|voucher|flash sale")
     private val amountPattern = Regex(
-        "(?:Rp\\.?\\s?)([0-9]{1,3}(?:[.,][0-9]{3})+|[0-9]+)",
+        "(?:Rp\\.?|IDR)\\s?([0-9]{1,3}(?:[.,][0-9]{3})+|[0-9]+)",
         RegexOption.IGNORE_CASE,
     )
     private val expenseWords = Regex(
-        "(bayar|pembayaran|paid|payment (?:to|of|successful)|sent|kirim|keluar|debit|belanja|pembelian|purchase)",
+        "(bayar|pembayaran|paid|payment (?:to|of|successful)|sent|kirim|keluar|debit|belanja|pembelian|purchase|transfer|qris|tarik tunai|penarikan)",
     )
-    private val notExpenseWords = Regex("(terima|menerima|received|masuk|cashback)")
-    private val incomeWords = Regex("(terima|menerima|received|masuk|kredit|credited)")
+    private val incomeWords = Regex(
+        "(terima|menerima|diterima|received|masuk|kredit|credited|dikreditkan|kiriman|mendapat|dapat rp|transfer dari|dikirim(?:kan)? (?:oleh|dari))",
+    )
+    private val recipientWord = Regex("\\bpenerima\\w*")
     private val merchantPattern = Regex(
         "\\b(?:ke|at|to)\\s+(?!rekening\\b|akun\\b|kartu\\b|nomor\\b|no\\b|account\\b|your\\b|you\\b)([A-Za-z][A-Za-z0-9 .&\\-]{2,29})",
         RegexOption.IGNORE_CASE,
@@ -46,9 +48,10 @@ object PaymentParser {
         val amount = amountMatch.groupValues[1].replace(Regex("[.,]"), "").toLongOrNull()
         if (amount == null || amount <= 0) return null
 
-        val isExpense = expenseWords.containsMatchIn(lower) &&
-            !notExpenseWords.containsMatchIn(lower)
-        val isIncome = incomeWords.containsMatchIn(lower)
+        // "Penerima" (nama tujuan) bukan tanda uang masuk; buang sebelum dicocokkan.
+        val words = recipientWord.replace(lower, " ")
+        val isIncome = incomeWords.containsMatchIn(words)
+        val isExpense = !isIncome && expenseWords.containsMatchIn(words)
         if (!isExpense && !isIncome) return null
 
         return ParsedPayment(source, amount, merchant(text), isExpense)
