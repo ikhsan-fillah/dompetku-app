@@ -229,7 +229,10 @@ class _DeckState extends State<_Deck> {
               child: Text(
                 'Periksa sebelum dicatat'.tr,
                 maxLines: 1,
-                style: DuneText.title(context, size: 27).copyWith(height: 1.2, letterSpacing: -0.6),
+                style: DuneText.title(
+                  context,
+                  size: 27,
+                ).copyWith(height: 1.2, letterSpacing: -0.6),
               ),
             ),
             Positioned(
@@ -251,10 +254,8 @@ class _DeckState extends State<_Deck> {
             ),
             // Dua lapis di belakang: kaca tipis tanpa blur (blur hanya di
             // kartu depan, batas dua per halaman).
-            if (n > 2)
-              _Layer(left: 41, top: 168, height: 279, onTap: _next),
-            if (n > 1)
-              _Layer(left: 33, top: 140, height: 295, onTap: _next),
+            if (n > 2) _Layer(left: 41, top: 168, height: 279, onTap: _next),
+            if (n > 1) _Layer(left: 33, top: 140, height: 295, onTap: _next),
             Positioned(
               left: 24,
               right: 24,
@@ -355,7 +356,6 @@ class _Layer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = DuneTokens.of(context);
     return Positioned(
       left: left,
       right: left,
@@ -365,23 +365,7 @@ class _Layer extends StatelessWidget {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: onTap,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(34),
-              color: tokens.glassBase,
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  tokens.glassFill.first.withValues(alpha: 0.5),
-                  tokens.glassFill.last.withValues(alpha: 0.5),
-                ],
-              ),
-              border: Border.all(
-                color: tokens.glassRim.withValues(alpha: 0.35),
-              ),
-            ),
-          ),
+          child: const DuneThinGlass(radius: 34, child: SizedBox.expand()),
         ),
       ),
     );
@@ -412,7 +396,6 @@ class _Actions extends StatelessWidget {
           size: 68,
           iconSize: 26,
           iconColor: tokens.danger,
-          glossy: true,
           onTap: () {
             AppHaptics.tick();
             onDismiss();
@@ -422,7 +405,6 @@ class _Actions extends StatelessWidget {
         DuneRoundButton(
           icon: DuneIcons.ubah,
           label: 'Ubah draf'.tr,
-          glossy: true,
           size: 54,
           iconSize: 22,
           onTap: () {
@@ -452,8 +434,16 @@ class _Actions extends StatelessWidget {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      Color.lerp(DuneTokens.night.earn, const Color(0xFFFFFFFF), 0.62)!,
-                      Color.lerp(DuneTokens.night.earn, const Color(0xFFFFFFFF), 0.12)!,
+                      Color.lerp(
+                        DuneTokens.night.earn,
+                        const Color(0xFFFFFFFF),
+                        0.62,
+                      )!,
+                      Color.lerp(
+                        DuneTokens.night.earn,
+                        const Color(0xFFFFFFFF),
+                        0.12,
+                      )!,
                     ],
                   ),
                   boxShadow: [
@@ -568,8 +558,7 @@ class _FrontCardState extends State<_FrontCard>
       next = _dx + free + (dx - free) * 0.35;
     }
     setState(() => _dx = next);
-    final armed =
-        next >= DuneSwipeRow.editAt || next <= -DuneSwipeRow.deleteAt;
+    final armed = next >= DuneSwipeRow.editAt || next <= -DuneSwipeRow.deleteAt;
     if (armed && !_armed) AppHaptics.lift();
     _armed = armed;
   }
@@ -641,94 +630,94 @@ class _FrontCardState extends State<_FrontCard>
           constraints: BoxConstraints(minHeight: box.maxHeight),
           child: IntrinsicHeight(
             child: Padding(
-      padding: const EdgeInsets.fromLTRB(22, 23, 22, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: _brand(tokens, draft.source),
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                child: Text(
-                  _initials(draft.source),
-                  style: DuneText.body(
-                    context,
-                    size: 13,
-                    weight: FontWeight.w800,
-                    color: const Color(0xFFFFFFFF),
-                    height: 1,
+              padding: const EdgeInsets.fromLTRB(22, 23, 22, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 42,
+                        height: 42,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: _brand(tokens, draft.source),
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                        child: Text(
+                          _initials(draft.source),
+                          style: DuneText.body(
+                            context,
+                            size: 13,
+                            weight: FontWeight.w800,
+                            color: const Color(0xFFFFFFFF),
+                            height: 1,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              draft.source.tr,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: DuneText.body(
+                                context,
+                                size: 15,
+                                weight: FontWeight.w700,
+                                height: 1.5,
+                              ),
+                            ),
+                            Text(
+                              _when(draft),
+                              style: DuneText.body(
+                                context,
+                                size: 13,
+                                weight: FontWeight.w400,
+                                color: tokens.textSoft,
+                                height: 1.5,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      draft.source.tr,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: DuneText.body(
-                        context,
-                        size: 15,
-                        weight: FontWeight.w700,
-                        height: 1.5,
+                  const SizedBox(height: 31),
+                  Text(
+                    '${income ? '+ ' : ''}${formatIdr(draft.amount)}',
+                    maxLines: 1,
+                    style: DuneText.amount(
+                      context,
+                      size: 44,
+                      color: income ? tokens.earn : null,
+                    ).copyWith(height: 1.55),
+                  ),
+                  if (draft.merchant != null && draft.merchant!.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        draft.merchant!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: DuneText.body(
+                          context,
+                          size: 16,
+                          weight: FontWeight.w400,
+                          height: 1.55,
+                        ),
                       ),
                     ),
-                    Text(
-                      _when(draft),
-                      style: DuneText.body(
-                        context,
-                        size: 13,
-                        weight: FontWeight.w400,
-                        color: tokens.textSoft,
-                        height: 1.5,
-                      ),
-                    ),
-                  ],
-                ),
+                  const Spacer(),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 25),
+                    child: _Chips(draft: draft, controller: widget.controller),
+                  ),
+                ],
               ),
-            ],
-          ),
-          const SizedBox(height: 31),
-          Text(
-            '${income ? '+ ' : ''}${formatIdr(draft.amount)}',
-            maxLines: 1,
-            style: DuneText.amount(
-              context,
-              size: 44,
-              color: income ? tokens.earn : null,
-            ).copyWith(height: 1.55),
-          ),
-          if (draft.merchant != null && draft.merchant!.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(
-              draft.merchant!,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: DuneText.body(
-                context,
-                size: 16,
-                weight: FontWeight.w400,
-                                height: 1.55,
-              ),
-            ),
-            ),
-          const Spacer(),
-          Padding(
-            padding: const EdgeInsets.only(bottom: 25),
-            child: _Chips(draft: draft, controller: widget.controller),
-          ),
-        ],
-      ),
             ),
           ),
         ),
@@ -807,25 +796,8 @@ class _FrontCardState extends State<_FrontCard>
                   child: DuneGlass(
                     radius: 34,
                     padding: EdgeInsets.zero,
-                    child: tokens.isDay
-                        ? DecoratedBox(
-                            // Siang: kaca lebih putih di atas, menyerap pasir
-                            // di bawah, seperti acuan.
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                stops: const [0, 0.55, 1],
-                                colors: [
-                                  tokens.glassFill.first.withValues(alpha: 0.9),
-                                  tokens.glassFill.first.withValues(alpha: 0.55),
-                                  tokens.glassFill.first.withValues(alpha: 0.2),
-                                ],
-                              ),
-                            ),
-                            child: _content(context),
-                          )
-                        : _content(context),
+                    sandFade: true,
+                    child: _content(context),
                   ),
                 ),
                 if (stamp != null) stamp,
@@ -855,8 +827,7 @@ class _Chips extends StatelessWidget {
       if (!ok && context.mounted) {
         AppToast.show(
           context: context,
-          title:
-              controller.error.value ?? 'Gagal menyimpan perubahan.'.tr,
+          title: controller.error.value ?? 'Gagal menyimpan perubahan.'.tr,
           kind: ToastKind.error,
         );
       }
@@ -913,43 +884,40 @@ class _Pill extends StatelessWidget {
       excludeSemantics: true,
       child: DunePress(
         onTap: onTap,
-        child: Container(
-          height: 36,
-          padding: EdgeInsets.symmetric(horizontal: icon == null ? 16 : 18),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            color: filled
-                ? tokens.text
-                : (tokens.isDay
-                      ? tokens.glassFill.first.withValues(alpha: 0.85)
-                      : tokens.background.withValues(alpha: 0.6)),
-            border: filled ? null : Border.all(color: tokens.controlRim),
-          ),
-          child: Center(
-            widthFactor: 1,
-            child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (icon != null) ...[
-                Icon(icon, size: 18, color: ink),
-                const SizedBox(width: 8),
-              ],
-              Flexible(
-                child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: DuneText.body(
-                  context,
-                  size: 13,
-                  weight: FontWeight.w600,
-                  color: ink,
-                  height: 1.2,
-                ),
+        child: DuneThinGlass(
+          radius: 999,
+          base: filled ? tokens.text : null,
+          tint: filled ? tokens.text : null,
+          edgeProgress: filled ? 0 : 1,
+          child: Container(
+            height: 36,
+            padding: EdgeInsets.symmetric(horizontal: icon == null ? 16 : 18),
+            child: Center(
+              widthFactor: 1,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (icon != null) ...[
+                    Icon(icon, size: 18, color: ink),
+                    const SizedBox(width: 8),
+                  ],
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: DuneText.body(
+                        context,
+                        size: 13,
+                        weight: FontWeight.w600,
+                        color: ink,
+                        height: 1.2,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              ),
-            ],
-          ),
+            ),
           ),
         ),
       ),

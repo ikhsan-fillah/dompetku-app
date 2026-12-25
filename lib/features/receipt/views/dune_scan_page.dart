@@ -16,6 +16,7 @@ import '../../../core/widgets/dune/dune_press.dart';
 import '../services/receipt_image_picker.dart';
 import '../services/receipt_sight.dart';
 import '../services/scan_camera.dart';
+import '../../../core/widgets/dune/dune_surface.dart';
 
 /// Hasil layar Pindai struk Dune.
 enum DuneScanResult {
@@ -472,7 +473,6 @@ class _RoundControl extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = DuneTokens.of(context);
     return Semantics(
       button: true,
       selected: selected,
@@ -483,26 +483,29 @@ class _RoundControl extends StatelessWidget {
         message: label,
         child: DunePress(
           onTap: onTap,
-          child: Container(
-            width: size,
-            height: size,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: fill.withValues(alpha: 0.6),
-              border: Border.all(
-                color: selected
-                    ? _amber.withValues(alpha: 0.8)
-                    : tokens.panelRim.withValues(alpha: 0.5),
+          // Kamera selalu gelap, jadi kacanya kaca Malam.
+          child: Theme(
+            data: DuneTheme.night,
+            child: DuneThinGlass(
+              radius: size / 2,
+              base: fill.withValues(alpha: 0.6),
+              rim: selected ? _amber.withValues(alpha: 0.8) : null,
+              rimWidth: 1,
+              child: SizedBox.square(
+                dimension: size,
+                child: Center(
+                  child:
+                      child ??
+                      Icon(
+                        icon,
+                        size: size >= 50 ? 22 : 22,
+                        color: onTap == null
+                            ? _soft.withValues(alpha: 0.4)
+                            : _ink,
+                      ),
+                ),
               ),
             ),
-            child:
-                child ??
-                Icon(
-                  icon,
-                  size: size >= 50 ? 22 : 22,
-                  color: onTap == null ? _soft.withValues(alpha: 0.4) : _ink,
-                ),
           ),
         ),
       ),

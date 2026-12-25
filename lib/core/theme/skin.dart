@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/dune/dune_surface.dart';
 import 'app_colors.dart';
 import 'app_text.dart';
 import 'dune/dune_theme.dart';
@@ -44,10 +45,10 @@ class Skin {
       _dune == null ? AppColors.spendSoft : spend.withValues(alpha: 0.16);
 
   /// Latar kartu atau kolom kecil.
-  Color get card => _dune?.panelTop ?? AppColors.card;
+  Color get card => _dune == null ? AppColors.card : duneFieldFill(_dune);
 
   /// Latar wadah segmen dan pilihan terpilih.
-  Color get well => _dune?.panelTop ?? AppColors.paper2;
+  Color get well => _dune == null ? AppColors.paper2 : duneFieldFill(_dune);
 
   /// Warna teks di atas isian [ink] (chip terpilih).
   Color get onInk => _dune?.background ?? AppColors.paper;
@@ -57,7 +58,8 @@ class Skin {
   /// Isian benda yang dipilih atau menyala (bulatan PIN, piringan tombol):
   /// tinta di klasik, amber di Dune. Teks di atasnya memakai [onInk].
   Color get pick => _dune?.accent ?? AppColors.ink;
-  Color get accentSoft => _dune?.panelTop ?? AppColors.accentSoft;
+  Color get accentSoft =>
+      _dune == null ? AppColors.accentSoft : duneFieldFill(_dune);
 
   /// Pengeluaran biasa.
   Color get spend => _dune?.accent ?? AppColors.spend;

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/dune/dune_surface.dart';
 import 'package:flutter/services.dart';
 
 import '../../widgets/dune/dune_recede.dart';
@@ -34,7 +35,7 @@ abstract final class DuneTheme {
       extensions: [tokens],
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: tokens.panelTop,
+        fillColor: duneFieldFill(tokens),
         hintStyle: TextStyle(color: tokens.textMuted),
         labelStyle: TextStyle(color: tokens.textMuted),
         prefixIconColor: tokens.textMuted,
@@ -43,8 +44,8 @@ abstract final class DuneTheme {
           horizontal: 16,
           vertical: 15,
         ),
-        border: _field(tokens.controlRim, 1),
-        enabledBorder: _field(tokens.controlRim, 1),
+        border: _field(duneEdgeColor(tokens), 1),
+        enabledBorder: _field(duneEdgeColor(tokens), 1),
         focusedBorder: _field(tokens.accent, 2),
         errorBorder: _field(tokens.danger, 1),
         focusedErrorBorder: _field(tokens.danger, 2),

@@ -10,6 +10,7 @@ import '../../../core/utils/formatter.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/dune/dune_press.dart';
 import '../models/budget_view_model.dart';
+import '../../../core/widgets/dune/dune_surface.dart';
 
 /// Daftar anggaran terarsip bergaya Dune (L18): jam pasir kecil yang
 /// menunjukkan sisa akhir, nama, terpakai dari batas, Pulihkan dan Hapus.
@@ -36,7 +37,8 @@ class DuneBudgetArchiveList extends StatelessWidget {
         physics: DuneRefresh.physics,
         padding: const EdgeInsets.fromLTRB(24, 9, 24, 32),
         itemCount: items.length,
-        separatorBuilder: (_, _) => Container(height: 1, color: tokens.hairline),
+        separatorBuilder: (_, _) =>
+            Container(height: 1, color: tokens.hairline),
         itemBuilder: (context, index) => _ArchivedRow(
           item: items[index],
           onRestore: () => onRestore(items[index]),
@@ -66,13 +68,14 @@ class _ArchivedRow extends StatelessWidget {
         ? 0.0
         : (item.remaining / limit).clamp(0.0, 1.0);
     final exceeded = item.used > limit;
-    final summary = (item.isOverall
-            ? '@used dari @limit, keseluruhan'
-            : '@used dari @limit')
-        .trParams({
-          'used': formatIdr(item.used),
-          'limit': formatIdr(limit),
-        });
+    final summary =
+        (item.isOverall
+                ? '@used dari @limit, keseluruhan'
+                : '@used dari @limit')
+            .trParams({
+              'used': formatIdr(item.used),
+              'limit': formatIdr(limit),
+            });
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 13),
       child: Row(
@@ -180,37 +183,33 @@ class _RestorePill extends StatelessWidget {
           AppHaptics.tick();
           onTap();
         },
-        child: Container(
-          height: 42,
-          padding: const EdgeInsets.symmetric(horizontal: 18),
-          decoration: BoxDecoration(
-            color: tokens.isDay
-                ? const Color(0x59FFFFFF)
-                : const Color(0x1AFFE2BA),
-            borderRadius: BorderRadius.circular(21),
-            border: Border.all(color: tokens.text.withValues(alpha: 0.2)),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(DuneIcons.pulihkan, size: 20, color: tokens.text),
-              const SizedBox(width: 8),
-              Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    'Pulihkan'.tr,
-                    style: DuneText.body(
-                      context,
-                      size: 14,
-                      weight: FontWeight.w600,
-                      color: tokens.text,
-                      height: 1.4,
+        child: DuneThinGlass(
+          radius: 21,
+          child: Container(
+            height: 42,
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(DuneIcons.pulihkan, size: 20, color: tokens.text),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      'Pulihkan'.tr,
+                      style: DuneText.body(
+                        context,
+                        size: 14,
+                        weight: FontWeight.w600,
+                        color: tokens.text,
+                        height: 1.4,
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

@@ -204,10 +204,7 @@ class DuneBudgetPage extends StatelessWidget {
     switch (state.status) {
       case ResourceStatus.idle:
       case ResourceStatus.loading:
-        return _plain(
-          context,
-          const ListSkeleton(),
-        );
+        return _plain(context, const ListSkeleton());
       case ResourceStatus.empty:
         return _empty(context);
       case ResourceStatus.error:
@@ -500,16 +497,9 @@ class _Header extends StatelessWidget {
               ),
               if (perDay != null) ...[
                 const SizedBox(height: 16),
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: tokens.isDay
-                        ? const Color(0x6BEAD7B9)
-                        : const Color(0x6B140A05),
-                    borderRadius: BorderRadius.circular(19),
-                    border: Border.all(
-                      color: tokens.text.withValues(alpha: 0.08),
-                    ),
-                  ),
+                DuneThinGlass(
+                  radius: 19,
+                  onImage: true,
                   child: SizedBox(
                     height: 38,
                     child: Padding(

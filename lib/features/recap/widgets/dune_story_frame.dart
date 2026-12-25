@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../../../core/theme/dune/dune_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -7,6 +8,7 @@ import '../../../core/theme/dune/dune_icons.dart';
 import '../../../core/theme/dune/dune_tokens.dart';
 import '../../../core/utils/haptics.dart';
 import 'dune_story_kit.dart';
+import '../../../core/widgets/dune/dune_surface.dart';
 
 /// Satu kartu cerita Dune. [builder] menggambar seluruh kartu (gambar,
 /// penutup, dan isi) dalam bingkai penuh; kepala (garis kemajuan, judul,
@@ -319,30 +321,15 @@ class _CloseButton extends StatelessWidget {
           AppHaptics.tick();
           Navigator.of(context).maybePop();
         },
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: ink.isDay
-                  ? const [Color(0xB3FFF8EC), Color(0x80FFF1DC)]
-                  : const [Color(0x991F120B), Color(0x99140A04)],
+        child: Theme(
+          data: ink.isDay ? DuneTheme.day : DuneTheme.night,
+          child: DuneThinGlass(
+            radius: 23,
+            onImage: true,
+            child: Center(
+              child: Icon(DuneIcons.tutup, size: 22, color: ink.text),
             ),
-            border: Border.all(
-              color: ink.isDay
-                  ? const Color(0x59FFFFFF)
-                  : const Color(0x33FFE2BA),
-            ),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x40000000),
-                blurRadius: 10,
-                offset: Offset(0, 3),
-              ),
-            ],
           ),
-          child: Icon(DuneIcons.tutup, size: 22, color: ink.text),
         ),
       ),
     );

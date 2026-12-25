@@ -10,8 +10,10 @@ import '../../theme/dune/dune_theme.dart';
 import '../../theme/dune/dune_tokens.dart';
 import '../../utils/haptics.dart';
 import 'dune_press.dart';
+import 'dune_surface.dart';
 
-DateTime duneDay(DateTime value) => DateTime(value.year, value.month, value.day);
+DateTime duneDay(DateTime value) =>
+    DateTime(value.year, value.month, value.day);
 
 /// Kalender bulanan tema Dune untuk Pilih tanggal, Periode kustom, dan Pindah
 /// tanggal: hari terpilih berupa bulan (matahari di Siang), rentang berupa
@@ -120,73 +122,74 @@ class _DuneCalendarState extends State<DuneCalendar>
           child: SizedBox(
             height: 44,
             child: Row(
-            children: [
-              Expanded(
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Semantics(
-                    button: true,
-                    expanded: _pickingMonth,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => setState(() => _pickingMonth = !_pickingMonth),
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(minHeight: 44),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Flexible(
-                              child: Text(
-                                _pickingMonth
-                                    ? '${_month.year}'
-                                    : '${AppLanguage.monthLong(_month.month)} ${_month.year}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: DuneText.body(
-                                  context,
-                                  size: 17,
-                                  weight: FontWeight.w700,
-                                  height: 1.2,
+              children: [
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Semantics(
+                      button: true,
+                      expanded: _pickingMonth,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () =>
+                            setState(() => _pickingMonth = !_pickingMonth),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 44),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  _pickingMonth
+                                      ? '${_month.year}'
+                                      : '${AppLanguage.monthLong(_month.month)} ${_month.year}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: DuneText.body(
+                                    context,
+                                    size: 17,
+                                    weight: FontWeight.w700,
+                                    height: 1.2,
+                                  ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 10),
-                            AnimatedRotation(
-                              turns: _pickingMonth ? 0.75 : 0.25,
-                              duration:
-                                  MediaQuery.disableAnimationsOf(context)
-                                  ? Duration.zero
-                                  : const Duration(milliseconds: 220),
-                              child: Icon(
-                                DuneIcons.kanan,
-                                size: 14,
-                                color: tokens.textMuted,
+                              const SizedBox(width: 10),
+                              AnimatedRotation(
+                                turns: _pickingMonth ? 0.75 : 0.25,
+                                duration:
+                                    MediaQuery.disableAnimationsOf(context)
+                                    ? Duration.zero
+                                    : const Duration(milliseconds: 220),
+                                child: Icon(
+                                  DuneIcons.kanan,
+                                  size: 14,
+                                  color: tokens.textMuted,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-              _RoundArrow(
-                icon: DuneIcons.kembali,
-                label: _pickingMonth
-                    ? 'Tahun sebelumnya'.tr
-                    : 'Bulan sebelumnya'.tr,
-                onTap: _canPrevious ? () => _shift(-1) : null,
-              ),
-              const SizedBox(width: 8),
-              _RoundArrow(
-                icon: DuneIcons.kanan,
-                label: _pickingMonth
-                    ? 'Tahun berikutnya'.tr
-                    : 'Bulan berikutnya'.tr,
-                onTap: _canNext ? () => _shift(1) : null,
-              ),
-            ],
-          ),
+                _RoundArrow(
+                  icon: DuneIcons.kembali,
+                  label: _pickingMonth
+                      ? 'Tahun sebelumnya'.tr
+                      : 'Bulan sebelumnya'.tr,
+                  onTap: _canPrevious ? () => _shift(-1) : null,
+                ),
+                const SizedBox(width: 8),
+                _RoundArrow(
+                  icon: DuneIcons.kanan,
+                  label: _pickingMonth
+                      ? 'Tahun berikutnya'.tr
+                      : 'Bulan berikutnya'.tr,
+                  onTap: _canNext ? () => _shift(1) : null,
+                ),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 12),
@@ -251,30 +254,32 @@ class _DuneCalendarState extends State<DuneCalendar>
             Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-            for (var r = 0; r < rows; r++)
-          SizedBox(
-            height: _rowHeight,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: _gridInset),
-              child: Row(
-                children: [
-                  for (var c = 0; c < 7; c++)
-                    Expanded(
-                      child: _cell(
-                        context,
-                        day: r * 7 + c - lead + 1,
-                        count: count,
-                        column: c,
-                        today: today,
-                        start: start,
-                        end: end,
-                        lead: lead,
+                for (var r = 0; r < rows; r++)
+                  SizedBox(
+                    height: _rowHeight,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: _gridInset,
+                      ),
+                      child: Row(
+                        children: [
+                          for (var c = 0; c < 7; c++)
+                            Expanded(
+                              child: _cell(
+                                context,
+                                day: r * 7 + c - lead + 1,
+                                count: count,
+                                column: c,
+                                today: today,
+                                start: start,
+                                end: end,
+                                lead: lead,
+                              ),
+                            ),
+                        ],
                       ),
                     ),
-                ],
-              ),
-            ),
-          ),
+                  ),
               ],
             ),
             Positioned.fill(
@@ -320,7 +325,10 @@ class _DuneCalendarState extends State<DuneCalendar>
     final isEnd = end != null && date == end;
     final selected = isStart || isEnd;
     final inBand =
-        end != null && end != start && !date.isBefore(start) && !date.isAfter(end);
+        end != null &&
+        end != start &&
+        !date.isBefore(start) &&
+        !date.isAfter(end);
     return _DayCell(
       key: ValueKey('date-${date.year}-${date.month}-${date.day}'),
       day: day,
@@ -375,27 +383,24 @@ class _DuneCalendarState extends State<DuneCalendar>
                             });
                           }
                         : null,
-                    child: Container(
-                      alignment: Alignment.center,
-                      decoration: ShapeDecoration(
-                        color: current ? tokens.text : tokens.panelTop,
-                        shape: StadiumBorder(
-                          side: current
-                              ? BorderSide.none
-                              : BorderSide(color: tokens.controlRim),
-                        ),
-                      ),
-                      child: Text(
-                        AppLanguage.monthShort(m),
-                        style: DuneText.body(
-                          context,
-                          size: 14,
-                          weight: FontWeight.w600,
-                          color: current
-                              ? tokens.background
-                              : enabled
-                              ? tokens.textSoft
-                              : tokens.textMuted.withValues(alpha: 0.45),
+                    child: DuneThinGlass(
+                      radius: 999,
+                      base: current ? tokens.text : null,
+                      tint: current ? tokens.text : null,
+                      edgeProgress: current ? 0 : 1,
+                      child: Center(
+                        child: Text(
+                          AppLanguage.monthShort(m),
+                          style: DuneText.body(
+                            context,
+                            size: 14,
+                            weight: FontWeight.w600,
+                            color: current
+                                ? tokens.background
+                                : enabled
+                                ? tokens.textSoft
+                                : tokens.textMuted.withValues(alpha: 0.45),
+                          ),
                         ),
                       ),
                     ),
@@ -433,19 +438,15 @@ class _RoundArrow extends StatelessWidget {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: onTap,
-          child: Container(
-            width: 44,
-            height: 44,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: tokens.isDay ? tokens.panelTop : tokens.panelTop,
-              border: Border.all(color: tokens.controlRim),
-            ),
-            child: Icon(
-              icon,
-              size: 18,
-              color: tokens.text.withValues(alpha: onTap == null ? 0.35 : 1),
+          child: DuneThinGlass(
+            radius: 22,
+            child: SizedBox.square(
+              dimension: 44,
+              child: Icon(
+                icon,
+                size: 18,
+                color: tokens.text.withValues(alpha: onTap == null ? 0.35 : 1),
+              ),
             ),
           ),
         ),

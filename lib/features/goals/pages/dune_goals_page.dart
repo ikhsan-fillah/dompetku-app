@@ -531,7 +531,10 @@ class _GoalsViewState extends State<_GoalsView> with TickerProviderStateMixin {
     final inset = widget.inset;
     final goals = _goals;
     final total = widget.controller.totalSaved;
-    final bottom = math.max(40.0, MediaQuery.viewPaddingOf(context).bottom + 16);
+    final bottom = math.max(
+      40.0,
+      MediaQuery.viewPaddingOf(context).bottom + 16,
+    );
     final goal = _goal;
     final single = goals.length == 1;
     return Stack(
@@ -559,8 +562,10 @@ class _GoalsViewState extends State<_GoalsView> with TickerProviderStateMixin {
           top: 452 + inset,
           child: AnimatedBuilder(
             animation: _fan,
-            builder: (context, child) =>
-                Opacity(opacity: 1 - 0.84 * _fan.value.clamp(0, 1), child: child),
+            builder: (context, child) => Opacity(
+              opacity: 1 - 0.84 * _fan.value.clamp(0, 1),
+              child: child,
+            ),
             child: const DuneVesselShadow(),
           ),
         ),
@@ -811,63 +816,64 @@ class _TotalRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: Center(
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Flexible(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text.rich(
-                TextSpan(
-                  children: [
-                    TextSpan(
-                      text: formatIdr(total),
-                      style: DuneText.body(
-                        context,
-                        size: 14,
-                        weight: FontWeight.w700,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: formatIdr(total),
+                        style: DuneText.body(
+                          context,
+                          size: 14,
+                          weight: FontWeight.w700,
+                        ),
                       ),
-                    ),
-                    TextSpan(
-                      text: ' ${'di @count bejana'.trParams({'count': '$count'})}',
-                      style: DuneText.body(
-                        context,
-                        size: 14,
-                        color: tokens.textSoft,
+                      TextSpan(
+                        text:
+                            ' ${'di @count bejana'.trParams({'count': '$count'})}',
+                        style: DuneText.body(
+                          context,
+                          size: 14,
+                          color: tokens.textSoft,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
+                  maxLines: 1,
+                  style: DuneText.body(context, size: 14),
                 ),
-                maxLines: 1,
-                style: DuneText.body(context, size: 14),
               ),
             ),
-          ),
-          if (showToggle)
-            Semantics(
-              button: true,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: onToggle,
-                child: SizedBox(
-                  width: 90,
-                  height: 44,
-                  child: Center(
-                    child: Text(
-                      open ? 'Tutup'.tr : 'Lihat semua'.tr,
-                      style: DuneText.body(
-                        context,
-                        size: 13.3,
-                        weight: FontWeight.w400,
-                        color: tokens.text,
+            if (showToggle)
+              Semantics(
+                button: true,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: onToggle,
+                  child: SizedBox(
+                    width: 90,
+                    height: 44,
+                    child: Center(
+                      child: Text(
+                        open ? 'Tutup'.tr : 'Lihat semua'.tr,
+                        style: DuneText.body(
+                          context,
+                          size: 13.3,
+                          weight: FontWeight.w400,
+                          color: tokens.text,
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-        ],
-      ),
+          ],
+        ),
       ),
     );
   }
@@ -929,7 +935,6 @@ class _FanCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fill = Color.alphaBlend(tokens.panelTop, tokens.background);
     return Semantics(
       button: true,
       selected: selected,
@@ -944,29 +949,10 @@ class _FanCard extends StatelessWidget {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onLongPress: onLongPress,
-          child: CustomPaint(
-          painter: tokens.isDay
-              ? OutsideShadowPainter(
-                  radius: 24,
-                  shadows: [
-                    BoxShadow(color: tokens.panelRing, spreadRadius: 1),
-                    BoxShadow(
-                      color: tokens.shadow.withValues(alpha: 0.4),
-                      blurRadius: 16,
-                      spreadRadius: -10,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
-                )
-              : null,
-          foregroundPainter: _CardRim(
-            color: tokens.panelRim,
+          child: DuneThinGlass(
             radius: 24,
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(24),
-            child: ColoredBox(
-              color: fill,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(24),
               child: Stack(
                 children: [
                   Padding(
@@ -1035,35 +1021,9 @@ class _FanCard extends StatelessWidget {
             ),
           ),
         ),
-        ),
       ),
     );
   }
-}
-
-class _CardRim extends CustomPainter {
-  const _CardRim({required this.color, required this.radius});
-
-  final Color color;
-  final double radius;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        (Offset.zero & size).deflate(0.5),
-        Radius.circular(radius),
-      ),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..color = color,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_CardRim old) =>
-      old.color != color || old.radius != radius;
 }
 
 /// Kartu rincian: depan (nama, jumlah, saran sisihkan) dan belakang (kurang,
@@ -1160,8 +1120,9 @@ class _CardFront extends StatelessWidget {
     }
     final needed = GoalInsight.monthlyToReachDate(goal, DateTime.now());
     if (needed != null) {
-      return 'Sisihkan @amount per bulan supaya tercapai tepat waktu.'
-          .trParams({'amount': formatIdr(needed)});
+      return 'Sisihkan @amount per bulan supaya tercapai tepat waktu.'.trParams(
+        {'amount': formatIdr(needed)},
+      );
     }
     return 'Atur berapa persen pemasukan yang kamu sisihkan.'.tr;
   }
@@ -1191,9 +1152,10 @@ class _CardFront extends StatelessWidget {
                       goal.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: DuneText.title(context, size: 24).copyWith(
-                        height: 1.5,
-                      ),
+                      style: DuneText.title(
+                        context,
+                        size: 24,
+                      ).copyWith(height: 1.5),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -1281,11 +1243,7 @@ class _CardFront extends StatelessWidget {
                           ),
                         ),
                       ),
-                      Icon(
-                        DuneIcons.kanan,
-                        size: 17,
-                        color: tokens.textSoft,
-                      ),
+                      Icon(DuneIcons.kanan, size: 17, color: tokens.textSoft),
                       const SizedBox(width: 4),
                     ],
                   ),
@@ -1394,14 +1352,12 @@ class _CardBack extends StatelessWidget {
 }
 
 /// Dipakai pemanggil lain untuk mengingatkan bahwa toast tersedia di halaman.
-void showGoalDeletedToast(
-  GoalsController controller,
-  SavingsGoal goal,
-) => AppToast.show(
-  title: 'Tujuan dihapus'.tr,
-  message: '${goal.emoji} ${goal.name}',
-  kind: ToastKind.undo,
-  actionLabel: 'Urungkan'.tr,
-  onAction: () => controller.restore(goal),
-  duration: const Duration(seconds: 4),
-);
+void showGoalDeletedToast(GoalsController controller, SavingsGoal goal) =>
+    AppToast.show(
+      title: 'Tujuan dihapus'.tr,
+      message: '${goal.emoji} ${goal.name}',
+      kind: ToastKind.undo,
+      actionLabel: 'Urungkan'.tr,
+      onAction: () => controller.restore(goal),
+      duration: const Duration(seconds: 4),
+    );

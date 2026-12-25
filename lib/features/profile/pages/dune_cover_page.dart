@@ -15,6 +15,7 @@ import '../../../core/widgets/dune/dune_slider.dart';
 import '../controllers/profile_controller.dart';
 import '../services/profile_cover_service.dart';
 import '../widgets/dune_cover.dart';
+import '../../../core/widgets/dune/dune_surface.dart';
 
 /// Atur sampul Profil: pilih gambar, urutan geser, posisi, atau foto sendiri.
 class DuneCoverPage extends StatefulWidget {
@@ -153,10 +154,10 @@ class _DuneCoverPageState extends State<DuneCoverPage> {
                         ? Get.find<ProfileController>().greetingName
                         : '',
                     maxLines: 1,
-                    style: DuneText.amount(context, size: 48).copyWith(
-                      fontWeight: FontWeight.w700,
-                      height: 1,
-                    ),
+                    style: DuneText.amount(
+                      context,
+                      size: 48,
+                    ).copyWith(fontWeight: FontWeight.w700, height: 1),
                   ),
                 ),
               ),
@@ -170,10 +171,9 @@ class _DuneCoverPageState extends State<DuneCoverPage> {
                 () => _service.order.length > 1
                     ? DuneCoverDots(
                         count: _service.order.length,
-                        index: _service.order.indexOf(_viewing).clamp(
-                          0,
-                          _service.order.length - 1,
-                        ),
+                        index: _service.order
+                            .indexOf(_viewing)
+                            .clamp(0, _service.order.length - 1),
                       )
                     : const SizedBox.shrink(),
               ),
@@ -217,19 +217,11 @@ class _DuneCoverPageState extends State<DuneCoverPage> {
                 borderRadius: const BorderRadius.vertical(
                   top: Radius.circular(32),
                 ),
-                border: Border(top: BorderSide(color: tokens.panelRim)),
+                border: Border(top: BorderSide(color: duneTopEdge(tokens))),
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [
-                    Color.alphaBlend(
-                      tokens.isDay
-                          ? tokens.glassTop.withValues(alpha: 0.2)
-                          : tokens.panelBottom,
-                      tokens.background,
-                    ),
-                    tokens.background,
-                  ],
+                  colors: [duneOpaqueTop(tokens), tokens.background],
                 ),
               ),
               child: SafeArea(
@@ -602,7 +594,10 @@ class _DashedRRect extends CustomPainter {
       ..strokeWidth = 1.5;
     for (final metric in path.computeMetrics()) {
       for (var d = 0.0; d < metric.length; d += 9) {
-        canvas.drawPath(metric.extractPath(d, math.min(d + 5, metric.length)), paint);
+        canvas.drawPath(
+          metric.extractPath(d, math.min(d + 5, metric.length)),
+          paint,
+        );
       }
     }
   }

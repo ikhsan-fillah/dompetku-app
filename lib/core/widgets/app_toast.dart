@@ -8,6 +8,7 @@ import '../theme/app_text.dart';
 import '../theme/dune/dune_theme.dart';
 import '../theme/dune/dune_tokens.dart';
 import 'dune/dune_island.dart';
+import 'dune/dune_surface.dart';
 
 enum ToastKind { success, error, info, undo }
 
@@ -209,13 +210,13 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           color: dune != null
-              ? Color.alphaBlend(dune.glassTop, dune.background)
+              ? duneOpaqueTop(dune)
               : dark
               ? AppColors.ink
               : AppColors.card,
           borderRadius: BorderRadius.circular(dune == null ? 14 : 22),
           border: dune != null
-              ? Border.all(color: dune.panelRim)
+              ? Border.all(color: duneEdgeColor(dune))
               : dark
               ? null
               : Border.all(color: AppColors.line),

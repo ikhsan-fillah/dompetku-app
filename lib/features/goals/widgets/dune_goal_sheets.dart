@@ -34,6 +34,7 @@ import '../models/savings_goal.dart';
 import '../services/goal_insight.dart';
 import 'dune_goal_icons.dart';
 import 'goal_input.dart';
+import '../../../core/widgets/dune/dune_surface.dart';
 
 /// Alas lembar Dune: warna cokelat tua (atau pasir di siang hari) di bawah
 /// kaca tembus pandang, supaya warnanya tidak ikut pucat oleh pemandangan.
@@ -236,17 +237,9 @@ class _RoundButton extends StatelessWidget {
                 AppHaptics.tick();
                 onTap!();
               },
-        child: DecoratedBox(
+        child: DuneThinGlass(
           key: keyName,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: tokens.controlRim),
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [tokens.glassTop, tokens.panelBottom],
-            ),
-          ),
+          radius: size / 2,
           child: SizedBox.square(
             dimension: size,
             child: Icon(
@@ -519,17 +512,18 @@ class _DepositSheetState extends State<_DepositSheet>
   @override
   Widget build(BuildContext context) {
     final tokens = DuneTokens.of(context);
-    final digitStyle = DuneText.body(
-      context,
-      size: 38,
-      weight: FontWeight.w700,
-      color: duneWaterText(tokens),
-      height: 1.2,
-    ).copyWith(
-      fontFeatures: const [FontFeature.tabularFigures()],
-      letterSpacing: -1,
-    );
-    final thumb = tokens.isDay ? const Color(0xF2FFFFFF) : tokens.glassTop;
+    final digitStyle =
+        DuneText.body(
+          context,
+          size: 38,
+          weight: FontWeight.w700,
+          color: duneWaterText(tokens),
+          height: 1.2,
+        ).copyWith(
+          fontFeatures: const [FontFeature.tabularFigures()],
+          letterSpacing: -1,
+        );
+    final thumb = duneThumb(tokens);
     return _SheetBase(
       child: DuneSheetSurface(
         translucent: true,
@@ -605,9 +599,7 @@ class _DepositSheetState extends State<_DepositSheet>
                   onChanged: _setMode,
                   padding: 4,
                   containerRadius: 25,
-                  containerBorderColor: tokens.panelRim,
                   thumbRadius: 21,
-                  thumbBorderColor: tokens.panelRim,
                   minHeight: 42,
                   verticalPadding: 0,
                   labelSize: 14,
@@ -830,17 +822,9 @@ class _StepButton extends StatelessWidget {
       excludeSemantics: true,
       child: DunePress(
         onTap: onTap,
-        child: DecoratedBox(
+        child: DuneThinGlass(
           key: keyName,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: tokens.controlRim),
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [tokens.glassTop, tokens.panelBottom],
-            ),
-          ),
+          radius: 22,
           child: SizedBox.square(
             dimension: 44,
             child: CustomPaint(
@@ -1349,19 +1333,13 @@ class _FormSheetState extends State<_FormSheet> {
               ? Duration.zero
               : const Duration(milliseconds: 260),
           curve: Curves.easeOutCubic,
-          builder: (context, t, _) => DecoratedBox(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: Color.lerp(
-                tokens.panelTop,
-                tokens.earn.withValues(alpha: 0.18),
-                t,
-              ),
-              border: Border.all(
-                color: Color.lerp(tokens.controlRim, tokens.earn, t)!,
-                width: 1 + t,
-              ),
-            ),
+          builder: (context, t, _) => DuneThinGlass(
+            radius: 26,
+            tint: tokens.earn.withValues(alpha: 0.18 * t),
+            rim: t > 0
+                ? Color.lerp(duneEdgeColor(tokens), tokens.earn, t)
+                : null,
+            rimWidth: 1 + t,
             child: SizedBox.square(
               dimension: 52,
               child: Icon(
@@ -1575,12 +1553,8 @@ class _Field extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = DuneTokens.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        color: tokens.panelTop,
-        border: Border.all(color: tokens.controlRim),
-      ),
+    return DuneThinGlass(
+      radius: 18,
       child: SizedBox(
         height: 54,
         child: Row(

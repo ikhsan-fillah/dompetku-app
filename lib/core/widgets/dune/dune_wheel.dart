@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../theme/dune/dune_theme.dart';
 import '../../theme/dune/dune_tokens.dart';
 import '../../utils/haptics.dart';
+import 'dune_surface.dart';
 
 /// Satu kolom roda angka 3D (W06 `roda`): daftar yang berputar di sekitar
 /// sumbu datar, berhenti tepat di satu angka, dengan satu klik tiap angka.
@@ -168,12 +169,12 @@ class DuneTimeWheel extends StatelessWidget {
         alignment: Alignment.center,
         children: [
           IgnorePointer(
-            child: Container(
-              height: 44,
-              margin: const EdgeInsets.symmetric(horizontal: 28),
-              decoration: ShapeDecoration(
-                shape: StadiumBorder(side: BorderSide(color: tokens.panelRim)),
-                color: tokens.panelTop,
+            child: const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 28),
+              child: DuneThinGlass(
+                radius: 999,
+                shadow: false,
+                child: SizedBox(height: 44, width: double.infinity),
               ),
             ),
           ),

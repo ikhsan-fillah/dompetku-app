@@ -5,6 +5,7 @@ import '../../theme/dune/dune_theme.dart';
 import '../../theme/dune/dune_tokens.dart';
 import '../../utils/haptics.dart';
 import 'dune_press.dart';
+import 'dune_surface.dart';
 
 /// Chip pilihan Dune yang garis tepinya menggambar diri (W04 `chip`): chip
 /// terpilih berisi krem; chip lain berupa kapsul kaca yang garisnya digambar
@@ -47,20 +48,14 @@ class DuneDrawChip extends StatelessWidget {
               target: selected ? 1 : 0,
               builder: (context, t, _) {
                 final fill = t.clamp(0.0, 1.0);
-                return CustomPaint(
-                  foregroundPainter: _OutlinePainter(
-                    // Garis penuh saat tidak terpilih, hilang saat terpilih.
-                    progress: (1 - t).clamp(0.0, 1.0),
-                    color: tokens.panelRim,
-                  ),
+                return DuneThinGlass(
+                  radius: 999,
+                  // Garis penuh saat tidak terpilih, hilang saat terpilih.
+                  edgeProgress: (1 - t).clamp(0.0, 1.0),
                   child: DecoratedBox(
                     decoration: ShapeDecoration(
                       shape: const StadiumBorder(),
-                      color: Color.lerp(
-                        tokens.panelTop,
-                        tokens.text,
-                        fill,
-                      ),
+                      color: tokens.text.withValues(alpha: fill),
                     ),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
@@ -113,35 +108,4 @@ class DuneDrawChip extends StatelessWidget {
       ),
     );
   }
-}
-
-class _OutlinePainter extends CustomPainter {
-  const _OutlinePainter({required this.progress, required this.color});
-
-  final double progress;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (progress <= 0) return;
-    final path = Path()
-      ..addRRect(
-        RRect.fromRectAndRadius(
-          (Offset.zero & size).deflate(0.75),
-          Radius.circular(size.height / 2),
-        ),
-      );
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5
-      ..strokeCap = StrokeCap.round
-      ..color = color;
-    for (final metric in path.computeMetrics()) {
-      canvas.drawPath(metric.extractPath(0, metric.length * progress), paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_OutlinePainter old) =>
-      old.progress != progress || old.color != color;
 }

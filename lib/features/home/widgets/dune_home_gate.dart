@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/dune/dune_sheen.dart';
 import 'package:get/get.dart';
 
 import '../../../core/theme/dune/dune_assets.dart';
@@ -85,11 +86,22 @@ class DuneHomeGate extends StatelessWidget {
                   padding: EdgeInsets.fromLTRB(12, 178 * s, 12, 12),
                   child: DuneGlass(
                     onImage: true,
-                    padding: const EdgeInsets.all(16),
-                    child: _Balance(
-                      summary: summary,
-                      range: range,
-                      onPickPeriod: onPickPeriod,
+                    padding: EdgeInsets.zero,
+                    child: Stack(
+                      children: [
+                        // Kilap berjalan di bawah teks.
+                        const Positioned.fill(child: DuneSheen()),
+                        RepaintBoundary(
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: _Balance(
+                              summary: summary,
+                              range: range,
+                              onPickPeriod: onPickPeriod,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),

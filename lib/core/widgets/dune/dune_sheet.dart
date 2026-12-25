@@ -7,6 +7,7 @@ import '../../theme/dune/dune_theme.dart';
 import '../../theme/dune/dune_tokens.dart';
 import 'dune_page.dart';
 import 'dune_scene.dart';
+import 'dune_surface.dart';
 
 /// Lembar bawah bergaya Dune. Temanya ikut halaman pemanggil.
 Future<T?> showDuneSheet<T>(
@@ -167,14 +168,11 @@ class _SheetFrame extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-          border: Border(top: BorderSide(color: tokens.panelRim)),
+          border: Border(top: BorderSide(color: duneTopEdge(tokens))),
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [
-              Color.alphaBlend(tokens.glassTop, tokens.background),
-              tokens.background,
-            ],
+            colors: [duneOpaqueTop(tokens), tokens.background],
           ),
         ),
         child: SafeArea(
@@ -238,7 +236,7 @@ class DuneSheetSurface extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-        border: Border(top: BorderSide(color: tokens.panelRim)),
+        border: Border(top: BorderSide(color: duneTopEdge(tokens))),
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
@@ -256,10 +254,7 @@ class DuneSheetSurface extends StatelessWidget {
                         Color.alphaBlend(tokens.glassTop, tokens.glassBase),
                         tokens.glassBase,
                       ])
-              : [
-                  Color.alphaBlend(tokens.glassTop, tokens.background),
-                  tokens.background,
-                ],
+              : [duneOpaqueTop(tokens), tokens.background],
         ),
       ),
       child: SafeArea(

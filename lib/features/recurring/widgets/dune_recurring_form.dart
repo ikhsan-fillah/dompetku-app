@@ -20,6 +20,7 @@ import '../../../core/widgets/lift_segmented.dart';
 import '../../../core/widgets/motion.dart';
 import '../../category/models/category_model.dart';
 import '../models/recurring_rule.dart';
+import '../../../core/widgets/dune/dune_surface.dart';
 
 /// Latar lembar Berulang baru: gurun siang 470 lebar di x -40, y -60.
 const duneRecurringFormScene = DuneScene(
@@ -103,9 +104,12 @@ class DuneRecurringForm extends StatelessWidget {
     final inset = (media.viewPadding.top - 44).clamp(0.0, double.infinity);
     final surfaceColor = tokens.isDay
         ? tokens.background
-        : Color.alphaBlend(tokens.glassTop, tokens.background);
+        : duneOpaqueTop(tokens);
     return Padding(
-      padding: EdgeInsets.only(top: 50 + inset, bottom: media.viewInsets.bottom),
+      padding: EdgeInsets.only(
+        top: 50 + inset,
+        bottom: media.viewInsets.bottom,
+      ),
       child: DuneSheetSurface(
         child: Stack(
           children: [
@@ -168,7 +172,7 @@ class DuneRecurringForm extends StatelessWidget {
       );
 
   Widget _content(BuildContext context, DuneTokens tokens) {
-    final thumb = tokens.isDay ? const Color(0xF2FFFFFF) : tokens.glassTop;
+    final thumb = duneThumb(tokens);
     LiftSegmented<T> lens<T>({
       required List<LiftSegment<T>> segments,
       required T selected,
@@ -178,9 +182,7 @@ class DuneRecurringForm extends StatelessWidget {
       onChanged: onChanged,
       padding: 4,
       containerRadius: 25,
-      containerBorderColor: tokens.panelRim,
       thumbRadius: 21,
-      thumbBorderColor: tokens.panelRim,
       minHeight: 42,
       verticalPadding: 0,
       labelSize: 14,
@@ -361,21 +363,12 @@ class _CloseButton extends StatelessWidget {
             AppHaptics.tick();
             onTap();
           },
-          child: Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: tokens.controlRim),
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: tokens.isDay
-                    ? [tokens.glassTop, tokens.panelBottom]
-                    : const [Color(0x991F120B), Color(0x99120A06)],
-              ),
+          child: DuneThinGlass(
+            radius: 23,
+            child: SizedBox.square(
+              dimension: 46,
+              child: Icon(DuneIcons.tutup, size: 20, color: tokens.text),
             ),
-            child: Icon(DuneIcons.tutup, size: 20, color: tokens.text),
           ),
         ),
       ),
@@ -455,70 +448,68 @@ class _NameField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = DuneTokens.of(context);
-    return Container(
-      height: 54,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        color: tokens.text.withValues(alpha: tokens.isDay ? 0.06 : 0.1),
-        border: Border.all(color: tokens.controlRim),
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            left: 16,
-            top: 16,
-            child: Icon(DuneIcons.ubah, size: 22, color: tokens.textMuted),
-          ),
-          Positioned(
-            left: 47,
-            right: 16,
-            top: 6,
-            height: 19,
-            child: Text(
-              'Nama'.tr,
-              style: DuneText.body(
-                context,
-                size: 12,
-                weight: FontWeight.w400,
-                color: tokens.textMuted,
-              ),
+    return DuneThinGlass(
+      radius: 18,
+      child: SizedBox(
+        height: 54,
+        child: Stack(
+          children: [
+            Positioned(
+              left: 16,
+              top: 16,
+              child: Icon(DuneIcons.ubah, size: 22, color: tokens.textMuted),
             ),
-          ),
-          Positioned(
-            left: 47,
-            right: 16,
-            top: 24,
-            height: 24,
-            child: TextField(
-              controller: controller,
-              textInputAction: TextInputAction.next,
-              textAlignVertical: TextAlignVertical.center,
-              cursorColor: tokens.accent,
-              style: DuneText.body(
-                context,
-                size: 15.5,
-                weight: FontWeight.w600,
-                height: 24 / 15.5,
-              ),
-              decoration: InputDecoration(
-                isCollapsed: true,
-                contentPadding: EdgeInsets.zero,
-                filled: false,
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                hintText: 'Nama, contoh: Spotify'.tr,
-                hintStyle: DuneText.body(
+            Positioned(
+              left: 47,
+              right: 16,
+              top: 6,
+              height: 19,
+              child: Text(
+                'Nama'.tr,
+                style: DuneText.body(
                   context,
-                  size: 15.5,
+                  size: 12,
                   weight: FontWeight.w400,
-                  height: 24 / 15.5,
-                  color: tokens.textMuted.withValues(alpha: 0.7),
+                  color: tokens.textMuted,
                 ),
               ),
             ),
-          ),
-        ],
+            Positioned(
+              left: 47,
+              right: 16,
+              top: 24,
+              height: 24,
+              child: TextField(
+                controller: controller,
+                textInputAction: TextInputAction.next,
+                textAlignVertical: TextAlignVertical.center,
+                cursorColor: tokens.accent,
+                style: DuneText.body(
+                  context,
+                  size: 15.5,
+                  weight: FontWeight.w600,
+                  height: 24 / 15.5,
+                ),
+                decoration: InputDecoration(
+                  isCollapsed: true,
+                  contentPadding: EdgeInsets.zero,
+                  filled: false,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  hintText: 'Nama, contoh: Spotify'.tr,
+                  hintStyle: DuneText.body(
+                    context,
+                    size: 15.5,
+                    weight: FontWeight.w400,
+                    height: 24 / 15.5,
+                    color: tokens.textMuted.withValues(alpha: 0.7),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -612,7 +603,9 @@ class _CategoryRow extends StatelessWidget {
                         style: DuneText.body(
                           context,
                           size: 12.5,
-                          weight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                          weight: isSelected
+                              ? FontWeight.w700
+                              : FontWeight.w500,
                           height: 19 / 12.5,
                           color: isSelected ? tokens.text : tokens.textSoft,
                         ),
@@ -728,47 +721,41 @@ class _FrequencyRow extends StatelessWidget {
                         if (f != selected) AppHaptics.sel();
                         onChanged(f);
                       },
-                      child: Container(
-                        width: base + extra * t,
-                        height: 44,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(22),
-                          border: Border.all(
-                            color: Color.lerp(
-                              tokens.controlRim,
-                              const Color(0x00000000),
-                              t.clamp(0.0, 1.0),
-                            )!,
+                      child: DuneThinGlass(
+                        radius: 22,
+                        // Pil terpilih berisi amber, bukan kaca.
+                        edgeProgress: t < 0.5 ? 1 : 0,
+                        child: Container(
+                          width: base + extra * t,
+                          height: 44,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(22),
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                const Color(
+                                  0xFFFFC482,
+                                ).withValues(alpha: t.clamp(0.0, 1.0)),
+                                const Color(
+                                  0xFFE8862F,
+                                ).withValues(alpha: t.clamp(0.0, 1.0)),
+                              ],
+                            ),
                           ),
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              Color.lerp(
-                                tokens.panelTop,
-                                const Color(0xFFFFC482),
+                          child: Text(
+                            _label(f),
+                            maxLines: 1,
+                            style: DuneText.body(
+                              context,
+                              size: 14,
+                              weight: FontWeight.w700,
+                              color: Color.lerp(
+                                tokens.text,
+                                const Color(0xFF1A0F08),
                                 t.clamp(0.0, 1.0),
-                              )!,
-                              Color.lerp(
-                                tokens.panelBottom,
-                                const Color(0xFFE8862F),
-                                t.clamp(0.0, 1.0),
-                              )!,
-                            ],
-                          ),
-                        ),
-                        child: Text(
-                          _label(f),
-                          maxLines: 1,
-                          style: DuneText.body(
-                            context,
-                            size: 14,
-                            weight: FontWeight.w700,
-                            color: Color.lerp(
-                              tokens.text,
-                              const Color(0xFF1A0F08),
-                              t.clamp(0.0, 1.0),
+                              ),
                             ),
                           ),
                         ),
@@ -825,14 +812,8 @@ class _ReminderPanelState extends State<_ReminderPanel> {
     final tokens = DuneTokens.of(context);
     final on = widget.daysBefore != null;
     final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        color: tokens.isDay
-            ? tokens.text.withValues(alpha: 0.05)
-            : const Color(0x9E1F120B),
-        border: Border.all(color: tokens.controlRim),
-      ),
+    return DuneThinGlass(
+      radius: 24,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
         child: Column(
@@ -961,7 +942,9 @@ class _TimeChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = DuneTokens.of(context);
     final fill = tokens.isDay ? tokens.text : const Color(0xFFF1E6D2);
-    final ink = tokens.isDay ? const Color(0xFFFFF6E8) : const Color(0xFF110C0A);
+    final ink = tokens.isDay
+        ? const Color(0xFFFFF6E8)
+        : const Color(0xFF110C0A);
     return Semantics(
       button: true,
       selected: selected,
@@ -972,24 +955,27 @@ class _TimeChip extends StatelessWidget {
             AppHaptics.sel();
             onTap();
           },
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            height: 36,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(999),
-              color: selected ? fill : const Color(0x00000000),
-              border: selected ? null : Border.all(color: tokens.controlRim),
-            ),
-            child: Center(
-              widthFactor: 1,
-              child: Text(
-                label,
-                style: DuneText.body(
-                  context,
-                  size: 13,
-                  weight: FontWeight.w600,
-                  color: selected ? ink : tokens.textSoft,
+          child: DuneThinGlass(
+            radius: 999,
+            edgeProgress: selected ? 0 : 1,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              height: 36,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(999),
+                color: fill.withValues(alpha: selected ? 1 : 0),
+              ),
+              child: Center(
+                widthFactor: 1,
+                child: Text(
+                  label,
+                  style: DuneText.body(
+                    context,
+                    size: 13,
+                    weight: FontWeight.w600,
+                    color: selected ? ink : tokens.textSoft,
+                  ),
                 ),
               ),
             ),
@@ -1102,7 +1088,11 @@ class _DuneTimeWheelState extends State<DuneTimeWheel> {
               _column(context, _hours, 24, 'Jam'.tr),
               Text(
                 ':',
-                style: DuneText.body(context, size: 20, weight: FontWeight.w700),
+                style: DuneText.body(
+                  context,
+                  size: 20,
+                  weight: FontWeight.w700,
+                ),
               ),
               _column(context, _mins, 60, 'Menit'.tr),
             ],

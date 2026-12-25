@@ -5,6 +5,7 @@ import '../../../core/theme/dune/dune_theme.dart';
 import '../../../core/theme/dune/dune_tokens.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/dune/dune_press.dart';
+import '../../../core/widgets/dune/dune_surface.dart';
 
 /// Kotak isian bergaya kaca tipis (prototipe L17): ikon di kiri, label kecil,
 /// lalu isi. Mengetuk kotak memanggil [onTap] bila ada (mis. membuka pilihan).
@@ -26,49 +27,42 @@ class DuneBudgetField extends StatelessWidget {
   final Widget? trailing;
   final VoidCallback? onTap;
 
-  /// Isi kotak: mengikuti warna Dune, isi #FFE2BA@0.1 di Malam.
-  static Color fill(DuneTokens tokens) => tokens.isDay
-      ? const Color(0x73FFFFFF)
-      : const Color(0x1AFFE2BA);
-
   @override
   Widget build(BuildContext context) {
     final tokens = DuneTokens.of(context);
-    final box = Container(
-      height: 54,
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      decoration: BoxDecoration(
-        color: fill(tokens),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: tokens.text.withValues(alpha: 0.13)),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, size: 20, color: iconColor ?? tokens.textSoft),
-          const SizedBox(width: 22),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: DuneText.body(
-                    context,
-                    size: 12,
-                    weight: FontWeight.w400,
-                    color: tokens.textMuted,
-                    height: 1.2,
+    final box = DuneThinGlass(
+      radius: 18,
+      child: Container(
+        height: 54,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Row(
+          children: [
+            Icon(icon, size: 20, color: iconColor ?? tokens.textSoft),
+            const SizedBox(width: 22),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: DuneText.body(
+                      context,
+                      size: 12,
+                      weight: FontWeight.w400,
+                      color: tokens.textMuted,
+                      height: 1.2,
+                    ),
                   ),
-                ),
-                child,
-              ],
+                  child,
+                ],
+              ),
             ),
-          ),
-          ?trailing,
-        ],
+            ?trailing,
+          ],
+        ),
       ),
     );
     if (onTap == null) return box;
@@ -113,43 +107,41 @@ class DuneBudgetDateBox extends StatelessWidget {
           AppHaptics.tick();
           onTap();
         },
-        child: Container(
-          height: 62,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          decoration: BoxDecoration(
-            color: DuneBudgetField.fill(tokens),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: tokens.text.withValues(alpha: 0.13)),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style: DuneText.body(
-                  context,
-                  size: 12.5,
-                  weight: FontWeight.w400,
-                  color: tokens.textMuted,
-                  height: 1.3,
-                ),
-              ),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  value,
+        child: DuneThinGlass(
+          radius: 18,
+          child: Container(
+            height: 62,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
                   style: DuneText.body(
                     context,
-                    size: 15.5,
-                    weight: FontWeight.w600,
-                    color: tokens.text,
-                    height: 1.4,
+                    size: 12.5,
+                    weight: FontWeight.w400,
+                    color: tokens.textMuted,
+                    height: 1.3,
                   ),
                 ),
-              ),
-            ],
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    value,
+                    style: DuneText.body(
+                      context,
+                      size: 15.5,
+                      weight: FontWeight.w600,
+                      color: tokens.text,
+                      height: 1.4,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

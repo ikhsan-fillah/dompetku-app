@@ -44,6 +44,7 @@ import '../services/transaction_list_service.dart';
 import '../widgets/active_filters.dart';
 import '../widgets/dune_transaction_sheet.dart';
 import '../widgets/transaction_form_sheet.dart';
+import '../../../core/widgets/dune/dune_surface.dart';
 
 /// Tab Transaksi bertema Dune menurut prototipe (390 × 844): gurun senja di
 /// atas dengan total keluar bulan ini, lembar gelap mulai y 300 berisi cari,
@@ -801,7 +802,7 @@ class _Panel extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: radius,
         color: tokens.background,
-        border: Border(top: BorderSide(color: tokens.panelRim)),
+        border: Border(top: BorderSide(color: duneTopEdge(tokens))),
         boxShadow: tokens.isDay
             ? [
                 BoxShadow(
@@ -1161,20 +1162,12 @@ class _RoundIcon extends StatelessWidget {
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  Container(
-                    width: 38,
-                    height: 38,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: tokens.isDay
-                          ? tokens.panelTop
-                          : tokens.panelTop.withValues(alpha: 0.12),
-                      border: tokens.isDay
-                          ? Border.all(color: tokens.controlRim)
-                          : null,
+                  DuneThinGlass(
+                    radius: 19,
+                    child: SizedBox.square(
+                      dimension: 38,
+                      child: Icon(icon, size: 20, color: tokens.text),
                     ),
-                    child: Icon(icon, size: 20, color: tokens.text),
                   ),
                   if (badge > 0)
                     Positioned(
@@ -1417,64 +1410,58 @@ class _AllowanceStrip extends StatelessWidget {
                   excludeSemantics: true,
                   child: DunePress(
                     onTap: onTap,
-                    child: Container(
-                      width: width,
-                      height: 46,
-                      padding: EdgeInsets.symmetric(horizontal: 18 + (-6) * t),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(23),
-                        color: fill,
-                        border: Border.all(color: tokens.panelRim),
-                        boxShadow: [
-                          BoxShadow(
-                            color: tokens.shadow.withValues(alpha: 0.35),
-                            blurRadius: 20,
-                            spreadRadius: -8,
-                            offset: const Offset(0, 8),
-                          ),
-                        ],
-                      ),
-                      child: ClipRect(
-                        child: Row(
-                          children: [
-                            if (t < 0.5)
-                              Expanded(
-                                child: Opacity(
-                                  opacity: (1 - t * 2).clamp(0.0, 1.0),
-                                  child: Text(
-                                    over
-                                        ? 'Lewat dari jatah hari ini'.tr
-                                        : 'Jatah hari ini masih'.tr,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.clip,
-                                    softWrap: false,
-                                    style: DuneText.body(
-                                      context,
-                                      size: 14,
-                                      weight: FontWeight.w400,
-                                      color: tokens.textSoft,
-                                      height: 1.6,
+                    child: DuneThinGlass(
+                      radius: 23,
+                      // Melayang di atas daftar: dasarnya pekat.
+                      base: fill,
+                      child: Container(
+                        width: width,
+                        height: 46,
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 18 + (-6) * t,
+                        ),
+                        child: ClipRect(
+                          child: Row(
+                            children: [
+                              if (t < 0.5)
+                                Expanded(
+                                  child: Opacity(
+                                    opacity: (1 - t * 2).clamp(0.0, 1.0),
+                                    child: Text(
+                                      over
+                                          ? 'Lewat dari jatah hari ini'.tr
+                                          : 'Jatah hari ini masih'.tr,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.clip,
+                                      softWrap: false,
+                                      style: DuneText.body(
+                                        context,
+                                        size: 14,
+                                        weight: FontWeight.w400,
+                                        color: tokens.textSoft,
+                                        height: 1.6,
+                                      ),
                                     ),
                                   ),
+                                )
+                              else
+                                const Spacer(),
+                              Text(
+                                t > 0.5
+                                    ? formatCompactIdr(value)
+                                    : formatIdr(value),
+                                maxLines: 1,
+                                softWrap: false,
+                                style: DuneText.body(
+                                  context,
+                                  size: 16,
+                                  weight: FontWeight.w700,
+                                  color: over ? tokens.danger : tokens.text,
+                                  height: 1.5,
                                 ),
-                              )
-                            else
-                              const Spacer(),
-                            Text(
-                              t > 0.5
-                                  ? formatCompactIdr(value)
-                                  : formatIdr(value),
-                              maxLines: 1,
-                              softWrap: false,
-                              style: DuneText.body(
-                                context,
-                                size: 16,
-                                weight: FontWeight.w700,
-                                color: over ? tokens.danger : tokens.text,
-                                height: 1.5,
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -1633,28 +1620,26 @@ class _FilterPill extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onRemove,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 44),
-          padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: tokens.panelRim),
-            color: tokens.panelTop,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: DuneText.body(context, size: 14, height: 1.3),
+        child: DuneThinGlass(
+          radius: 22,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 44),
+            padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: DuneText.body(context, size: 14, height: 1.3),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Icon(DuneIcons.tutup, size: 16, color: tokens.textSoft),
-            ],
+                const SizedBox(width: 8),
+                Icon(DuneIcons.tutup, size: 16, color: tokens.textSoft),
+              ],
+            ),
           ),
         ),
       ),

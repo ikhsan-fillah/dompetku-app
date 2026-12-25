@@ -168,9 +168,7 @@ class DuneStartScreen extends StatelessWidget {
                       top: 49 + i * 41.5,
                       child: Row(
                         children: [
-                          Expanded(
-                            child: Text(rows[i].$1, style: rowStyle),
-                          ),
+                          Expanded(child: Text(rows[i].$1, style: rowStyle)),
                           Text(
                             rows[i].$2,
                             style: rowStyle.copyWith(color: rows[i].$3),
@@ -186,7 +184,7 @@ class DuneStartScreen extends StatelessWidget {
                     child: Divider(
                       height: 1,
                       thickness: 1,
-                      color: tokens.panelRim,
+                      color: tokens.hairline,
                     ),
                   ),
                   Positioned(
@@ -557,32 +555,22 @@ class DuneLockScreen extends StatelessWidget {
                       child: ClipOval(
                         child: BackdropFilter(
                           filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-                          child: Container(
+                          child: DuneThinGlass(
                             key: const Key('dune-lock-button'),
-                            width: 104,
-                            height: 104,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                colors: tokens.isDay
-                                    ? [tokens.glassTop, tokens.glassBottom]
-                                    : const [
-                                        Color(0x5C1A1216),
-                                        Color(0x8F1A1216),
-                                      ],
+                            radius: 52,
+                            onImage: true,
+                            child: SizedBox.square(
+                              dimension: 104,
+                              child: Center(
+                                child: busy
+                                    ? DuneProgressRing(color: glyph, size: 40)
+                                    : Icon(
+                                        DuneIcons.sidikjari,
+                                        size: 48,
+                                        color: glyph,
+                                      ),
                               ),
-                              border: Border.all(color: tokens.glassRim),
                             ),
-                            child: busy
-                                ? DuneProgressRing(color: glyph, size: 40)
-                                : Icon(
-                                    DuneIcons.sidikjari,
-                                    size: 48,
-                                    color: glyph,
-                                  ),
                           ),
                         ),
                       ),
@@ -675,10 +663,7 @@ class DuneLockedOutScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 28),
-                Text(
-                  remaining,
-                  style: DuneText.amount(context, size: 56),
-                ),
+                Text(remaining, style: DuneText.amount(context, size: 56)),
                 const SizedBox(height: 14),
                 Text(
                   'Data keuanganmu tetap tersembunyi'.tr,

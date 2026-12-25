@@ -5,6 +5,7 @@ import '../../theme/dune/dune_theme.dart';
 import '../../theme/dune/dune_tokens.dart';
 import '../../utils/haptics.dart';
 import 'dune_press.dart';
+import 'dune_surface.dart';
 
 /// Garis tepi yang menggambar dirinya (W04, gerak `chip`): saat [on] menjadi
 /// true garis [color] berjalan mengelilingi kotak dari kiri atas, dengan pegas
@@ -131,43 +132,40 @@ class DuneRingChip extends StatelessWidget {
                 radius: height / 2,
                 color: tokens.text,
                 width: 1.5,
-                child: AnimatedContainer(
-                  duration: MediaQuery.disableAnimationsOf(context)
-                      ? Duration.zero
-                      : const Duration(milliseconds: 220),
-                  height: height,
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  alignment: Alignment.center,
-                  decoration: ShapeDecoration(
-                    color: selected
-                        ? tokens.text
-                        : tokens.isDay
-                        ? tokens.panelTop
-                        : tokens.glassBase,
-                    shape: StadiumBorder(
-                      side: selected
-                          ? BorderSide.none
-                          : BorderSide(color: tokens.controlRim, width: 1.2),
+                child: DuneThinGlass(
+                  radius: height / 2,
+                  // Chip terpilih berisi krem, bukan kaca.
+                  edgeProgress: selected ? 0 : 1,
+                  child: AnimatedContainer(
+                    duration: MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : const Duration(milliseconds: 220),
+                    height: height,
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    alignment: Alignment.center,
+                    decoration: ShapeDecoration(
+                      color: tokens.text.withValues(alpha: selected ? 1 : 0),
+                      shape: const StadiumBorder(),
+                      shadows: selected && !tokens.isDay
+                          ? [
+                              BoxShadow(
+                                color: tokens.text.withValues(alpha: 0.25),
+                                blurRadius: 14,
+                                spreadRadius: -4,
+                              ),
+                            ]
+                          : null,
                     ),
-                    shadows: selected && !tokens.isDay
-                        ? [
-                            BoxShadow(
-                              color: tokens.text.withValues(alpha: 0.25),
-                              blurRadius: 14,
-                              spreadRadius: -4,
-                            ),
-                          ]
-                        : null,
-                  ),
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    style: DuneText.body(
-                      context,
-                      size: 13,
-                      weight: FontWeight.w600,
-                      color: ink,
-                      height: 1.2,
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      style: DuneText.body(
+                        context,
+                        size: 13,
+                        weight: FontWeight.w600,
+                        color: ink,
+                        height: 1.2,
+                      ),
                     ),
                   ),
                 ),

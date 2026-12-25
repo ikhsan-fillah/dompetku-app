@@ -340,23 +340,11 @@ class _Shortcut extends StatelessWidget {
         },
         child: Column(
           children: [
-            DecoratedBox(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: tokens.onImageBase,
-              ),
-              child: Container(
-                width: 58,
-                height: 58,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: tokens.panelRim),
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [tokens.glassTop, tokens.panelBottom],
-                  ),
-                ),
+            DuneThinGlass(
+              radius: 29,
+              onImage: true,
+              child: SizedBox.square(
+                dimension: 58,
                 child: Icon(
                   icon,
                   size: 26,

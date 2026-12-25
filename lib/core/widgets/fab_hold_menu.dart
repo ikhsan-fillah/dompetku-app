@@ -10,6 +10,7 @@ import '../theme/dune/dune_theme.dart';
 import '../theme/dune/dune_tokens.dart';
 import '../utils/haptics.dart';
 import 'dune/dune_fab_menu.dart';
+import 'dune/dune_surface.dart';
 
 /// Satu pilihan pada menu tahan-geser FAB.
 class FabMenuItem {
@@ -126,10 +127,7 @@ class _FabHoldMenuButtonState extends State<FabHoldMenuButton> {
     final dune = DuneTokens.maybeOf(context) != null;
     _rects = dune
         ? duneFabMenuRects(fabCenter: fabCenter, count: widget.items.length)
-        : fabMenuRects(
-            fabTopCenter: fabTopCenter,
-            count: widget.items.length,
-          );
+        : fabMenuRects(fabTopCenter: fabTopCenter, count: widget.items.length);
     _suppressTap = true;
     _hover.value = fabMenuHitIndex(_lastPosition, _rects);
     final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
@@ -303,7 +301,7 @@ class _MenuItemView extends StatelessWidget {
                 color: dune != null
                     ? active
                           ? dune.text
-                          : Color.alphaBlend(dune.glassTop, dune.background)
+                          : duneOpaqueTop(dune)
                     : active
                     ? AppColors.accentSoft
                     : AppColors.card,
@@ -312,7 +310,9 @@ class _MenuItemView extends StatelessWidget {
                       ? FabHoldMenuLayout.itemHeight / 2
                       : AppRadius.card,
                 ),
-                border: Border.all(color: dune?.panelRim ?? AppColors.line),
+                border: Border.all(
+                  color: dune == null ? AppColors.line : duneEdgeColor(dune),
+                ),
                 boxShadow: const [
                   BoxShadow(
                     color: Color(0x241A2724),

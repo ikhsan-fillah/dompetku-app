@@ -154,10 +154,10 @@ class _ScrollState extends State<_Scroll> with SingleTickerProviderStateMixin {
                       key: const Key('calendar-month'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: DuneText.title(context, size: 30).copyWith(
-                        height: 1.55,
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style: DuneText.title(
+                        context,
+                        size: 30,
+                      ).copyWith(height: 1.55, fontWeight: FontWeight.w700),
                     ),
                   ),
                 ),
@@ -256,43 +256,43 @@ class _ScrollState extends State<_Scroll> with SingleTickerProviderStateMixin {
                   // 52 px per kolom pada bingkai 390; menyempit di layar kecil.
                   final pitch = (box.maxWidth - 26) / 7;
                   return Stack(
-                children: [
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: AnimatedBuilder(
-                        animation: _ripple,
-                        builder: (context, _) => CustomPaint(
-                          painter: _RipplePainter(
-                            progress: _ripple.value,
-                            from: _rippleFrom,
-                            color: tokens.accent,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  for (var i = 0; i < cells.length; i++)
-                    if (cells[i] != null)
-                      Positioned(
-                        left: 14.0 + (i % 7) * pitch,
-                        top: (i ~/ 7) * 60.0,
-                        width: pitch - 2,
-                        height: 56,
-                        child: _DayCell(
-                          day: cells[i]!,
-                          selected: cells[i]!.date == selected,
-                          isToday: cells[i]!.date == today,
-                          isFuture: cells[i]!.date.isAfter(today),
-                          onTap: () => _tap(
-                            cells[i]!.date,
-                            Offset(
-                              14.0 + (i % 7) * pitch + (pitch - 2) / 2,
-                              (i ~/ 7) * 60.0 + 28,
+                    children: [
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: AnimatedBuilder(
+                            animation: _ripple,
+                            builder: (context, _) => CustomPaint(
+                              painter: _RipplePainter(
+                                progress: _ripple.value,
+                                from: _rippleFrom,
+                                color: tokens.accent,
+                              ),
                             ),
                           ),
                         ),
                       ),
-                ],
+                      for (var i = 0; i < cells.length; i++)
+                        if (cells[i] != null)
+                          Positioned(
+                            left: 14.0 + (i % 7) * pitch,
+                            top: (i ~/ 7) * 60.0,
+                            width: pitch - 2,
+                            height: 56,
+                            child: _DayCell(
+                              day: cells[i]!,
+                              selected: cells[i]!.date == selected,
+                              isToday: cells[i]!.date == today,
+                              isFuture: cells[i]!.date.isAfter(today),
+                              onTap: () => _tap(
+                                cells[i]!.date,
+                                Offset(
+                                  14.0 + (i % 7) * pitch + (pitch - 2) / 2,
+                                  (i ~/ 7) * 60.0 + 28,
+                                ),
+                              ),
+                            ),
+                          ),
+                    ],
                   );
                 },
               ),
@@ -345,25 +345,17 @@ class _Arrow extends StatelessWidget {
           width: 48,
           height: 48,
           child: Center(
-            child: Container(
-              width: 36,
-              height: 36,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: tokens.panelTop,
-                border: Border.all(
-                  color: tokens.controlRim.withValues(
-                    alpha: onTap == null ? 0.3 : 1,
-                  ),
+            child: DuneThinGlass(
+              radius: 18,
+              child: SizedBox.square(
+                dimension: 36,
+                child: Icon(
+                  icon,
+                  size: 16,
+                  color: onTap == null
+                      ? tokens.textMuted.withValues(alpha: 0.4)
+                      : tokens.text,
                 ),
-              ),
-              child: Icon(
-                icon,
-                size: 16,
-                color: onTap == null
-                    ? tokens.textMuted.withValues(alpha: 0.4)
-                    : tokens.text,
               ),
             ),
           ),
@@ -529,31 +521,31 @@ class _DayCellState extends State<_DayCell>
                 SizedBox(
                   height: 19,
                   child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                  '${day.date.day}',
-                  maxLines: 1,
-                  style: DuneText.body(
-                    context,
-                    size: 12.5,
-                    weight: widget.isToday ? FontWeight.w700 : FontWeight.w600,
-                    color: widget.isToday
-                        ? tokens.accent
-                        : dim
-                        ? tokens.textMuted
-                        : tokens.text,
-                    height: 1.5,
-                  ),
-                  ),
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      '${day.date.day}',
+                      maxLines: 1,
+                      style: DuneText.body(
+                        context,
+                        size: 12.5,
+                        weight: widget.isToday
+                            ? FontWeight.w700
+                            : FontWeight.w600,
+                        color: widget.isToday
+                            ? tokens.accent
+                            : dim
+                            ? tokens.textMuted
+                            : tokens.text,
+                        height: 1.5,
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 4),
                 AnimatedBuilder(
                   animation: _patch,
-                  builder: (context, _) => SizedBox.square(
-                    dimension: 26,
-                    child: _marker(tokens),
-                  ),
+                  builder: (context, _) =>
+                      SizedBox.square(dimension: 26, child: _marker(tokens)),
                 ),
               ],
             ),

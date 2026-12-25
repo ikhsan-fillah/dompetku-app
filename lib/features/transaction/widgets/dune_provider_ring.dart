@@ -12,6 +12,7 @@ import '../../../core/theme/dune/dune_theme.dart';
 import '../../../core/theme/dune/dune_tokens.dart';
 import '../../../core/utils/haptics.dart';
 import 'payment_provider_picker.dart';
+import '../../../core/widgets/dune/dune_surface.dart';
 
 /// Satu butir di lingkaran: penyedia, atau "Lainnya" bila [provider] kosong.
 class _Slot {
@@ -291,13 +292,11 @@ class _DuneProviderRingState extends State<DuneProviderRing> {
         button: true,
         label: 'Lainnya'.tr,
         excludeSemantics: true,
-        child: Container(
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: tokens.panelTop,
-            border: Border.all(color: tokens.controlRim),
+        child: DuneThinGlass(
+          radius: _logo / 2,
+          child: Center(
+            child: Icon(DuneIcons.tambah, size: 22, color: tokens.text),
           ),
-          child: Icon(DuneIcons.tambah, size: 22, color: tokens.text),
         ),
       );
     }

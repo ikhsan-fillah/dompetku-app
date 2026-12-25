@@ -10,19 +10,12 @@ import 'dune/dune_drag_sheet.dart';
 import 'dune/dune_press.dart';
 import 'dune/dune_ring_chip.dart';
 import 'dune/dune_scene.dart';
+import 'dune/dune_surface.dart';
 
-String _short(DateTime d) =>
-    '${d.day} ${AppLanguage.monthShort(d.month)}';
+String _short(DateTime d) => '${d.day} ${AppLanguage.monthShort(d.month)}';
 
-String _weekdayShort(DateTime d) => const [
-  'Sen',
-  'Sel',
-  'Rab',
-  'Kam',
-  'Jum',
-  'Sab',
-  'Min',
-][d.weekday - 1].tr;
+String _weekdayShort(DateTime d) =>
+    const ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'][d.weekday - 1].tr;
 
 /// Pilih tanggal bertema Dune (L26): lembar bulan di bawah langit malam,
 /// mulai di y 292. Hari terpilih berupa bulan, matahari di Siang.
@@ -96,35 +89,43 @@ class _DateSheetState extends State<_DateSheet> {
         children: [
           _Inset(
             child: SizedBox(
-            height: 34,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Expanded(
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      widget.title ?? 'Pilih tanggal'.tr,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: DuneText.title(context, size: 22),
+              height: 34,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        widget.title ?? 'Pilih tanggal'.tr,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: DuneText.title(context, size: 22),
+                      ),
                     ),
                   ),
-                ),
-                Text(
-                  '${AppLanguage.weekdayLong(_selected.weekday)}, ${_short(_selected)}',
-                  style: DuneText.body(
-                    context,
-                    size: 15,
-                    weight: FontWeight.w600,
-                    color: tokens.isDay
-                        ? Color.lerp(tokens.accent, const Color(0xFF000000), 0.2)
-                        : Color.lerp(tokens.accent, const Color(0xFFFFFFFF), 0.3),
+                  Text(
+                    '${AppLanguage.weekdayLong(_selected.weekday)}, ${_short(_selected)}',
+                    style: DuneText.body(
+                      context,
+                      size: 15,
+                      weight: FontWeight.w600,
+                      color: tokens.isDay
+                          ? Color.lerp(
+                              tokens.accent,
+                              const Color(0xFF000000),
+                              0.2,
+                            )
+                          : Color.lerp(
+                              tokens.accent,
+                              const Color(0xFFFFFFFF),
+                              0.3,
+                            ),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
           ),
           const SizedBox(height: 21),
           DuneCalendar(
@@ -137,25 +138,25 @@ class _DateSheetState extends State<_DateSheet> {
           const Spacer(),
           _Inset(
             child: Row(
-            children: [
-              Expanded(
-                flex: 5,
-                child: DuneButton(
-                  label: 'Batal'.tr,
-                  kind: DuneButtonKind.ghost,
-                  onPressed: () => Navigator.of(context).pop(),
+              children: [
+                Expanded(
+                  flex: 5,
+                  child: DuneButton(
+                    label: 'Batal'.tr,
+                    kind: DuneButtonKind.ghost,
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 11),
-              Expanded(
-                flex: 8,
-                child: DuneButton(
-                  label: 'Pilih'.tr,
-                  onPressed: () => Navigator.of(context).pop(_selected),
+                const SizedBox(width: 11),
+                Expanded(
+                  flex: 8,
+                  child: DuneButton(
+                    label: 'Pilih'.tr,
+                    onPressed: () => Navigator.of(context).pop(_selected),
+                  ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
           ),
         ],
       ),
@@ -212,50 +213,50 @@ class _RangeSheetState extends State<_RangeSheet> {
         children: [
           _Inset(
             child: SizedBox(
-            height: 34,
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Semantics(
-                header: true,
-                child: Text(
-                  widget.title ?? 'Periode kustom'.tr,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: DuneText.title(context, size: 22),
+              height: 34,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    widget.title ?? 'Periode kustom'.tr,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: DuneText.title(context, size: 22),
+                  ),
                 ),
               ),
             ),
           ),
-          ),
           const SizedBox(height: 21),
           _Inset(
             child: Row(
-            children: [
-              Expanded(
-                child: _Field(
-                  label: 'Dari'.tr,
-                  value: '${_weekdayShort(_start)}, ${_short(_start)}',
-                  active: !_editingEnd,
-                  onTap: () => setState(() {
-                    _editingEnd = false;
-                    _focus = _start;
-                  }),
+              children: [
+                Expanded(
+                  child: _Field(
+                    label: 'Dari'.tr,
+                    value: '${_weekdayShort(_start)}, ${_short(_start)}',
+                    active: !_editingEnd,
+                    onTap: () => setState(() {
+                      _editingEnd = false;
+                      _focus = _start;
+                    }),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _Field(
-                  label: 'Sampai'.tr,
-                  value: '${_weekdayShort(_end)}, ${_short(_end)}',
-                  active: _editingEnd,
-                  onTap: () => setState(() {
-                    _editingEnd = true;
-                    _focus = _end;
-                  }),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _Field(
+                    label: 'Sampai'.tr,
+                    value: '${_weekdayShort(_end)}, ${_short(_end)}',
+                    active: _editingEnd,
+                    onTap: () => setState(() {
+                      _editingEnd = true;
+                      _focus = _end;
+                    }),
+                  ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
           ),
           const SizedBox(height: 16),
           DuneCalendar(
@@ -281,27 +282,27 @@ class _RangeSheetState extends State<_RangeSheet> {
           const Spacer(),
           _Inset(
             child: Row(
-            children: [
-              Expanded(
-                flex: 5,
-                child: DuneButton(
-                  label: 'Batal'.tr,
-                  kind: DuneButtonKind.ghost,
-                  onPressed: () => Navigator.of(context).pop(),
+              children: [
+                Expanded(
+                  flex: 5,
+                  child: DuneButton(
+                    label: 'Batal'.tr,
+                    kind: DuneButtonKind.ghost,
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 11),
-              Expanded(
-                flex: 8,
-                child: DuneButton(
-                  label: 'Terapkan'.tr,
-                  onPressed: () => Navigator.of(
-                    context,
-                  ).pop(DateTimeRange(start: _start, end: _end)),
+                const SizedBox(width: 11),
+                Expanded(
+                  flex: 8,
+                  child: DuneButton(
+                    label: 'Terapkan'.tr,
+                    onPressed: () => Navigator.of(
+                      context,
+                    ).pop(DateTimeRange(start: _start, end: _end)),
+                  ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
           ),
         ],
       ),
@@ -341,47 +342,41 @@ class _Field extends StatelessWidget {
             on: active,
             radius: 20,
             color: glow,
-            child: Container(
-              height: 62,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              alignment: Alignment.centerLeft,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(20),
-                color: active ? glow.withValues(alpha: 0.17) : tokens.panelTop,
-                border: active
-                    ? null
-                    : Border.all(
-                        color: tokens.isDay
-                            ? tokens.controlRim.withValues(alpha: 0.14)
-                            : tokens.panelRim.withValues(alpha: 0.12),
+            child: DuneThinGlass(
+              radius: 20,
+              tint: active ? glow.withValues(alpha: 0.17) : null,
+              edgeProgress: active ? 0 : 1,
+              child: Container(
+                height: 62,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                alignment: Alignment.centerLeft,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      style: DuneText.body(
+                        context,
+                        size: 12.5,
+                        weight: FontWeight.w400,
+                        color: tokens.textMuted,
+                        height: 1.5,
                       ),
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    label,
-                    style: DuneText.body(
-                      context,
-                      size: 12.5,
-                      weight: FontWeight.w400,
-                      color: tokens.textMuted,
-                      height: 1.5,
                     ),
-                  ),
-                  Text(
-                    value,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: DuneText.body(
-                      context,
-                      size: 16,
-                      weight: FontWeight.w600,
-                      height: 1.5,
+                    Text(
+                      value,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: DuneText.body(
+                        context,
+                        size: 16,
+                        weight: FontWeight.w600,
+                        height: 1.5,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

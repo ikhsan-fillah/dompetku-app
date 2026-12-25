@@ -244,11 +244,8 @@ class _Preview extends StatelessWidget {
                 duration: MediaQuery.maybeDisableAnimationsOf(context) ?? false
                     ? Duration.zero
                     : const Duration(milliseconds: 220),
-                builder: (context, value, _) => Icon(
-                  icon,
-                  size: 44,
-                  color: value ?? tokens.text,
-                ),
+                builder: (context, value, _) =>
+                    Icon(icon, size: 44, color: value ?? tokens.text),
               ),
             ),
           ),
@@ -275,24 +272,12 @@ class _CloseButton extends StatelessWidget {
             AppHaptics.tick();
             onTap();
           },
-          child: Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: tokens.controlRim),
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: tokens.isDay
-                    ? [tokens.glassTop, tokens.panelBottom]
-                    : [
-                        const Color(0x991F120B),
-                        const Color(0x99120A06),
-                      ],
-              ),
+          child: DuneThinGlass(
+            radius: 23,
+            child: SizedBox.square(
+              dimension: 46,
+              child: Icon(DuneIcons.tutup, size: 20, color: tokens.text),
             ),
-            child: Icon(DuneIcons.tutup, size: 20, color: tokens.text),
           ),
         ),
       ),
@@ -310,15 +295,13 @@ class _TypeLens extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = DuneTokens.of(context);
-    final thumb = tokens.isDay ? const Color(0xF2FFFFFF) : tokens.glassTop;
+    final thumb = duneThumb(tokens);
     final lens = LiftSegmented<TransactionType>(
       selected: type,
       onChanged: onType ?? (_) {},
       padding: 4,
       containerRadius: 25,
-      containerBorderColor: tokens.panelRim,
       thumbRadius: 21,
-      thumbBorderColor: tokens.panelRim,
       minHeight: 42,
       verticalPadding: 0,
       labelSize: 14,
@@ -365,70 +348,68 @@ class _NameField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          height: 54,
-          padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            color: tokens.text.withValues(alpha: tokens.isDay ? 0.06 : 0.1),
-            border: Border.all(
-              color: hasError ? tokens.danger : tokens.controlRim,
-            ),
-          ),
-          child: Stack(
-            children: [
-              Positioned(
-                left: 0,
-                right: 0,
-                top: 0,
-                height: 19,
-                child: Text(
-                  'Nama kategori'.tr,
-                  style: DuneText.body(
-                    context,
-                    size: 12,
-                    weight: FontWeight.w400,
-                    color: tokens.textMuted,
-                  ),
-                ),
-              ),
-              Positioned(
-                left: 0,
-                right: 0,
-                top: 18,
-                height: 24,
-                child: TextField(
-                  controller: controller,
-                  onChanged: onChanged,
-                  textInputAction: TextInputAction.done,
-                  textAlignVertical: TextAlignVertical.center,
-                  cursorColor: tokens.accent,
-                  style: DuneText.body(
-                    context,
-                    size: 15,
-                    weight: FontWeight.w600,
-                    height: 24 / 15,
-                  ),
-                  decoration: InputDecoration(
-                    isCollapsed: true,
-                    contentPadding: EdgeInsets.zero,
-                    filled: false,
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    errorBorder: InputBorder.none,
-                    hintText: 'Contoh: Makan siang'.tr,
-                    hintStyle: DuneText.body(
+        DuneThinGlass(
+          radius: 18,
+          rim: hasError ? tokens.danger : null,
+          rimWidth: 1,
+          child: Container(
+            height: 54,
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+            child: Stack(
+              children: [
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  height: 19,
+                  child: Text(
+                    'Nama kategori'.tr,
+                    style: DuneText.body(
                       context,
-                      size: 15,
+                      size: 12,
                       weight: FontWeight.w400,
-                      height: 24 / 15,
-                      color: tokens.textMuted.withValues(alpha: 0.7),
+                      color: tokens.textMuted,
                     ),
                   ),
                 ),
-              ),
-            ],
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 18,
+                  height: 24,
+                  child: TextField(
+                    controller: controller,
+                    onChanged: onChanged,
+                    textInputAction: TextInputAction.done,
+                    textAlignVertical: TextAlignVertical.center,
+                    cursorColor: tokens.accent,
+                    style: DuneText.body(
+                      context,
+                      size: 15,
+                      weight: FontWeight.w600,
+                      height: 24 / 15,
+                    ),
+                    decoration: InputDecoration(
+                      isCollapsed: true,
+                      contentPadding: EdgeInsets.zero,
+                      filled: false,
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      errorBorder: InputBorder.none,
+                      hintText: 'Contoh: Makan siang'.tr,
+                      hintStyle: DuneText.body(
+                        context,
+                        size: 15,
+                        weight: FontWeight.w400,
+                        height: 24 / 15,
+                        color: tokens.textMuted.withValues(alpha: 0.7),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
         if (hasError)
@@ -518,7 +499,6 @@ class _IconCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     return Semantics(
       button: true,
       selected: selected,
@@ -528,29 +508,17 @@ class _IconCell extends StatelessWidget {
             if (!selected) AppHaptics.sel();
             onTap();
           },
-          child: AnimatedContainer(
-            duration: reduce ? Duration.zero : const Duration(milliseconds: 180),
-            width: 50,
-            height: 50,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: selected ? color : tokens.controlRim,
-                width: selected ? 2 : 1,
+          child: DuneThinGlass(
+            radius: 25,
+            tint: selected ? color.withValues(alpha: 0.18) : null,
+            rim: selected ? color : null,
+            child: SizedBox.square(
+              dimension: 50,
+              child: Icon(
+                icon,
+                size: 22,
+                color: selected ? color : tokens.text,
               ),
-              color: selected ? color.withValues(alpha: 0.18) : null,
-              gradient: selected
-                  ? null
-                  : LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [tokens.panelTop, tokens.panelBottom],
-                    ),
-            ),
-            child: Icon(
-              icon,
-              size: 22,
-              color: selected ? color : tokens.text,
             ),
           ),
         ),

@@ -15,6 +15,7 @@ import '../../../core/widgets/dune/dune_ring_chip.dart';
 import '../../../core/widgets/dune/dune_round_button.dart';
 import '../../../core/widgets/dune/dune_scene.dart';
 import 'period_picker_sheet.dart';
+import '../../../core/widgets/dune/dune_surface.dart';
 
 /// Lembar Pilih periode bertema Dune (L25): enam ubin dua kolom dengan
 /// tanggalnya, lalu rentang kustom. Pilihan baru baru berlaku setelah
@@ -235,50 +236,44 @@ class _Tile extends StatelessWidget {
             on: selected,
             radius: 22,
             color: glow,
-            child: Container(
-              height: 74,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              alignment: Alignment.centerLeft,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(22),
-                color: selected ? glow.withValues(alpha: 0.17) : tokens.panelTop,
-                border: selected
-                    ? null
-                    : Border.all(
-                        color: tokens.isDay
-                            ? tokens.controlRim.withValues(alpha: 0.14)
-                            : tokens.panelRim.withValues(alpha: 0.12),
+            child: DuneThinGlass(
+              radius: 22,
+              tint: selected ? glow.withValues(alpha: 0.17) : null,
+              edgeProgress: selected ? 0 : 1,
+              child: Container(
+                height: 74,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                alignment: Alignment.centerLeft,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      style: DuneText.body(
+                        context,
+                        size: 16,
+                        weight: FontWeight.w700,
+                        color: selected ? glow : tokens.text,
+                        height: 1.5,
                       ),
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    style: DuneText.body(
-                      context,
-                      size: 16,
-                      weight: FontWeight.w700,
-                      color: selected ? glow : tokens.text,
-                      height: 1.5,
                     ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: DuneText.body(
-                      context,
-                      size: 13,
-                      weight: FontWeight.w400,
-                      color: tokens.textSoft,
-                      height: 1.5,
+                    const SizedBox(height: 3),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: DuneText.body(
+                        context,
+                        size: 13,
+                        weight: FontWeight.w400,
+                        color: tokens.textSoft,
+                        height: 1.5,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -310,45 +305,39 @@ class _DateBox extends StatelessWidget {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: onTap,
-          child: Container(
-            height: 62,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            alignment: Alignment.centerLeft,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              color: tokens.panelTop,
-              border: Border.all(
-                color: tokens.isDay
-                    ? tokens.controlRim.withValues(alpha: 0.14)
-                    : tokens.panelRim.withValues(alpha: 0.12),
+          child: DuneThinGlass(
+            radius: 18,
+            child: Container(
+              height: 62,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              alignment: Alignment.centerLeft,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: DuneText.body(
+                      context,
+                      size: 12.5,
+                      weight: FontWeight.w400,
+                      color: tokens.textMuted,
+                      height: 1.5,
+                    ),
+                  ),
+                  Text(
+                    value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: DuneText.body(
+                      context,
+                      size: 15.5,
+                      weight: FontWeight.w600,
+                      height: 1.5,
+                    ),
+                  ),
+                ],
               ),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: DuneText.body(
-                    context,
-                    size: 12.5,
-                    weight: FontWeight.w400,
-                    color: tokens.textMuted,
-                    height: 1.5,
-                  ),
-                ),
-                Text(
-                  value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: DuneText.body(
-                    context,
-                    size: 15.5,
-                    weight: FontWeight.w600,
-                    height: 1.5,
-                  ),
-                ),
-              ],
             ),
           ),
         ),

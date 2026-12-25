@@ -11,6 +11,7 @@ import '../../../core/theme/dune/dune_theme.dart';
 import '../../../core/theme/dune/dune_tokens.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/dune/dune_press.dart';
+import '../../../core/widgets/dune/dune_surface.dart';
 
 /// Memilih tampilan Dune atau klasik untuk halaman masuk. [dune] dibangun di
 /// dalam `DuneScope`, jadi boleh memakai `DuneTokens.of`.
@@ -93,7 +94,11 @@ class DuneAuthBackdrop extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                stops: [fadeBottom!.$1, (fadeBottom!.$1 + fadeBottom!.$2) / 2, fadeBottom!.$2],
+                stops: [
+                  fadeBottom!.$1,
+                  (fadeBottom!.$1 + fadeBottom!.$2) / 2,
+                  fadeBottom!.$2,
+                ],
                 colors: [
                   base.withValues(alpha: 0),
                   base.withValues(alpha: 0.7),
@@ -309,10 +314,8 @@ class DunePinKeypad extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = DuneTokens.of(context);
-    Widget key(String digit) => _GlassKey(
-      label: digit,
-      onTap: enabled ? () => onDigit(digit) : null,
-    );
+    Widget key(String digit) =>
+        _GlassKey(label: digit, onTap: enabled ? () => onDigit(digit) : null);
     const gap = SizedBox(width: 30);
     return SizedBox(
       width: 282,
@@ -326,10 +329,7 @@ class DunePinKeypad extends StatelessWidget {
           ]) ...[
             Row(
               children: [
-                for (var i = 0; i < 3; i++) ...[
-                  if (i > 0) gap,
-                  key(row[i]),
-                ],
+                for (var i = 0; i < 3; i++) ...[if (i > 0) gap, key(row[i])],
               ],
             ),
             const SizedBox(height: 18),
@@ -418,31 +418,9 @@ class _GlassKeyState extends State<_GlassKey>
             height: DunePinKeypad.size,
             child: CustomPaint(
               painter: _RipplePainter(_ripple, tokens.text),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: tokens.isDay
-                        ? [tokens.glassTop, tokens.glassBottom]
-                        : const [Color(0x40FFE2BA), Color(0x14FFE2BA)],
-                  ),
-                  border: Border.all(
-                    color: tokens.isDay
-                        ? tokens.text.withValues(alpha: 0.18)
-                        : tokens.panelRim,
-                  ),
-                  boxShadow: tokens.isDay
-                      ? [
-                          BoxShadow(
-                            color: tokens.shadow.withValues(alpha: 0.3),
-                            blurRadius: 14,
-                            offset: const Offset(0, 6),
-                          ),
-                        ]
-                      : null,
-                ),
+              child: DuneThinGlass(
+                radius: DunePinKeypad.size / 2,
+                onImage: true,
                 child: Center(
                   child: Text(
                     widget.label,

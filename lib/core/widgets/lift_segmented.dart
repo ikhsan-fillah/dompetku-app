@@ -11,7 +11,9 @@ import '../theme/app_spacing.dart';
 import '../theme/app_text.dart';
 import '../theme/dune/dune_theme.dart';
 import '../theme/skin.dart';
+import '../theme/dune/dune_tokens.dart';
 import '../utils/haptics.dart';
+import 'dune/dune_surface.dart';
 
 /// Satu opsi pada [LiftSegmented]. [color] mewarnai thumb saat opsi ini aktif.
 class LiftSegment<T> {
@@ -251,155 +253,151 @@ class _LiftSegmentedState<T> extends State<LiftSegmented<T>>
   /// Teks di bawah lensa digambar ulang di lapisan kedua dengan warna aktif
   /// dan dipotong tepat di tepi lensa.
   Widget _buildLens(BuildContext context) {
-    final skin = Skin.of(context);
     final count = widget.segments.length;
     final activeIndex = _hover ?? _selectedIndex;
     final lensColor = activeIndex >= 0
         ? widget.segments[activeIndex].color
         : Colors.transparent;
-    return Container(
-      padding: EdgeInsets.all(widget.padding),
-      decoration: BoxDecoration(
-        color: skin.well,
-        borderRadius: BorderRadius.circular(widget.containerRadius),
-        border: widget.containerBorderColor == null
-            ? null
-            : Border.all(color: widget.containerBorderColor!),
-      ),
-      child: LayoutBuilder(
-        builder: (context, box) {
-          _width = box.maxWidth;
-          final slot = count == 0 ? 0.0 : box.maxWidth / count;
-          Widget labels(
-            Color Function(int) color,
-            FontWeight Function(int) w,
-          ) => Row(
-            children: [
-              for (var i = 0; i < count; i++)
-                Expanded(
-                  child: Container(
-                    constraints: BoxConstraints(minHeight: widget.minHeight),
-                    padding: EdgeInsets.symmetric(
-                      vertical: widget.verticalPadding,
+    final tokens = DuneTokens.of(context);
+    return DuneThinGlass(
+      radius: widget.containerRadius,
+      child: Padding(
+        padding: EdgeInsets.all(widget.padding),
+        child: LayoutBuilder(
+          builder: (context, box) {
+            _width = box.maxWidth;
+            final slot = count == 0 ? 0.0 : box.maxWidth / count;
+            Widget labels(
+              Color Function(int) color,
+              FontWeight Function(int) w,
+            ) => Row(
+              children: [
+                for (var i = 0; i < count; i++)
+                  Expanded(
+                    child: Container(
+                      constraints: BoxConstraints(minHeight: widget.minHeight),
+                      padding: EdgeInsets.symmetric(
+                        vertical: widget.verticalPadding,
+                      ),
+                      alignment: Alignment.center,
+                      child: _label(i, color(i), w(i)),
                     ),
-                    alignment: Alignment.center,
-                    child: _label(i, color(i), w(i)),
                   ),
-                ),
-            ],
-          );
-          return GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapDown: (d) => _press(d.localPosition.dx),
-            onTapUp: (_) => _release(commit: true),
-            onTapCancel: () {
-              scheduleMicrotask(() {
-                if (mounted && !_dragging) _release(commit: false);
-              });
-            },
-            onHorizontalDragStart: (d) {
-              _dragging = true;
-              _press(d.localPosition.dx);
-            },
-            onHorizontalDragUpdate: (d) {
-              final x = d.localPosition.dx;
-              _moveTo(x, liftSegmentIndexForX(x, _width, count));
-            },
-            onHorizontalDragEnd: (_) => _release(commit: true),
-            onHorizontalDragCancel: () => _release(commit: false),
-            child: AnimatedBuilder(
-              animation: _lens,
-              builder: (context, _) {
-                final rest = _restFor(_selectedIndex);
-                final v = _pressed ? _lensVelocity : _lens.velocity;
-                final stretch = (v.abs() / 2600).clamp(0.0, 0.24);
-                final width = slot * (1 + stretch);
-                final left =
-                    rest +
-                    _lens.value -
-                    (width - slot) / 2 -
-                    (v >= 0 ? 1 : -1) * slot * stretch * 0.18;
-                final squash = 1 - stretch * 0.4;
-                final radius = BorderRadius.circular(widget.thumbRadius);
-                return Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    if (_selectedIndex >= 0 || _pressed)
-                      Positioned(
-                        left: left,
-                        width: width,
-                        top: 0,
-                        bottom: 0,
-                        child: Transform.scale(
-                          scaleY: squash,
-                          child: DecoratedBox(
-                            key: const ValueKey('lens-thumb'),
-                            decoration: BoxDecoration(
-                              color: lensColor,
-                              borderRadius: radius,
-                              border: widget.thumbBorderColor == null
-                                  ? null
-                                  : Border.all(color: widget.thumbBorderColor!),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(
-                                    alpha: _pressed ? 0.28 : 0.18,
-                                  ),
-                                  blurRadius: _pressed ? 12 : 6,
-                                  offset: Offset(0, _pressed ? 4 : 2),
+              ],
+            );
+            return GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapDown: (d) => _press(d.localPosition.dx),
+              onTapUp: (_) => _release(commit: true),
+              onTapCancel: () {
+                scheduleMicrotask(() {
+                  if (mounted && !_dragging) _release(commit: false);
+                });
+              },
+              onHorizontalDragStart: (d) {
+                _dragging = true;
+                _press(d.localPosition.dx);
+              },
+              onHorizontalDragUpdate: (d) {
+                final x = d.localPosition.dx;
+                _moveTo(x, liftSegmentIndexForX(x, _width, count));
+              },
+              onHorizontalDragEnd: (_) => _release(commit: true),
+              onHorizontalDragCancel: () => _release(commit: false),
+              child: AnimatedBuilder(
+                animation: _lens,
+                builder: (context, _) {
+                  final rest = _restFor(_selectedIndex);
+                  final v = _pressed ? _lensVelocity : _lens.velocity;
+                  final stretch = (v.abs() / 2600).clamp(0.0, 0.24);
+                  final width = slot * (1 + stretch);
+                  final left =
+                      rest +
+                      _lens.value -
+                      (width - slot) / 2 -
+                      (v >= 0 ? 1 : -1) * slot * stretch * 0.18;
+                  final squash = 1 - stretch * 0.4;
+                  final radius = BorderRadius.circular(widget.thumbRadius);
+                  return Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      if (_selectedIndex >= 0 || _pressed)
+                        Positioned(
+                          left: left,
+                          width: width,
+                          top: 0,
+                          bottom: 0,
+                          child: Transform.scale(
+                            scaleY: squash,
+                            child: DecoratedBox(
+                              key: const ValueKey('lens-thumb'),
+                              decoration: BoxDecoration(
+                                color: lensColor,
+                                borderRadius: radius,
+                                border: Border.all(
+                                  color: duneEdgeColor(tokens),
                                 ),
-                              ],
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(
+                                      alpha: _pressed ? 0.28 : 0.18,
+                                    ),
+                                    blurRadius: _pressed ? 12 : 6,
+                                    offset: Offset(0, _pressed ? 4 : 2),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    // Dasar: teks tidak aktif; dibaca pembaca layar.
-                    for (var i = 0; i < count; i++)
-                      Positioned(
-                        left: i * slot,
-                        width: slot,
-                        top: 0,
-                        bottom: 0,
-                        child: Semantics(
-                          button: true,
-                          selected: i == _selectedIndex,
-                          label: widget.segments[i].label,
-                          excludeSemantics: true,
-                          onTap: () {
-                            if (i != _selectedIndex) {
-                              widget.onChanged(widget.segments[i].value);
-                            }
-                          },
-                          child: const SizedBox.expand(),
+                      // Dasar: teks tidak aktif; dibaca pembaca layar.
+                      for (var i = 0; i < count; i++)
+                        Positioned(
+                          left: i * slot,
+                          width: slot,
+                          top: 0,
+                          bottom: 0,
+                          child: Semantics(
+                            button: true,
+                            selected: i == _selectedIndex,
+                            label: widget.segments[i].label,
+                            excludeSemantics: true,
+                            onTap: () {
+                              if (i != _selectedIndex) {
+                                widget.onChanged(widget.segments[i].value);
+                              }
+                            },
+                            child: const SizedBox.expand(),
+                          ),
                         ),
-                      ),
-                    ExcludeSemantics(
-                      child: labels(
-                        (_) => widget.inactiveLabelColor,
-                        (_) => widget.inactiveWeight,
-                      ),
-                    ),
-                    // Lapisan lensa: teks aktif, dipotong seukuran lensa.
-                    if (_selectedIndex >= 0 || _pressed)
                       ExcludeSemantics(
-                        child: ClipPath(
-                          key: const ValueKey('lens-labels-active'),
-                          clipper: _LensClipper(
-                            Rect.fromLTWH(left, 0, width, 1e4),
-                            widget.thumbRadius,
-                          ),
-                          child: labels(
-                            (_) => widget.activeLabelColor,
-                            (_) => widget.activeWeight,
-                          ),
+                        child: labels(
+                          (_) => widget.inactiveLabelColor,
+                          (_) => widget.inactiveWeight,
                         ),
                       ),
-                  ],
-                );
-              },
-            ),
-          );
-        },
+                      // Lapisan lensa: teks aktif, dipotong seukuran lensa.
+                      if (_selectedIndex >= 0 || _pressed)
+                        ExcludeSemantics(
+                          child: ClipPath(
+                            key: const ValueKey('lens-labels-active'),
+                            clipper: _LensClipper(
+                              Rect.fromLTWH(left, 0, width, 1e4),
+                              widget.thumbRadius,
+                            ),
+                            child: labels(
+                              (_) => widget.activeLabelColor,
+                              (_) => widget.activeWeight,
+                            ),
+                          ),
+                        ),
+                    ],
+                  );
+                },
+              ),
+            );
+          },
+        ),
       ),
     );
   }

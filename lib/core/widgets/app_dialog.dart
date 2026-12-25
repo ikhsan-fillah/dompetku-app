@@ -9,6 +9,7 @@ import '../theme/dune/dune_tokens.dart';
 import 'app_button.dart';
 import 'dune/dune_button.dart';
 import 'dune/dune_confirm.dart';
+import 'dune/dune_surface.dart';
 
 /// Dialog standar aplikasi: kartu bergaris, judul display, dan dua tombol
 /// [AppButton] sejajar (batal di kiri, aksi di kanan). Semua dialog konfirmasi
@@ -46,13 +47,13 @@ class AppDialog extends StatelessWidget {
     // Tidak null bila dialog dibuka dari halaman Dune.
     final dune = DuneTokens.maybeOf(context);
     return AlertDialog(
-      backgroundColor: dune == null
-          ? AppColors.card
-          : Color.alphaBlend(dune.glassTop, dune.background),
+      backgroundColor: dune == null ? AppColors.card : duneOpaqueTop(dune),
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(dune == null ? AppRadius.hero : 26),
-        side: BorderSide(color: dune?.panelRim ?? AppColors.line),
+        side: BorderSide(
+          color: dune == null ? AppColors.line : duneEdgeColor(dune),
+        ),
       ),
       titlePadding: const EdgeInsets.fromLTRB(22, 22, 22, 8),
       contentPadding: const EdgeInsets.fromLTRB(22, 0, 22, 18),

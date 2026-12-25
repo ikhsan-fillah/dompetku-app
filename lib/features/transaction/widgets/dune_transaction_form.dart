@@ -12,7 +12,6 @@ import '../../../core/motion/dune_spring.dart';
 import '../../../core/theme/dune/dune_icons.dart';
 import '../../../core/theme/dune/dune_theme.dart';
 import '../../../core/theme/dune/dune_tokens.dart';
-import '../../../core/theme/skin.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/dune/dune_morph_text.dart';
 import '../../../core/widgets/dune/dune_press.dart';
@@ -393,33 +392,33 @@ class DuneChoiceTile extends StatelessWidget {
           child: SizedBox(
             width: width,
             height: height,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              DunePanel(
-                radius: 16,
-                padding: EdgeInsets.zero,
-                child: SizedBox(
-                  width: 44,
-                  height: 44,
-                  child: Center(child: glyph),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                DunePanel(
+                  radius: 16,
+                  padding: EdgeInsets.zero,
+                  child: SizedBox(
+                    width: 44,
+                    height: 44,
+                    child: Center(child: glyph),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 7),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: DuneText.body(
-                  context,
-                  size: labelSize,
-                  weight: FontWeight.w600,
-                  height: 1.4,
-                  color: selected ? tokens.text : tokens.textSoft,
+                const SizedBox(height: 7),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: DuneText.body(
+                    context,
+                    size: labelSize,
+                    weight: FontWeight.w600,
+                    height: 1.4,
+                    color: selected ? tokens.text : tokens.textSoft,
+                  ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
           ),
         ),
       ),
@@ -847,7 +846,10 @@ class _DuneSaveBarState extends State<DuneSaveBar> {
             Container(
               height: 52,
               alignment: Alignment.center,
-              decoration: DuneSaveBar.face(radius, enabled: widget.onSave != null),
+              decoration: DuneSaveBar.face(
+                radius,
+                enabled: widget.onSave != null,
+              ),
               child: ring && busy >= 0.5
                   ? DuneProgressRing(
                       color: DuneSaveBar._ink,
@@ -960,45 +962,36 @@ class _DuneSaveBarState extends State<DuneSaveBar> {
                                 setState(() => _open = false);
                                 action.onTap();
                               },
-                              child: Container(
-                                height: 52,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                ),
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(18),
-                                  border: Border.all(color: tokens.panelRim),
-                                  gradient: LinearGradient(
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    colors: [
-                                      tokens.glassTop,
-                                      tokens.panelBottom,
-                                    ],
+                              child: DuneThinGlass(
+                                radius: 18,
+                                child: Container(
+                                  height: 52,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
                                   ),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Icon(
-                                      action.icon,
-                                      size: 20,
-                                      color: tokens.accent,
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Text(
-                                        action.label,
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: DuneText.body(
-                                          context,
-                                          size: 14,
-                                          weight: FontWeight.w700,
-                                          color: tokens.text,
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        action.icon,
+                                        size: 20,
+                                        color: tokens.accent,
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Text(
+                                          action.label,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: DuneText.body(
+                                            context,
+                                            size: 14,
+                                            weight: FontWeight.w700,
+                                            color: tokens.text,
+                                          ),
                                         ),
                                       ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
@@ -1080,137 +1073,139 @@ class _DuneKindSwitchState<T> extends State<DuneKindSwitch<T>> {
   @override
   Widget build(BuildContext context) {
     final tokens = DuneTokens.of(context);
-    final skin = Skin.of(context);
     final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     final bigText = MediaQuery.textScalerOf(context).scale(1) > 1.15;
     final grow = reduce || bigText ? 0.0 : _grow;
     final count = widget.options.length;
     // Lensa kaca: putih susu di Siang, kilap amber di Malam.
-    final thumb = tokens.isDay ? const Color(0xF2FFFFFF) : tokens.glassTop;
-    return Container(
-      padding: const EdgeInsets.all(_pad),
-      decoration: BoxDecoration(
-        color: skin.well,
-        borderRadius: BorderRadius.circular(25),
-        border: Border.all(color: tokens.panelRim),
-      ),
-      child: LayoutBuilder(
-        builder: (context, box) => GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapDown: (d) => _pick(d.localPosition.dx),
-          onHorizontalDragUpdate: (d) => _pick(d.localPosition.dx),
-          child: DuneSpringBuilder(
-            target: _index < 0 ? 0 : _index.toDouble(),
-            spring: DuneSprings.pantul,
-            builder: (context, p, _) {
-              double near(int i) => math.max(0.0, 1 - (p - i).abs());
-              final weights = [for (var i = 0; i < count; i++) 1 + grow * near(i)];
-              final sum = weights.fold<double>(0, (a, b) => a + b);
-              final widths = [for (final w in weights) box.maxWidth * w / sum];
-              final lefts = <double>[];
-              var x = 0.0;
-              for (final w in widths) {
-                lefts.add(x);
-                x += w;
-              }
-              _lefts = lefts;
-              _widths = widths;
-              final at = p.clamp(0.0, count - 1.0);
-              final lo = at.floor();
-              final hi = at.ceil();
-              final frac = at - lo;
-              final thumbLeft = lefts[lo] + (lefts[hi] - lefts[lo]) * frac;
-              final thumbWidth = widths[lo] + (widths[hi] - widths[lo]) * frac;
-              return SizedBox(
-                height: 42,
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Positioned(
-                      left: thumbLeft,
-                      width: thumbWidth,
-                      top: 0,
-                      bottom: 0,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: thumb,
-                          borderRadius: BorderRadius.circular(21),
-                          border: Border.all(color: tokens.panelRim),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.18),
-                              blurRadius: 6,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    for (var i = 0; i < count; i++)
+    final thumb = duneThumb(tokens);
+    return DuneThinGlass(
+      radius: 25,
+      child: Padding(
+        padding: const EdgeInsets.all(_pad),
+        child: LayoutBuilder(
+          builder: (context, box) => GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapDown: (d) => _pick(d.localPosition.dx),
+            onHorizontalDragUpdate: (d) => _pick(d.localPosition.dx),
+            child: DuneSpringBuilder(
+              target: _index < 0 ? 0 : _index.toDouble(),
+              spring: DuneSprings.pantul,
+              builder: (context, p, _) {
+                double near(int i) => math.max(0.0, 1 - (p - i).abs());
+                final weights = [
+                  for (var i = 0; i < count; i++) 1 + grow * near(i),
+                ];
+                final sum = weights.fold<double>(0, (a, b) => a + b);
+                final widths = [
+                  for (final w in weights) box.maxWidth * w / sum,
+                ];
+                final lefts = <double>[];
+                var x = 0.0;
+                for (final w in widths) {
+                  lefts.add(x);
+                  x += w;
+                }
+                _lefts = lefts;
+                _widths = widths;
+                final at = p.clamp(0.0, count - 1.0);
+                final lo = at.floor();
+                final hi = at.ceil();
+                final frac = at - lo;
+                final thumbLeft = lefts[lo] + (lefts[hi] - lefts[lo]) * frac;
+                final thumbWidth =
+                    widths[lo] + (widths[hi] - widths[lo]) * frac;
+                return SizedBox(
+                  height: 42,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
                       Positioned(
-                        left: lefts[i],
-                        width: widths[i],
+                        left: thumbLeft,
+                        width: thumbWidth,
                         top: 0,
                         bottom: 0,
-                        child: Semantics(
-                          button: true,
-                          selected: i == _index,
-                          label: widget.options[i].label,
-                          excludeSemantics: true,
-                          onTap: () {
-                            if (i != _index) {
-                              widget.onChanged(widget.options[i].value);
-                            }
-                          },
-                          child: Center(
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: thumb,
+                            borderRadius: BorderRadius.circular(21),
+                            border: Border.all(color: duneEdgeColor(tokens)),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.18),
+                                blurRadius: 6,
+                                offset: const Offset(0, 2),
                               ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    widget.options[i].icon,
-                                    size: 16,
-                                    color: widget.options[i].iconColor,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Flexible(
-                                    child: _FitLabel(
-                                      fit: !bigText,
-                                      child: Text(
-                                      widget.options[i].label,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: DuneText.body(
-                                        context,
-                                        size: 13,
-                                        weight: FontWeight.lerp(
-                                          FontWeight.w600,
-                                          FontWeight.w800,
-                                          near(i),
-                                        )!,
-                                        color: Color.lerp(
-                                          tokens.textSoft,
-                                          tokens.text,
-                                          near(i),
+                            ],
+                          ),
+                        ),
+                      ),
+                      for (var i = 0; i < count; i++)
+                        Positioned(
+                          left: lefts[i],
+                          width: widths[i],
+                          top: 0,
+                          bottom: 0,
+                          child: Semantics(
+                            button: true,
+                            selected: i == _index,
+                            label: widget.options[i].label,
+                            excludeSemantics: true,
+                            onTap: () {
+                              if (i != _index) {
+                                widget.onChanged(widget.options[i].value);
+                              }
+                            },
+                            child: Center(
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      widget.options[i].icon,
+                                      size: 16,
+                                      color: widget.options[i].iconColor,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Flexible(
+                                      child: _FitLabel(
+                                        fit: !bigText,
+                                        child: Text(
+                                          widget.options[i].label,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: DuneText.body(
+                                            context,
+                                            size: 13,
+                                            weight: FontWeight.lerp(
+                                              FontWeight.w600,
+                                              FontWeight.w800,
+                                              near(i),
+                                            )!,
+                                            color: Color.lerp(
+                                              tokens.textSoft,
+                                              tokens.text,
+                                              near(i),
+                                            ),
+                                            height: 1.4,
+                                          ),
                                         ),
-                                        height: 1.4,
                                       ),
                                     ),
-                                    ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                  ],
-                ),
-              );
-            },
+                    ],
+                  ),
+                );
+              },
+            ),
           ),
         ),
       ),

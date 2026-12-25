@@ -19,6 +19,7 @@ import 'dune/dune_press.dart';
 import 'dune/dune_ring_chip.dart';
 import 'dune/dune_scene.dart';
 import 'sort_filter_sheet.dart';
+import 'dune/dune_surface.dart';
 
 /// Urutkan dan saring bertema Dune (L13). Isi dan hasilnya sama dengan
 /// [showSortFilterSheet] klasik; yang beda hanya rupa dan geraknya.
@@ -538,65 +539,66 @@ class _AmountBox extends StatelessWidget {
       valueListenable: controller,
       builder: (context, value, _) {
         final empty = value.text.isEmpty;
-        return Container(
-          height: 54,
-          padding: const EdgeInsets.fromLTRB(16, 2.5, 12, 0),
-          decoration: _boxDecoration(
-            tokens,
-            border: invalid ? tokens.danger : null,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                empty ? emptyLabel : label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: DuneText.body(
-                  context,
-                  size: 12,
-                  weight: FontWeight.w400,
-                  color: tokens.textMuted,
-                  height: 1.6,
-                ),
-              ),
-              const SizedBox(height: 2),
-              SizedBox(
-                height: 24,
-                child: TextField(
-                  controller: controller,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [
-                    FilteringTextInputFormatter.digitsOnly,
-                    _Grouping(),
-                  ],
-                  onChanged: (_) => onChanged(),
-                  cursorColor: tokens.accent,
+        return DuneThinGlass(
+          radius: 18,
+          rim: invalid ? tokens.danger : null,
+          rimWidth: 1,
+          child: Container(
+            height: 54,
+            padding: const EdgeInsets.fromLTRB(16, 2.5, 12, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  empty ? emptyLabel : label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: DuneText.body(
                     context,
-                    size: 15.5,
-                    weight: FontWeight.w600,
-                    height: 1.4,
+                    size: 12,
+                    weight: FontWeight.w400,
+                    color: tokens.textMuted,
+                    height: 1.6,
                   ),
-                  decoration: InputDecoration(
-                    isCollapsed: true,
-                    filled: false,
-                    contentPadding: EdgeInsets.zero,
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    disabledBorder: InputBorder.none,
-                    prefixText: empty ? null : 'Rp ',
-                    prefixStyle: DuneText.body(
+                ),
+                const SizedBox(height: 2),
+                SizedBox(
+                  height: 24,
+                  child: TextField(
+                    controller: controller,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.digitsOnly,
+                      _Grouping(),
+                    ],
+                    onChanged: (_) => onChanged(),
+                    cursorColor: tokens.accent,
+                    style: DuneText.body(
                       context,
                       size: 15.5,
                       weight: FontWeight.w600,
                       height: 1.4,
                     ),
+                    decoration: InputDecoration(
+                      isCollapsed: true,
+                      filled: false,
+                      contentPadding: EdgeInsets.zero,
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      disabledBorder: InputBorder.none,
+                      prefixText: empty ? null : 'Rp ',
+                      prefixStyle: DuneText.body(
+                        context,
+                        size: 15.5,
+                        weight: FontWeight.w600,
+                        height: 1.4,
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },
@@ -630,86 +632,75 @@ class _DateBox extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: Container(
-          height: 54,
-          padding: const EdgeInsets.fromLTRB(16, 0, 4, 0),
-          decoration: _boxDecoration(tokens),
-          child: Row(
-            children: [
-              Icon(DuneIcons.kalender, size: 22, color: tokens.textSoft),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (r != null)
+        child: DuneThinGlass(
+          radius: 18,
+          child: Container(
+            height: 54,
+            padding: const EdgeInsets.fromLTRB(16, 0, 4, 0),
+            child: Row(
+              children: [
+                Icon(DuneIcons.kalender, size: 22, color: tokens.textSoft),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (r != null)
+                        Text(
+                          '@count hari'.trParams({
+                            'count': '${r.end.difference(r.start).inDays + 1}',
+                          }),
+                          style: DuneText.body(
+                            context,
+                            size: 12,
+                            weight: FontWeight.w400,
+                            color: tokens.textMuted,
+                            height: 1.4,
+                          ),
+                        ),
                       Text(
-                        '@count hari'.trParams({
-                          'count': '${r.end.difference(r.start).inDays + 1}',
-                        }),
+                        text,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: DuneText.body(
                           context,
-                          size: 12,
-                          weight: FontWeight.w400,
-                          color: tokens.textMuted,
+                          size: 15.5,
+                          weight: FontWeight.w600,
+                          color: r == null ? tokens.textMuted : tokens.text,
                           height: 1.4,
                         ),
                       ),
-                    Text(
-                      text,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: DuneText.body(
-                        context,
-                        size: 15.5,
-                        weight: FontWeight.w600,
-                        color: r == null ? tokens.textMuted : tokens.text,
-                        height: 1.4,
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              if (r != null)
-                Semantics(
-                  button: true,
-                  label: 'Hapus tanggal'.tr,
-                  excludeSemantics: true,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: onClear,
-                    child: SizedBox(
-                      width: 48,
-                      height: 48,
-                      child: Icon(
-                        DuneIcons.tutup,
-                        size: 20,
-                        color: tokens.textMuted,
+                if (r != null)
+                  Semantics(
+                    button: true,
+                    label: 'Hapus tanggal'.tr,
+                    excludeSemantics: true,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: onClear,
+                      child: SizedBox(
+                        width: 48,
+                        height: 48,
+                        child: Icon(
+                          DuneIcons.tutup,
+                          size: 20,
+                          color: tokens.textMuted,
+                        ),
                       ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 }
-
-BoxDecoration _boxDecoration(DuneTokens tokens, {Color? border}) =>
-    BoxDecoration(
-      borderRadius: BorderRadius.circular(18),
-      color: tokens.panelTop,
-      border: Border.all(
-        color:
-            border ??
-            (tokens.isDay
-                ? tokens.controlRim.withValues(alpha: 0.14)
-                : tokens.panelRim.withValues(alpha: 0.12)),
-      ),
-    );
 
 class _Grouping extends TextInputFormatter {
   @override

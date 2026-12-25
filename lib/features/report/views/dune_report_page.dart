@@ -308,10 +308,7 @@ class _DuneReportPageState extends State<DuneReportPage> {
                 left: 24,
                 right: 24,
                 top: 341,
-                child: _Insight(
-                  data: data,
-                  isCurrent: _isCurrent(month),
-                ),
+                child: _Insight(data: data, isCurrent: _isCurrent(month)),
               ),
             ],
           ),
@@ -365,9 +362,7 @@ class _DuneReportPageState extends State<DuneReportPage> {
                         dim: selected != null && selected != i,
                         onTap: () {
                           AppHaptics.tick();
-                          setState(
-                            () => _selected = _selected == i ? null : i,
-                          );
+                          setState(() => _selected = _selected == i ? null : i);
                         },
                       ),
                   ],
@@ -471,7 +466,9 @@ class _MonthHead extends StatelessWidget {
     final tokens = DuneTokens.of(context);
     final now = DateTime.now();
     final current = month.year == now.year && month.month == now.month;
-    final lastDay = current ? now.day : DateTime(month.year, month.month + 1, 0).day;
+    final lastDay = current
+        ? now.day
+        : DateTime(month.year, month.month + 1, 0).day;
     return SizedBox(
       height: 80,
       child: Stack(
@@ -553,13 +550,8 @@ class _Arrow extends StatelessWidget {
           opacity: onTap == null ? 0.35 : 1,
           child: SizedBox.square(
             dimension: 44,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: tokens.isDay
-                    ? const Color(0x14000000)
-                    : const Color(0x14FFE2BA),
-              ),
+            child: DuneThinGlass(
+              radius: 22,
               child: Icon(icon, size: 20, color: tokens.text),
             ),
           ),
@@ -673,10 +665,9 @@ class _Insight extends StatelessWidget {
     final lead = (down ? 'Turun @percent%' : 'Naik @percent%').trParams({
       'percent': percent,
     });
-    final rest = (isCurrent
-            ? 'dari periode yang sama bulan lalu'
-            : 'dari bulan lalu')
-        .tr;
+    final rest =
+        (isCurrent ? 'dari periode yang sama bulan lalu' : 'dari bulan lalu')
+            .tr;
     final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     return AnimatedSwitcher(
       // Kalimat lama memudar habis dulu, baru kalimat baru muncul (W20 tren).
@@ -724,8 +715,6 @@ class _Panel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = DuneTokens.of(context);
-    final fill = tokens.isDay ? null : const Color(0x9E1F120B);
     final panel = DunePanel(
       padding: const EdgeInsets.fromLTRB(18, 20, 18, 20),
       child: Column(
@@ -755,15 +744,7 @@ class _Panel extends StatelessWidget {
     final sized = height == null
         ? panel
         : SizedBox(height: height, child: panel);
-    return fill == null
-        ? sized
-        : DecoratedBox(
-            decoration: BoxDecoration(
-              color: fill,
-              borderRadius: BorderRadius.circular(24),
-            ),
-            child: sized,
-          );
+    return sized;
   }
 }
 
@@ -806,7 +787,9 @@ class _Flow extends StatelessWidget {
         const SizedBox(height: 6),
         _FlowBar(
           fraction: income / peak,
-          from: tokens.isDay ? const Color(0xFF2E6F98) : const Color(0xFF2F6F9C),
+          from: tokens.isDay
+              ? const Color(0xFF2E6F98)
+              : const Color(0xFF2F6F9C),
           to: tokens.isDay ? const Color(0xFF0E4672) : const Color(0xFF7CC8F4),
         ),
         const SizedBox(height: 14),
@@ -819,7 +802,9 @@ class _Flow extends StatelessWidget {
         const SizedBox(height: 6),
         _FlowBar(
           fraction: expense / peak,
-          from: tokens.isDay ? const Color(0xFF9E4C1C) : const Color(0xFFA9531C),
+          from: tokens.isDay
+              ? const Color(0xFF9E4C1C)
+              : const Color(0xFFA9531C),
           to: tokens.isDay ? const Color(0xFF7A3410) : tokens.accent,
           delay: const Duration(milliseconds: 90),
         ),
@@ -1074,8 +1059,7 @@ class _FillBarPainter extends CustomPainter {
     final fill = Rect.fromLTWH(0, 0, size.width * value, size.height);
     canvas.drawRRect(
       RRect.fromRectAndRadius(fill, r),
-      Paint()
-        ..shader = LinearGradient(colors: [from, to]).createShader(fill),
+      Paint()..shader = LinearGradient(colors: [from, to]).createShader(fill),
     );
   }
 
@@ -1172,7 +1156,7 @@ class _Daily extends StatelessWidget {
                   'month': monthShort,
                 }));
     final amount = shownIndex == null ? 0 : values[shownIndex];
-    final thumb = tokens.isDay ? const Color(0xF2FFFFFF) : tokens.glassTop;
+    final thumb = duneThumb(tokens);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1257,9 +1241,7 @@ class _Daily extends StatelessWidget {
             onChanged: onBars,
             padding: 4,
             containerRadius: 25,
-            containerBorderColor: tokens.panelRim,
             thumbRadius: 21,
-            thumbBorderColor: tokens.panelRim,
             minHeight: 42,
             verticalPadding: 0,
             labelSize: 14,
@@ -1420,7 +1402,8 @@ IconData _methodIcon(PaymentMethod? method) => switch (method) {
   PaymentMethod.qris => LucideIcons.qrCode300,
   PaymentMethod.bankTransfer => LucideIcons.arrowLeftRight300,
   PaymentMethod.cash => LucideIcons.banknote300,
-  PaymentMethod.debitCard || PaymentMethod.creditCard => LucideIcons.creditCard300,
+  PaymentMethod.debitCard ||
+  PaymentMethod.creditCard => LucideIcons.creditCard300,
   PaymentMethod.other => LucideIcons.ellipsis300,
   null => LucideIcons.circleQuestionMark300,
 };
@@ -1505,11 +1488,16 @@ class _PaymentRow extends StatelessWidget {
                     child: Row(
                       children: [
                         Text(
-                          '@count catatan'.trParams({'count': '${group.count}'}),
+                          '@count catatan'.trParams({
+                            'count': '${group.count}',
+                          }),
                           style: _soft(context, tokens),
                         ),
                         const Spacer(),
-                        Text('${(share * 100).round()}%', style: _soft(context, tokens)),
+                        Text(
+                          '${(share * 100).round()}%',
+                          style: _soft(context, tokens),
+                        ),
                       ],
                     ),
                   ),
@@ -1609,19 +1597,19 @@ class _ProviderRow extends StatelessWidget {
                 const SizedBox(width: 8),
                 Flexible(
                   child: Text(
-                  '@count catatan'.trParams({'count': '${p.count}'}),
-                  maxLines: 1,
-                  overflow: TextOverflow.fade,
-                  softWrap: false,
-                  style: DuneText.body(
-                    context,
-                    size: 13,
-                    weight: FontWeight.w400,
-                    color: tokens.isDay
-                        ? const Color(0xFF533B29)
-                        : const Color(0xFFBFA789),
-                    height: 1.5,
-                  ),
+                    '@count catatan'.trParams({'count': '${p.count}'}),
+                    maxLines: 1,
+                    overflow: TextOverflow.fade,
+                    softWrap: false,
+                    style: DuneText.body(
+                      context,
+                      size: 13,
+                      weight: FontWeight.w400,
+                      color: tokens.isDay
+                          ? const Color(0xFF533B29)
+                          : const Color(0xFFBFA789),
+                      height: 1.5,
+                    ),
                   ),
                 ),
               ],

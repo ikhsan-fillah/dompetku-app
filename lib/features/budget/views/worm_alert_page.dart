@@ -22,6 +22,7 @@ import '../../transaction/widgets/transaction_form_sheet.dart';
 import '../controllers/budget_controller.dart';
 import '../models/budget_view_model.dart';
 import '../models/worm_alert.dart';
+import '../../../core/widgets/dune/dune_surface.dart';
 
 /// Tanda cacing: halaman penuh saat sebuah anggaran melewati batasnya. Dune
 /// memakai gambar cacing, guncangan, dan pasir; klasik memakai kartu tenang
@@ -383,7 +384,8 @@ class _DuneBodyState extends State<_DuneBody> with TickerProviderStateMixin {
                                 ),
                                 child: Column(
                                   mainAxisAlignment: MainAxisAlignment.end,
-                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
                                   children: [
                                     Text(
                                       _title(alert),
@@ -473,18 +475,11 @@ class _CloseButton extends StatelessWidget {
       child: SizedBox.square(
         dimension: 48,
         child: Center(
-          child: Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: const Color(0x991F120B),
-              border: Border.all(color: const Color(0x33FFE2BA)),
-            ),
-            child: const Icon(
-              DuneIcons.tutup,
-              size: 22,
-              color: Color(0xFFF1E6D2),
+          child: const DuneThinGlass(
+            radius: 23,
+            child: SizedBox.square(
+              dimension: 46,
+              child: Icon(DuneIcons.tutup, size: 22, color: Color(0xFFF1E6D2)),
             ),
           ),
         ),

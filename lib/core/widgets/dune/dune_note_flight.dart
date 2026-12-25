@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dune_surface.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -305,20 +306,9 @@ class _FlightChipState extends State<_FlightChip>
     final color = note.isIncome ? tokens.earn : tokens.accent;
     return Material(
       type: MaterialType.transparency,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(22),
-          color: Color.lerp(tokens.background, tokens.panelTop, 0.6),
-          border: Border.all(color: tokens.panelRim),
-          boxShadow: [
-            BoxShadow(
-              color: tokens.shadow.withValues(alpha: 0.4),
-              blurRadius: 18,
-              spreadRadius: -6,
-              offset: const Offset(0, 8),
-            ),
-          ],
-        ),
+      child: DuneThinGlass(
+        radius: 22,
+        base: duneOpaqueTop(tokens),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14),
           child: Row(

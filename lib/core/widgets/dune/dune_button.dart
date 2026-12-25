@@ -10,6 +10,7 @@ import '../../utils/haptics.dart';
 import 'dune_morph_text.dart';
 import 'dune_press.dart';
 import 'dune_progress.dart';
+import 'dune_surface.dart';
 
 /// [primary] rempah untuk aksi utama, [water] untuk tabungan dan cadangan,
 /// [ghost] untuk aksi kedua, [danger] untuk yang tidak bisa diurungkan.
@@ -53,7 +54,7 @@ class DuneButton extends StatefulWidget {
           const Color(0xFF06202F),
         ),
         DuneButtonKind.ghost => (
-          [tokens.glassTop, tokens.panelBottom],
+          [duneFieldFill(tokens), duneFieldFill(tokens)],
           tokens.text,
         ),
         DuneButtonKind.danger => (
@@ -94,7 +95,9 @@ class _DuneButtonState extends State<DuneButton> {
             child: DecoratedBox(
               decoration: ShapeDecoration(
                 shape: kind == DuneButtonKind.ghost
-                    ? StadiumBorder(side: BorderSide(color: tokens.controlRim))
+                    ? StadiumBorder(
+                        side: BorderSide(color: duneEdgeColor(tokens)),
+                      )
                     : DuneButton._shape,
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
@@ -321,30 +324,17 @@ class DuneIconButton extends StatelessWidget {
       isLabelVisible: badge > 0,
       backgroundColor: tokens.accent,
       textColor: tokens.background,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: onImage ? tokens.onImageBase : null,
-        ),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: tokens.panelRim),
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [tokens.glassTop, tokens.panelBottom],
-            ),
-          ),
-          child: IconButton(
-            tooltip: label,
-            onPressed: onPressed,
-            constraints: const BoxConstraints.tightFor(width: 48, height: 48),
-            icon: Icon(
-              icon,
-              size: 20,
-              color: tokens.text.withValues(alpha: onPressed == null ? 0.4 : 1),
-            ),
+      child: DuneThinGlass(
+        radius: 24,
+        onImage: onImage,
+        child: IconButton(
+          tooltip: label,
+          onPressed: onPressed,
+          constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+          icon: Icon(
+            icon,
+            size: 20,
+            color: tokens.text.withValues(alpha: onPressed == null ? 0.4 : 1),
           ),
         ),
       ),
@@ -383,16 +373,9 @@ class DuneChip extends StatelessWidget {
           child: Center(
             widthFactor: 1,
             heightFactor: 1,
-            child: DecoratedBox(
-              decoration: ShapeDecoration(
-                color: selected ? tokens.text : tokens.panelTop,
-                shape: StadiumBorder(
-                  side: selected
-                      ? BorderSide.none
-                      : BorderSide(color: tokens.panelRim),
-                ),
-              ),
-              child: Padding(
+            child: _chipFace(
+              tokens,
+              Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,
                   vertical: 8,
@@ -423,4 +406,14 @@ class DuneChip extends StatelessWidget {
       ),
     );
   }
+
+  Widget _chipFace(DuneTokens tokens, Widget label) => selected
+      ? DecoratedBox(
+          decoration: ShapeDecoration(
+            color: tokens.text,
+            shape: const StadiumBorder(),
+          ),
+          child: label,
+        )
+      : DuneThinGlass(radius: 999, child: label);
 }

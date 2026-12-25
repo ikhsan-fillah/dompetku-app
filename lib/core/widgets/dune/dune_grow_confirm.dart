@@ -10,6 +10,7 @@ import '../../theme/dune/dune_theme.dart';
 import '../../theme/dune/dune_tokens.dart';
 import '../../utils/haptics.dart';
 import 'dune_press.dart';
+import 'dune_surface.dart';
 
 /// Rect layar milik [context] (global), untuk tempat konfirmasi mulai tumbuh.
 Rect duneRectOf(BuildContext context) {
@@ -148,14 +149,11 @@ class _GrowConfirmState extends State<_GrowConfirm> {
                     borderRadius: BorderRadius.circular(
                       lerpDouble(widget.origin.height / 2, 28, t)!,
                     ),
-                    border: Border.all(color: tokens.panelRim),
+                    border: Border.all(color: duneEdgeColor(tokens)),
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: [
-                        Color.alphaBlend(tokens.glassTop, tokens.background),
-                        tokens.background,
-                      ],
+                      colors: [duneOpaqueTop(tokens), tokens.background],
                     ),
                     boxShadow: [
                       BoxShadow(
@@ -275,7 +273,7 @@ class _MiniButton extends StatelessWidget {
               shape: StadiumBorder(
                 side: filled
                     ? BorderSide.none
-                    : BorderSide(color: tokens.controlRim),
+                    : BorderSide(color: duneEdgeColor(tokens)),
               ),
             ),
             child: Text(

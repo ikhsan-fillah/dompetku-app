@@ -16,6 +16,7 @@ import '../widgets/dune_bloom.dart';
 import '../widgets/dune_moon_phase.dart';
 import 'monthly_recap_page.dart';
 import 'yearly_recap_page.dart';
+import '../../../core/widgets/dune/dune_surface.dart';
 
 /// Daftar Rekap bertema Dune (L29): pil tahun, korsel kartu bulan bergambar
 /// dengan tombol Putar, tiga angka ringkas, dan 12 bulan sebagai fase bulan
@@ -175,9 +176,11 @@ class DuneRecapsView extends StatelessWidget {
                                     ? previousDecember
                                     : months[row * 4 + c - 1],
                                 isFuture:
-                                    _isCurrent && row * 4 + c + 1 > currentMonth,
+                                    _isCurrent &&
+                                    row * 4 + c + 1 > currentMonth,
                                 isCurrent:
-                                    _isCurrent && row * 4 + c + 1 == currentMonth,
+                                    _isCurrent &&
+                                    row * 4 + c + 1 == currentMonth,
                                 isHeaviest:
                                     heaviest != null &&
                                     active.length > 1 &&
@@ -355,35 +358,26 @@ class _Pill extends StatelessWidget {
         child: DuneSpringBuilder(
           target: selected ? 1 : 0,
           spring: DuneSprings.lentur,
-          builder: (context, v, child) => Container(
-            height: 36 + (1 - v.clamp(0.0, 1.0)) * 2,
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(999),
-              color: Color.lerp(
-                tokens.isDay
-                    ? const Color(0x99FFFAF0)
-                    : const Color(0x991F120B),
-                tokens.text,
-                v.clamp(0.0, 1.0),
+          builder: (context, v, child) => DuneThinGlass(
+            radius: 999,
+            edgeProgress: v < 0.5 ? 1 : 0,
+            child: Container(
+              height: 36 + (1 - v.clamp(0.0, 1.0)) * 2,
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(999),
+                color: tokens.text.withValues(alpha: v.clamp(0.0, 1.0)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Color.fromRGBO(0, 0, 0, 0.18 * v.clamp(0.0, 1.0)),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
               ),
-              border: Border.all(
-                color: Color.lerp(
-                  tokens.controlRim,
-                  const Color(0x00000000),
-                  v.clamp(0.0, 1.0),
-                )!,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Color.fromRGBO(0, 0, 0, 0.18 * v.clamp(0.0, 1.0)),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+              child: child,
             ),
-            child: child,
           ),
           child: text,
         ),
@@ -789,10 +783,8 @@ class _MonthCard extends StatelessWidget {
       ),
       children: [
         Builder(
-          builder: (context) => _cardLabel(
-            context,
-            isSoFar ? 'Sejauh ini'.tr : '${recap.year}',
-          ),
+          builder: (context) =>
+              _cardLabel(context, isSoFar ? 'Sejauh ini'.tr : '${recap.year}'),
         ),
         Builder(builder: (context) => _cardTitle(context, name)),
         Builder(builder: (context) => _cardSub(context, sub)),
@@ -822,15 +814,14 @@ class _YearCard extends StatelessWidget {
       art: DuneArt.nightFixed,
       imageOffset: const Offset(-20, -40),
       imageSize: const Size(300, 650),
-      semantics: '${'Rekap @year'.trParams({'year': '$year'})}. $sub. ${'Putar'.tr}',
+      semantics:
+          '${'Rekap @year'.trParams({'year': '$year'})}. $sub. ${'Putar'.tr}',
       onOpen: (card) => openBloom(card, YearlyRecapPage(year: year)),
       children: [
         Builder(builder: (context) => _cardLabel(context, 'Tahunan'.tr)),
         Builder(
-          builder: (context) => _cardTitle(
-            context,
-            'Rekap @year'.trParams({'year': '$year'}),
-          ),
+          builder: (context) =>
+              _cardTitle(context, 'Rekap @year'.trParams({'year': '$year'})),
         ),
         Builder(builder: (context) => _cardSub(context, sub)),
         const _PlayPill(),

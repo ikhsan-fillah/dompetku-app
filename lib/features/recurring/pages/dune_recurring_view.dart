@@ -193,19 +193,17 @@ class _AddButton extends StatelessWidget {
           AppHaptics.tick();
           onTap();
         },
-        child: Container(
-          width: 46,
-          height: 46,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: const Color(0xCCFFFFFF)),
-            gradient: const LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0xE6FFFFFF), Color(0x99F1DFC4)],
+        // Berdiri di langit terang di kedua suasana: kaca Siang.
+        child: Theme(
+          data: DuneTheme.day,
+          child: const DuneThinGlass(
+            radius: 23,
+            onImage: true,
+            child: SizedBox.square(
+              dimension: 46,
+              child: Icon(DuneIcons.tambah, size: 22, color: _skyInk),
             ),
           ),
-          child: const Icon(DuneIcons.tambah, size: 22, color: _skyInk),
         ),
       ),
     ),
