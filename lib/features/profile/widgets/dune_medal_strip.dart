@@ -36,6 +36,17 @@ class _DuneMedalStripState extends State<DuneMedalStrip> {
     if (_earned == null) _load();
   }
 
+  bool? _visible;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Tab Profil tetap hidup: baca ulang medali saat ia tampil lagi.
+    final visible = TickerMode.valuesOf(context).enabled;
+    if (visible && _visible == false && widget.earned == null) _load();
+    _visible = visible;
+  }
+
   Future<void> _load() async {
     if (!Get.isRegistered<MedalRepository>()) {
       setState(() => _earned = const []);
@@ -64,7 +75,8 @@ class _DuneMedalStripState extends State<DuneMedalStrip> {
     // kosong dan jelas apa yang bisa dikejar.
     final shown = empty ? MedalKey.values.take(3).toList() : earned;
     final total = MedalKey.values.length;
-    final width = DuneMedalStrip.step * (shown.length - 1) + DuneMedalStrip.size;
+    final width =
+        DuneMedalStrip.step * (shown.length - 1) + DuneMedalStrip.size;
     return Semantics(
       button: true,
       label: '@earned dari @total medali'.trParams({
@@ -99,8 +111,8 @@ class _DuneMedalStripState extends State<DuneMedalStrip> {
                               clipBehavior: Clip.none,
                               children: [
                                 // Yang lebih awal di atas yang berikutnya.
-                                for (final (i, key) in shown.indexed.toList()
-                                    .reversed)
+                                for (final (i, key)
+                                    in shown.indexed.toList().reversed)
                                   Positioned(
                                     left: i * DuneMedalStrip.step,
                                     child: _Medal(
@@ -108,9 +120,11 @@ class _DuneMedalStripState extends State<DuneMedalStrip> {
                                       medal: key,
                                       locked: empty,
                                       // Menjauh dari tepi kiri: 1 sampai 0,94.
-                                      scale: 1 -
+                                      scale:
+                                          1 -
                                           0.06 *
-                                              ((i * DuneMedalStrip.step - offset) /
+                                              ((i * DuneMedalStrip.step -
+                                                          offset) /
                                                       280)
                                                   .clamp(0.0, 1.0),
                                     ),

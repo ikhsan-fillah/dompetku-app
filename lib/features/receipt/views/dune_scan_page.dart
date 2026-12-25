@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../../core/widgets/dune/dune_motion.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -47,9 +48,8 @@ Future<DuneScanOutcome> showDuneScanner(
 }) async {
   final theme = Theme.of(context);
   final outcome = await Navigator.of(context).push<DuneScanOutcome>(
-    MaterialPageRoute(
-      fullscreenDialog: true,
-      builder: (_) => Theme(
+    duneRoute<DuneScanOutcome>(
+      () => Theme(
         data: theme,
         child: DuneScanPage(
           camera: duneScanCameraFactory(),

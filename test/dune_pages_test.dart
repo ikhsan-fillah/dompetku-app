@@ -183,7 +183,8 @@ void main() {
     await setUpApp(Appearance.duneNight);
     await show(tester, const MainShellPage());
     expect(find.byType(DuneHomePage), findsOneWidget);
-    expect(find.byType(DuneSky), findsOneWidget);
+    // Beranda memakai gurun yang sama dengan tab lain, tanpa lapisan langit.
+    expect(find.byType(DuneSky), findsNothing);
     // Blur asli paling banyak dua per halaman (aturan W02).
     expect(find.byType(BackdropFilter).evaluate().length, lessThanOrEqualTo(2));
     expect(find.text('Halo, Ikzy'), findsOneWidget);
@@ -199,6 +200,43 @@ void main() {
     expect(find.byType(DuneProfilePage), findsOneWidget);
     expect(find.byType(DuneHomePage), findsNothing);
     expect(find.text('Mencatat sejak Mei 2026'), findsOneWidget);
+  });
+
+  testWidgets('tab yang sudah dibuka tetap hidup dan pindah 200 ms', (
+    tester,
+  ) async {
+    await setUpApp(Appearance.duneNight);
+    tester.view.physicalSize = const Size(390, 844) * 3;
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      GetMaterialApp(theme: AppTheme.light, home: const MainShellPage()),
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+    final home = find.byType(DuneHomePage, skipOffstage: false);
+    final state = tester.element(home);
+
+    await tester.tap(find.text('Profil'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    // Di tengah pergantian kedua tab masih tergambar.
+    expect(find.byType(DuneHomePage), findsOneWidget);
+    expect(find.byType(DuneProfilePage), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pump();
+    expect(find.byType(DuneHomePage), findsNothing);
+    expect(tester.element(home), same(state));
+
+    final profile = tester.element(find.byType(DuneProfilePage));
+    Get.find<MainShellController>().select(0);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.pump();
+    expect(tester.element(find.byType(DuneHomePage)), same(state));
+    expect(
+      tester.element(find.byType(DuneProfilePage, skipOffstage: false)),
+      same(profile),
+    );
   });
 
   for (final appearance in [Appearance.duneNight, Appearance.duneDay]) {

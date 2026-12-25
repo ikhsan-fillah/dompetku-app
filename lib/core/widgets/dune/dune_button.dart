@@ -298,6 +298,7 @@ class DuneIconButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.badge = 0,
+    this.onImage = false,
   });
 
   final IconData icon;
@@ -308,6 +309,9 @@ class DuneIconButton extends StatelessWidget {
 
   /// Angka kecil di sudut, misalnya jumlah draf. Nol berarti tidak tampil.
   final int badge;
+
+  /// Tombol di atas gambar: diberi dasar [DuneTokens.onImageBase].
+  final bool onImage;
 
   @override
   Widget build(BuildContext context) {
@@ -320,21 +324,27 @@ class DuneIconButton extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          border: Border.all(color: tokens.panelRim),
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [tokens.glassTop, tokens.panelBottom],
-          ),
+          color: onImage ? tokens.onImageBase : null,
         ),
-        child: IconButton(
-          tooltip: label,
-          onPressed: onPressed,
-          constraints: const BoxConstraints.tightFor(width: 48, height: 48),
-          icon: Icon(
-            icon,
-            size: 20,
-            color: tokens.text.withValues(alpha: onPressed == null ? 0.4 : 1),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: tokens.panelRim),
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [tokens.glassTop, tokens.panelBottom],
+            ),
+          ),
+          child: IconButton(
+            tooltip: label,
+            onPressed: onPressed,
+            constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+            icon: Icon(
+              icon,
+              size: 20,
+              color: tokens.text.withValues(alpha: onPressed == null ? 0.4 : 1),
+            ),
           ),
         ),
       ),

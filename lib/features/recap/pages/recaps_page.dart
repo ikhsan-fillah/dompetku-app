@@ -2,6 +2,7 @@ import '../../../core/utils/haptics.dart';
 
 import 'package:flutter/material.dart';
 
+import '../../../core/widgets/dune/dune_motion.dart';
 import '../widgets/recap_palette.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -125,8 +126,9 @@ class _RecapsPageState extends State<RecapsPage> {
       return Center(
         child: DuneMessage(
           icon: DuneIcons.rekap,
-          title: 'Belum ada rekap. Tambahkan transaksi untuk melihat bulan pertamamu.'
-              .tr,
+          title:
+              'Belum ada rekap. Tambahkan transaksi untuk melihat bulan pertamamu.'
+                  .tr,
         ),
       );
     }
@@ -561,8 +563,12 @@ class _MonthStory extends StatelessWidget {
       height: big ? 290 : 240,
       color: color,
       semantics: AppLanguage.monthLong(recap.month),
-      onTap: () =>
-          Get.to(() => MonthlyRecapPage(year: recap.year, month: recap.month)),
+      onTap: () => Navigator.of(context).push(
+        duneRoute(
+          () => MonthlyRecapPage(year: recap.year, month: recap.month),
+          name: '/MonthlyRecapPage',
+        ),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -624,7 +630,9 @@ class _YearStory extends StatelessWidget {
       color: RecapPalette.ink,
       decorated: false,
       semantics: 'Rekap @year'.trParams({'year': '$year'}),
-      onTap: () => Get.to(() => YearlyRecapPage(year: year)),
+      onTap: () => Navigator.of(context).push(
+        duneRoute(() => YearlyRecapPage(year: year), name: '/YearlyRecapPage'),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -874,8 +882,11 @@ class _MonthTile extends StatelessWidget {
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
-        onTap: () => Get.to(
-          () => MonthlyRecapPage(year: recap.year, month: recap.month),
+        onTap: () => Navigator.of(context).push(
+          duneRoute(
+            () => MonthlyRecapPage(year: recap.year, month: recap.month),
+            name: '/MonthlyRecapPage',
+          ),
         ),
         child: Padding(
           padding: const EdgeInsets.all(10),

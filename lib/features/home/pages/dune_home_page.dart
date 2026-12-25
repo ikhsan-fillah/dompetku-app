@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -19,8 +21,8 @@ import '../../../core/widgets/dune/dune_sand.dart';
 import '../../../core/widgets/dune/dune_words.dart';
 import '../../../core/widgets/dune/dune_scene.dart';
 import '../../../core/widgets/dune/dune_sheet.dart';
-import '../../../core/widgets/dune/dune_sky.dart';
 import '../../../core/widgets/dune/dune_surface.dart';
+import '../../../core/widgets/dune/dune_warm_up.dart';
 import '../../../core/widgets/motion.dart';
 import '../../../core/widgets/recorded_stamp.dart';
 import '../../dashboard/controllers/dashboard_controller.dart';
@@ -48,6 +50,7 @@ class DuneHomePage extends StatelessWidget {
     if (state.status == ResourceStatus.error) {
       return [
         DunePanel(
+          onImage: true,
           child: DuneMessage(
             icon: DuneIcons.peringatan,
             title: state.message ?? 'Gagal memuat dashboard.'.tr,
@@ -67,6 +70,7 @@ class DuneHomePage extends StatelessWidget {
       if (data.recent.isNotEmpty) _RecentPanel(items: data.recent),
       if (data.insight case final insight?)
         DunePanel(
+          onImage: true,
           child: Row(
             children: [
               DuneIconDisc(
@@ -179,8 +183,6 @@ class _Backdrop extends StatelessWidget {
             width: DuneScene.beranda.width * k,
             child: DuneImage(DuneScene.beranda.art, isDay: tokens.isDay),
           ),
-          // Langit ikut jam: fajar, siang, senja, atau malam.
-          DuneSky(isDay: tokens.isDay),
           const Positioned.fill(child: DuneDust()),
           DecoratedBox(
             decoration: BoxDecoration(
@@ -250,6 +252,7 @@ class _Header extends StatelessWidget {
         ),
         const SizedBox(width: 10),
         DuneIconButton(
+          onImage: true,
           icon: DuneIcons.kalender,
           label: 'Kalender'.tr,
           onPressed: () => Get.toNamed(AppRoutes.calendar),
@@ -257,6 +260,7 @@ class _Header extends StatelessWidget {
         const SizedBox(width: 10),
         PendingDraftCount(
           builder: (context, count) => DuneIconButton(
+            onImage: true,
             icon: DuneIcons.draf,
             badge: count,
             label: switch (count) {
@@ -312,6 +316,13 @@ class _Shortcut extends StatelessWidget {
 
   final (String, IconData, String) item;
 
+  static DuneScene _sceneOf(String route) => switch (route) {
+    AppRoutes.goals => DuneScene.tabungan,
+    AppRoutes.recurring => DuneScene.berulang,
+    AppRoutes.recaps => DuneScene.rekapDaftar,
+    _ => const DuneScene.latar(),
+  };
+
   @override
   Widget build(BuildContext context) {
     final tokens = DuneTokens.of(context);
@@ -323,6 +334,8 @@ class _Shortcut extends StatelessWidget {
       onTap: () => Get.toNamed(route),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
+        // Latar halaman tujuan dimuat sejak jari menyentuh.
+        onTapDown: (_) => unawaited(duneWarmUpHere(context, _sceneOf(route))),
         onTap: () {
           // Halaman tujuan mekar dari kotak pintasan ini (W10).
           DuneBloomOrigin.mark(context);
@@ -330,22 +343,28 @@ class _Shortcut extends StatelessWidget {
         },
         child: Column(
           children: [
-            Container(
-              width: 58,
-              height: 58,
+            DecoratedBox(
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(color: tokens.panelRim),
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [tokens.glassTop, tokens.panelBottom],
-                ),
+                color: tokens.onImageBase,
               ),
-              child: Icon(
-                icon,
-                size: 26,
-                color: tokens.isDay ? tokens.accent : const Color(0xFFF2C48A),
+              child: Container(
+                width: 58,
+                height: 58,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: tokens.panelRim),
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [tokens.glassTop, tokens.panelBottom],
+                  ),
+                ),
+                child: Icon(
+                  icon,
+                  size: 26,
+                  color: tokens.isDay ? tokens.accent : const Color(0xFFF2C48A),
+                ),
               ),
             ),
             const SizedBox(height: 8),
@@ -392,6 +411,7 @@ class _SpendingPanel extends StatelessWidget {
         DuneCategory.color(tokens, slice.colorValue);
 
     return DunePanel(
+      onImage: true,
       padding: const EdgeInsets.fromLTRB(18, 6, 18, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -550,6 +570,7 @@ class _FavoriteCard extends StatelessWidget {
           behavior: HitTestBehavior.opaque,
           onTap: () => DuneHomePage._openCategory(item.categoryId),
           child: DunePanel(
+            onImage: true,
             padding: const EdgeInsets.all(14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -597,6 +618,7 @@ class _RecentPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = DuneTokens.of(context);
     return DunePanel(
+      onImage: true,
       padding: const EdgeInsets.fromLTRB(18, 6, 18, 6),
       child: Column(
         children: [

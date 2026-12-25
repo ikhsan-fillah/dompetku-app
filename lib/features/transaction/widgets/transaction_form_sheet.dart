@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../../core/widgets/dune/dune_motion.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -485,8 +486,8 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
     final result = picked;
     if (!mounted || result == null) return;
     final saved = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (_) => ReceiptReviewPage(
+      duneRoute<bool>(
+        () => ReceiptReviewPage(
           scanResult: result,
           initialMerchant: result.receipt?.merchant,
           initialDate: result.receipt?.date,

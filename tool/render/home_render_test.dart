@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -185,6 +186,30 @@ void main() {
     }
   }
 
+  /// Letak dan warna setiap teks dan ikon, untuk mengukur kontras dari
+  /// gambar render (tool/render/kontras.py).
+  void dumpTexts(WidgetTester tester, String name) {
+    final items = <Map<String, Object>>[];
+    for (final element in find.byType(RichText).evaluate()) {
+      final widget = element.widget as RichText;
+      final color = widget.text.style?.color;
+      final box = element.renderObject as RenderBox?;
+      if (color == null || box == null || !box.hasSize) continue;
+      final rect = box.localToGlobal(Offset.zero) & box.size;
+      final text = widget.text.toPlainText();
+      final icon = text.runes.length == 1 && text.runes.first > 0xE000;
+      items.add({
+        'text': icon ? 'ikon' : text,
+        'icon': icon,
+        'rect': [rect.left, rect.top, rect.right, rect.bottom],
+        'color': [color.r, color.g, color.b, color.a],
+      });
+    }
+    final dir = Directory(Platform.environment['RENDER_OUT'] ?? '/tmp/render')
+      ..createSync(recursive: true);
+    File('${dir.path}/$name.json').writeAsStringSync(jsonEncode(items));
+  }
+
   Future<void> shot(WidgetTester tester, String name) async {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(seconds: 2)),
@@ -225,6 +250,10 @@ void main() {
         ),
       );
       await shot(
+        tester,
+        'L07-${appearance == Appearance.duneDay ? 'siang' : 'malam'}',
+      );
+      dumpTexts(
         tester,
         'L07-${appearance == Appearance.duneDay ? 'siang' : 'malam'}',
       );

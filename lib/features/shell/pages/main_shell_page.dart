@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -16,6 +17,8 @@ import '../../../core/theme/dune/dune_tokens.dart';
 import '../../../core/widgets/app_bottom_nav.dart';
 import '../../../core/widgets/dune/dune_nav_bar.dart';
 import '../../../core/widgets/dune/dune_recede.dart';
+import '../../../core/widgets/dune/dune_scene.dart';
+import '../../../core/widgets/dune/dune_warm_up.dart';
 import '../../../core/widgets/fab_hold_hint.dart';
 import '../../../core/widgets/fab_hold_menu.dart';
 import '../../receipt/services/receipt_image_picker.dart';
@@ -214,75 +217,152 @@ class _DuneBody extends StatefulWidget {
   State<_DuneBody> createState() => _DuneBodyState();
 }
 
-class _DuneBodyState extends State<_DuneBody> {
+class _DuneBodyState extends State<_DuneBody>
+    with SingleTickerProviderStateMixin {
   /// Navigasi mengecil saat halaman digulir ke bawah.
   final _compact = ValueNotifier<bool>(false);
+
+  /// Tab yang sudah pernah dibuka tetap hidup: posisi gulir, filter, dan
+  /// gambarnya tidak dibangun ulang tiap pindah.
+  final _pages = <int, Widget?>{};
+
+  late final _enter = AnimationController(
+    vsync: this,
+    duration: _switchDuration,
+    value: 1,
+  )..addStatusListener(_onEntered);
+
+  static const _switchDuration = Duration(milliseconds: 200);
+
+  /// Tab yang masih tampak di bawah tab baru selama pergantian.
+  int? _leaving;
+
+  @override
+  void initState() {
+    super.initState();
+    _pages[widget.tab] = widget.page;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _warmUp());
+  }
+
+  /// Muat latar tab lain setelah tab pertama tampil.
+  void _warmUp() {
+    if (!mounted || widget.page == null) return;
+    for (final scene in [DuneScene.transaksi, DuneScene.anggaran]) {
+      unawaited(duneWarmUp(context, scene, isDay: widget.isDay));
+    }
+  }
+
+  void _onEntered(AnimationStatus status) {
+    if (status == AnimationStatus.completed && _leaving != null) {
+      setState(() => _leaving = null);
+    }
+  }
 
   @override
   void didUpdateWidget(_DuneBody old) {
     super.didUpdateWidget(old);
-    if (old.tab != widget.tab) _compact.value = false;
+    _pages[widget.tab] = widget.page;
+    if (old.tab == widget.tab) return;
+    _compact.value = false;
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      _leaving = null;
+      _enter.value = 1;
+    } else {
+      _leaving = old.tab;
+      _enter.forward(from: 0);
+    }
   }
 
   @override
   void dispose() {
+    _enter.dispose();
     _compact.dispose();
     super.dispose();
+  }
+
+  Widget _slot(int index) {
+    final active = index == widget.tab;
+    final visible = active || index == _leaving;
+    final page = _pages[index];
+    final opacity = _enter.drive(CurveTween(curve: Curves.easeOutCubic));
+    return KeyedSubtree(
+      key: ValueKey('tab-$index'),
+      child: Offstage(
+        offstage: !visible,
+        child: TickerMode(
+          enabled: visible,
+          child: IgnorePointer(
+            ignoring: !active,
+            child: ExcludeSemantics(
+              excluding: !active,
+              child: ExcludeFocus(
+                excluding: !active,
+                // Tiap tab punya gulirnya sendiri.
+                child: PrimaryScrollController.none(
+                  child: FadeTransition(
+                    opacity: active ? opacity : kAlwaysCompleteAnimation,
+                    child: ScaleTransition(
+                      scale: active
+                          ? opacity.drive(Tween(begin: 1.02, end: 1.0))
+                          : kAlwaysCompleteAnimation,
+                      child: page == null
+                          ? ColoredBox(
+                              color: AppColors.paper,
+                              child: widget.classicPage(),
+                            )
+                          : DuneScope(
+                              isDay: widget.isDay,
+                              recede: false,
+                              child: page,
+                            ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final isDay = widget.isDay;
-    final tab = widget.tab;
-    final classicPage = widget.classicPage;
     final dunePage = widget.page;
-    final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    // Tab lama di bawah, tab aktif paling atas; kuncinya menjaga keadaan.
+    final order = [
+      for (final index in _pages.keys)
+        if (index != widget.tab && index != _leaving) index,
+      if (_leaving case final leaving? when leaving != widget.tab) leaving,
+      widget.tab,
+    ];
     return DuneRecedeHost(
       child: Stack(
-      children: [
-        Positioned.fill(
-          child: DuneNavScrollListener(
-            compact: _compact,
-            child: AnimatedSwitcher(
-              duration: reduce
-                  ? Duration.zero
-                  : const Duration(milliseconds: 300),
-              switchInCurve: Curves.easeOutCubic,
-              switchOutCurve: Curves.easeInCubic,
-              transitionBuilder: (child, animation) => FadeTransition(
-                opacity: animation,
-                child: ScaleTransition(
-                  scale: animation.drive(Tween(begin: 1.03, end: 1)),
-                  child: child,
-                ),
-              ),
-              child: KeyedSubtree(
-                key: ValueKey(tab),
-                child: dunePage == null
-                    ? ColoredBox(color: AppColors.paper, child: classicPage())
-                    : DuneScope(
-                        isDay: isDay,
-                        recede: false,
-                        child: dunePage,
-                      ),
+        children: [
+          Positioned.fill(
+            child: DuneNavScrollListener(
+              compact: _compact,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [for (final index in order) _slot(index)],
               ),
             ),
           ),
-        ),
-        DuneScope(
-          isDay: isDay || dunePage == null,
-          recede: false,
-          child: Stack(
-            children: [
-              if (dunePage != null) const _NavFade(),
-              _NavSlot(
-                dune: true,
-                child: DuneNavShrink(compact: _compact, child: widget.nav),
-              ),
-            ],
+          DuneScope(
+            isDay: isDay || dunePage == null,
+            recede: false,
+            child: Stack(
+              children: [
+                if (dunePage != null) const _NavFade(),
+                _NavSlot(
+                  dune: true,
+                  child: DuneNavShrink(compact: _compact, child: widget.nav),
+                ),
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
       ),
     );
   }

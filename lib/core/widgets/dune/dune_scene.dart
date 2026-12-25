@@ -68,7 +68,7 @@ class DuneScene {
     : this(art: art, dy: dy);
 
   /// Beranda: gurun senja penuh di belakang gerbang cacing. Bayangannya
-  /// digambar sendiri oleh Beranda karena langit ikut jam (DuneSky).
+  /// digambar sendiri oleh Beranda (sedikit lebih pekat di belakang cacing).
   static const beranda = DuneScene(
     art: DuneArt.desert,
     width: 470,

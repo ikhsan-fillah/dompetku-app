@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import '../../../core/widgets/dune/dune_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -1332,7 +1333,12 @@ class _DuneMonthSavedState extends State<DuneMonthSaved> {
           child: DuneFoil(
             child: DuneButton(
               label: 'Lihat rekap @year'.trParams({'year': '${recap.year}'}),
-              onPressed: () => Get.off(() => YearlyRecapPage(year: recap.year)),
+              onPressed: () => Navigator.of(context).pushReplacement(
+                duneRoute(
+                  () => YearlyRecapPage(year: recap.year),
+                  name: '/YearlyRecapPage',
+                ),
+              ),
             ),
           ),
         ),

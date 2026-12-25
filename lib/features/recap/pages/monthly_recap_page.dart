@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../core/widgets/dune/dune_motion.dart';
 import '../widgets/recap_palette.dart';
 import '../../medals/services/medal_watcher.dart';
 import '../../calendar/services/spending_calendar_service.dart';
@@ -103,9 +104,7 @@ class MonthlyRecapPage extends StatelessWidget {
           builder: (context, appearance) => appearance.isDune
               ? DuneScope(
                   isDay: appearance == Appearance.duneDay,
-                  child: Builder(
-                    builder: (context) => _duneStory(recap, data),
-                  ),
+                  child: Builder(builder: (context) => _duneStory(recap, data)),
                 )
               : StoryFrame(
                   footer: 'Tally · ${recapMonthNames[month - 1]} $year',
@@ -1208,8 +1207,12 @@ class _ClosingState extends State<_Closing> {
                   side: BorderSide(color: fg),
                   padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
-                onPressed: () =>
-                    Get.off(() => YearlyRecapPage(year: widget.year)),
+                onPressed: () => Navigator.of(context).pushReplacement(
+                  duneRoute(
+                    () => YearlyRecapPage(year: widget.year),
+                    name: '/YearlyRecapPage',
+                  ),
+                ),
                 child: Text(
                   'Lihat rekap @year'.trParams({'year': '${widget.year}'}),
                 ),

@@ -84,6 +84,7 @@ class DuneHomeGate extends StatelessWidget {
                 Padding(
                   padding: EdgeInsets.fromLTRB(12, 178 * s, 12, 12),
                   child: DuneGlass(
+                    onImage: true,
                     padding: const EdgeInsets.all(16),
                     child: _Balance(
                       summary: summary,
