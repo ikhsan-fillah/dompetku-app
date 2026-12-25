@@ -166,19 +166,21 @@ void main() {
     await _open(tester);
     await tester.enterText(find.byType(TextField), 'tidak ada');
     await tester.pumpAndSettle();
-    expect(find.text('Tidak ada hasil'), findsOneWidget);
+    expect(find.text('Tidak ada catatan yang cocok'), findsOneWidget);
   });
 
   testWidgets(
-    'tanpa hasil karena kriteria: tombol atur ulang melepas semuanya',
+    'tanpa hasil karena kriteria: tombol hapus pencarian melepasnya',
     (tester) async {
       await _open(tester);
       await tester.enterText(find.byType(TextField), 'zzzz');
       await tester.pumpAndSettle();
-      expect(find.text('Tidak ada hasil'), findsOneWidget);
-      await tester.tap(find.text('Atur ulang filter'));
+      expect(find.text('Tidak ada catatan yang cocok'), findsOneWidget);
+      await tester.ensureVisible(find.text('Hapus pencarian'));
       await tester.pumpAndSettle();
-      expect(find.text('Tidak ada hasil'), findsNothing);
+      await tester.tap(find.text('Hapus pencarian'));
+      await tester.pumpAndSettle();
+      expect(find.text('Tidak ada catatan yang cocok'), findsNothing);
       expect(Get.find<TransactionController>().hasCriteria, isFalse);
       expect(
         tester.widget<TextField>(find.byType(TextField)).controller!.text,

@@ -225,10 +225,29 @@ class TransactionController extends GetxController {
     _resetPagedLoad();
   }
 
+  /// Melepas satu kategori dari saringan.
+  void removeCategory(int id) {
+    if (categoryIds.remove(id)) _resetPagedLoad();
+  }
+
+  /// Melepas batas nominal.
+  void clearAmount() {
+    minAmount.value = null;
+    maxAmount.value = null;
+    _resetPagedLoad();
+  }
+
+  /// Melepas rentang tanggal dari lembar saringan.
+  void clearFilterRange() {
+    filterRange.value = null;
+    _resetPagedLoad();
+  }
+
   /// Menghapus semua kriteria (kata cari, jenis, metode, kategori, nominal,
-  /// rentang saringan) dengan satu kali muat ulang. Urutan dibiarkan.
+  /// rentang saringan) dan mengembalikan urutan, dengan satu kali muat ulang.
   void resetCriteria() {
     _queryDebounce?.cancel();
+    sort.value = TransactionSort.terbaru;
     query.value = '';
     filter.value = TransactionTypeFilter.all;
     paymentKey.value = null;

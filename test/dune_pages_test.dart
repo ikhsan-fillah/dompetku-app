@@ -27,7 +27,9 @@ import 'package:dompetku_app/features/profile/services/profile_cover_service.dar
 import 'package:dompetku_app/features/profile/widgets/dune_cover.dart';
 import 'package:dompetku_app/features/shell/controllers/main_shell_controller.dart';
 import 'package:dompetku_app/features/shell/pages/main_shell_page.dart';
+import 'package:dompetku_app/features/transaction/controllers/transaction_controller.dart';
 import 'package:dompetku_app/features/transaction/repositories/transaction_repository.dart';
+import 'package:dompetku_app/features/transaction/services/transaction_list_service.dart';
 import 'package:dompetku_app/core/widgets/dune/dune_wheel.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -175,6 +177,30 @@ void main() {
     expect(find.byType(AppBottomNav), findsOneWidget);
     expect(find.byType(DuneNavBar), findsNothing);
     expect(find.byType(DuneSky), findsNothing);
+  });
+
+  testWidgets('tombol kembali: filter Transaksi dilepas dulu, baru pindah tab', (
+    tester,
+  ) async {
+    await setUpApp(Appearance.duneNight);
+    final shell = Get.find<MainShellController>();
+    final transactions = Get.put(
+      TransactionController(_Transactions(), categories: _Categories()),
+    );
+    shell.select(1);
+    await show(tester, const MainShellPage());
+    transactions.setFilter(TransactionTypeFilter.income);
+    transactions.setQuery('martabak');
+    await tester.pump(const Duration(milliseconds: 500));
+
+    await tester.binding.handlePopRoute();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(shell.tabIndex.value, 1);
+    expect(transactions.hasCriteria, isFalse);
+
+    await tester.binding.handlePopRoute();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(shell.tabIndex.value, 0);
   });
 
   testWidgets('tema Dune: Beranda memakai data asli dan bisa ke Profil', (

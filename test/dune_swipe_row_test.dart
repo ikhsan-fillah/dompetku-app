@@ -4,6 +4,8 @@ import 'package:dompetku_app/core/theme/app_theme.dart';
 import 'package:dompetku_app/core/theme/dune/dune_icons.dart';
 import 'package:dompetku_app/core/theme/dune/dune_theme.dart';
 import 'package:dompetku_app/core/widgets/dune/dune_swipe_row.dart';
+import 'package:dompetku_app/features/drafts/pages/drafts_page.dart';
+import 'package:dompetku_app/features/drafts/pages/dune_drafts_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -17,9 +19,11 @@ void main() {
   var deleted = 0;
   var edited = 0;
   var taps = 0;
+  var deleteOk = true;
 
   Future<void> pump(WidgetTester tester, {int rows = 1}) async {
     deleted = edited = taps = 0;
+    deleteOk = true;
     SharedPreferences.setMockInitialValues({});
     final service = AppearanceService(SharedPrefsService());
     await service.select(Appearance.duneNight);
@@ -38,7 +42,10 @@ void main() {
                 for (var i = 0; i < rows; i++)
                   DuneSwipeRow(
                     key: ValueKey('swipe-$i'),
-                    onDelete: () => deleted++,
+                    onDelete: () async {
+                      deleted++;
+                      return deleteOk;
+                    },
                     onEdit: () => edited++,
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
@@ -233,14 +240,127 @@ void main() {
     tester,
   ) async {
     await pump(tester);
+    deleteOk = false;
     await tester.drag(find.byKey(const Key('row-0')), const Offset(-230, 0));
-    await tester.pump();
-    expect(deleted, 1);
-    await tester.pump(const Duration(milliseconds: 800));
     await tester.pumpAndSettle();
+    expect(deleted, 1);
     expect(dx(tester), closeTo(0, 1));
     await tester.drag(find.byKey(const Key('row-0')), const Offset(-70, 0));
     await tester.pumpAndSettle();
     expect(dx(tester), closeTo(-DuneSwipeRow.reveal, 1));
+  });
+
+  testWidgets('hapus berhasil: baris tidak muncul lagi walau daftar lambat', (
+    tester,
+  ) async {
+    await pump(tester);
+    await tester.drag(find.byKey(const Key('row-0')), const Offset(-230, 0));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(deleted, 1);
+    expect(dx(tester), lessThan(-300));
+  });
+
+  testWidgets('lemparan cepat lewat 60 menghapus; pelan tidak', (tester) async {
+    await pump(tester);
+    await tester.timedDrag(
+      find.byKey(const Key('row-0')),
+      const Offset(-110, 0),
+      const Duration(seconds: 1),
+    );
+    await tester.pumpAndSettle();
+    expect(deleted, 0);
+    expect(dx(tester), closeTo(-DuneSwipeRow.reveal, 1));
+    await tester.drag(find.byKey(const Key('row-0')), const Offset(120, 0));
+    await tester.pumpAndSettle();
+    await tester.fling(
+      find.byKey(const Key('row-0')),
+      const Offset(-110, 0),
+      2000,
+    );
+    await tester.pumpAndSettle();
+    expect(deleted, 1);
+  });
+
+  testWidgets('tombol hapus melebar mengikuti jari dan pudar masuk', (
+    tester,
+  ) async {
+    await pump(tester);
+    final g = await tester.startGesture(
+      tester.getCenter(find.byKey(const Key('row-0'))),
+    );
+    await g.moveBy(const Offset(-30, 0));
+    await tester.pump();
+    Finder button() => find.ancestor(
+      of: find.byIcon(DuneIcons.hapus),
+      matching: find.byType(Container),
+    );
+    for (final step in [-20.0, -40.0]) {
+      await g.moveBy(Offset(step, 0));
+      await tester.pump();
+      expect(
+        tester.getSize(button().first).width,
+        closeTo(-dx(tester) - DuneSwipeRow.buttonGap, 0.5),
+      );
+    }
+    await g.up();
+    await tester.pumpAndSettle();
+    expect(
+      tester.getSize(button().first).width,
+      closeTo(DuneSwipeRow.reveal - DuneSwipeRow.buttonGap, 1),
+    );
+  });
+
+  testWidgets('ketukan selagi pegas menuju terbuka tidak membuka rincian', (
+    tester,
+  ) async {
+    await pump(tester);
+    await tester.drag(find.byKey(const Key('row-0')), const Offset(-70, 0));
+    // Pegas masih berjalan.
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.tapAt(tester.getCenter(find.byKey(const Key('row-0'))));
+    await tester.pumpAndSettle();
+    expect(taps, 0);
+    expect(dx(tester), closeTo(0, 1));
+  });
+
+  testWidgets('menyentuh baris yang bergerak menghentikan pegas', (
+    tester,
+  ) async {
+    await pump(tester);
+    await tester.drag(find.byKey(const Key('row-0')), const Offset(130, 0));
+    await tester.pump(const Duration(milliseconds: 16));
+    final g = await tester.startGesture(
+      tester.getCenter(find.byKey(const Key('row-0'))),
+    );
+    await tester.pump();
+    final held = dx(tester);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(dx(tester), held);
+    await g.up();
+    await tester.pumpAndSettle();
+    expect(dx(tester), closeTo(0, 1));
+  });
+
+  testWidgets('ketuk area lain menutup baris yang terbuka', (tester) async {
+    await pump(tester);
+    await tester.drag(find.byKey(const Key('row-0')), const Offset(-70, 0));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(200, 600));
+    await tester.pumpAndSettle();
+    expect(dx(tester), closeTo(0, 1));
+    expect(deleted, 0);
+  });
+
+  test('kartu Draf memakai jarak yang sama, arti kiri/kanan tetap', () {
+    expect(duneDraftSwipeDecision(95, 0), DraftSwipe.confirm);
+    expect(duneDraftSwipeDecision(80, 0), DraftSwipe.none);
+    expect(duneDraftSwipeDecision(70, 1500), DraftSwipe.confirm);
+    expect(duneDraftSwipeDecision(-120, 0), DraftSwipe.none);
+    expect(duneDraftSwipeDecision(-190, 0), DraftSwipe.dismiss);
+    expect(duneDraftSwipeDecision(-70, -1500), DraftSwipe.dismiss);
+    // Lemparan berlawanan arah tidak menentukan.
+    expect(duneDraftSwipeDecision(-70, 1500), DraftSwipe.none);
   });
 }

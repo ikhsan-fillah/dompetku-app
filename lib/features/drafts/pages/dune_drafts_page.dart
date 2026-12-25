@@ -23,6 +23,7 @@ import '../../../core/widgets/dune/dune_press.dart';
 import '../../../core/widgets/dune/dune_round_button.dart';
 import '../../../core/widgets/dune/dune_scene.dart';
 import '../../../core/widgets/dune/dune_surface.dart';
+import '../../../core/widgets/dune/dune_swipe_row.dart';
 import '../../autodetect/services/auto_detect_service.dart';
 import '../controllers/draft_controller.dart';
 import '../models/draft_model.dart';
@@ -478,6 +479,20 @@ class _Actions extends StatelessWidget {
   }
 }
 
+/// Keputusan geser kartu draf Dune: angka yang sama dengan [DuneSwipeRow].
+/// Kanan = simpan, kiri = buang; lemparan cepat melewati 60 juga menentukan.
+DraftSwipe duneDraftSwipeDecision(double dx, double velocity) {
+  final fling =
+      dx.abs() > DuneSwipeRow.flingFrom &&
+      velocity.abs() > DuneSwipeRow.flingSpeed &&
+      velocity.sign == dx.sign;
+  if (dx > DuneSwipeRow.editAt || (fling && dx > 0)) return DraftSwipe.confirm;
+  if (dx < -DuneSwipeRow.deleteAt || (fling && dx < 0)) {
+    return DraftSwipe.dismiss;
+  }
+  return DraftSwipe.none;
+}
+
 /// Kartu depan: isi, geser dua tahap (kanan simpan, kiri buang), dan tombol.
 class _FrontCard extends StatefulWidget {
   const _FrontCard({super.key, required this.draft, required this.controller});
@@ -537,20 +552,32 @@ class _FrontCardState extends State<_FrontCard>
 
   Future<void> _back() => _moveTo(0, 320, Curves.easeOutBack);
 
-  /// Tahap pertama (lewat setengah ambang) memunculkan cap; tahap kedua
-  /// (lewat ambang) menentukan.
+  /// Menyentuh lagi kartu yang masih bergerak menghentikan geraknya.
+  void _onStart(DragStartDetails _) {
+    if (!_busy) _anim.stop();
+  }
+
+  /// Jarak dan rasanya sama dengan geser baris Transaksi: kanan menentukan
+  /// lewat 90 (tertahan mulai 110), kiri (membuang) baru lewat 180.
   void _onUpdate(DragUpdateDetails d) {
     if (_busy) return;
-    setState(() => _dx += d.delta.dx);
-    final armed = _dx.abs() >= draftSwipeThreshold;
+    final dx = d.delta.dx;
+    var next = _dx + dx;
+    if (next > DuneSwipeRow.resistAt && dx > 0) {
+      final free = math.max(0.0, DuneSwipeRow.resistAt - _dx);
+      next = _dx + free + (dx - free) * 0.35;
+    }
+    setState(() => _dx = next);
+    final armed =
+        next >= DuneSwipeRow.editAt || next <= -DuneSwipeRow.deleteAt;
     if (armed && !_armed) AppHaptics.lift();
     _armed = armed;
   }
 
-  Future<void> _onEnd(DragEndDetails _) async {
+  Future<void> _onEnd(DragEndDetails d) async {
     if (_busy) return;
     _armed = false;
-    switch (draftSwipeDecision(_dx)) {
+    switch (duneDraftSwipeDecision(_dx, d.velocity.pixelsPerSecond.dx)) {
       case DraftSwipe.none:
         await _back();
       case DraftSwipe.confirm:
@@ -712,7 +739,10 @@ class _FrontCardState extends State<_FrontCard>
   @override
   Widget build(BuildContext context) {
     final tokens = DuneTokens.of(context);
-    final progress = draftSwipeProgress(_dx);
+    final progress = draftSwipeProgress(
+      _dx,
+      threshold: _dx > 0 ? DuneSwipeRow.editAt : DuneSwipeRow.deleteAt,
+    );
     final saving = _dx > 0;
     final stamp = progress > 0.12
         ? Positioned(
@@ -754,6 +784,7 @@ class _FrontCardState extends State<_FrontCard>
         : null;
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
+      onHorizontalDragStart: _onStart,
       onHorizontalDragUpdate: _onUpdate,
       onHorizontalDragEnd: _onEnd,
       onHorizontalDragCancel: () {

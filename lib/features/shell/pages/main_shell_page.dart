@@ -25,6 +25,7 @@ import '../../home/pages/dune_home_page.dart';
 import '../../home/pages/home_page.dart';
 import '../../profile/pages/dune_profile_page.dart';
 import '../../profile/pages/profile_page.dart';
+import '../../transaction/controllers/transaction_controller.dart';
 import '../../transaction/pages/dune_transaction_list_page.dart';
 import '../../transaction/pages/transaction_list_page.dart';
 import '../../transaction/widgets/transaction_form_sheet.dart';
@@ -113,6 +114,16 @@ class MainShellPage extends GetView<MainShellController> {
           canPop: tab == _homeTab,
           onPopInvokedWithResult: (didPop, _) {
             if (didPop) return;
+            // Tombol kembali Android: lepas dulu filter Transaksi yang aktif,
+            // baru pindah tab.
+            if (tab == _transactionTab &&
+                Get.isRegistered<TransactionController>()) {
+              final transactions = Get.find<TransactionController>();
+              if (transactions.hasCriteria) {
+                transactions.resetCriteria();
+                return;
+              }
+            }
             controller.select(_homeTab);
           },
           child: Scaffold(

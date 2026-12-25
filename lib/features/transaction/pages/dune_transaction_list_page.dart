@@ -41,6 +41,7 @@ import '../../shell/controllers/main_shell_controller.dart';
 import '../controllers/transaction_controller.dart';
 import '../models/transaction_model.dart';
 import '../services/transaction_list_service.dart';
+import '../widgets/active_filters.dart';
 import '../widgets/dune_transaction_sheet.dart';
 import '../widgets/transaction_form_sheet.dart';
 
@@ -61,6 +62,7 @@ class _DuneTransactionListPageState extends State<DuneTransactionListPage> {
   late final TransactionController _controller =
       Get.find<TransactionController>();
   final _search = TextEditingController();
+  Worker? _querySync;
   final _scroll = ScrollController();
   final _searchFocus = FocusNode();
 
@@ -85,6 +87,11 @@ class _DuneTransactionListPageState extends State<DuneTransactionListPage> {
   void initState() {
     super.initState();
     _scroll.addListener(_onScroll);
+    // Kata cari yang dikosongkan dari luar (tombol kembali, chip filter) ikut
+    // mengosongkan kolomnya.
+    _querySync = ever<String>(_controller.query, (value) {
+      if (value.isEmpty && _search.text.isNotEmpty) _search.clear();
+    });
     _searchOpen.addListener(_onSearchToggled);
     _searchFocus.addListener(() {
       if (!_searchFocus.hasFocus && _search.text.isEmpty) {
@@ -107,6 +114,7 @@ class _DuneTransactionListPageState extends State<DuneTransactionListPage> {
     _searchOpen.dispose();
     _scrolled.dispose();
     _searchFocus.dispose();
+    _querySync?.dispose();
     _search.dispose();
     _folded.dispose();
     super.dispose();
@@ -178,19 +186,19 @@ class _DuneTransactionListPageState extends State<DuneTransactionListPage> {
     );
   }
 
-  Future<void> _delete(int id) async {
+  Future<bool> _delete(int id) async {
     final removed = _controller.findById(id);
     final ok = await _controller.delete(id);
-    if (!mounted) return;
+    if (!mounted) return ok;
     if (!ok) {
       AppToast.show(
         context: context,
         title: 'Gagal menghapus transaksi.'.tr,
         kind: ToastKind.error,
       );
-      return;
+      return false;
     }
-    if (removed == null) return;
+    if (removed == null) return true;
     AppToast.show(
       context: context,
       title: 'Transaksi dihapus'.tr,
@@ -204,6 +212,7 @@ class _DuneTransactionListPageState extends State<DuneTransactionListPage> {
       },
       duration: const Duration(seconds: 5),
     );
+    return true;
   }
 
   Future<void> _openSortFilter() async {
@@ -356,28 +365,13 @@ class _DuneTransactionListPageState extends State<DuneTransactionListPage> {
               width: mq.size.width,
               height: mq.size.height,
               child: DuneBackdrop(
-                scene: empty
-                    ? DuneScene.kosongTransaksi
-                    : searching
-                    ? DuneScene.kosongCari
-                    : DuneScene.transaksi,
+                scene: empty ? DuneScene.kosongTransaksi : DuneScene.transaksi,
               ),
             ),
             if (empty)
               _EmptyTransactions(
                 inset: inset,
                 onAdd: () => showTransactionSheet(context),
-              )
-            else if (searching)
-              _EmptySearch(
-                inset: inset,
-                searchKey: _searchKey,
-                controller: _search,
-                tx: _controller,
-                onChanged: _controller.setQuery,
-                onClear: _clearSearch,
-                onFilter: _openSortFilter,
-                onReset: _resetCriteria,
               )
             else ...[
               _Header(
@@ -397,9 +391,9 @@ class _DuneTransactionListPageState extends State<DuneTransactionListPage> {
                 right: 0,
                 bottom: 0,
                 child: _Panel(
-                  loading:
-                      state.status == ResourceStatus.idle ||
-                      state.status == ResourceStatus.loading,
+                  // Selagi memuat hasil baru dari keadaan tanpa hasil,
+                  // kerangka tidak dipakai: kolom cari dan papan ketik tetap.
+                  loading: loading && !searching,
                   error: state.status == ResourceStatus.error
                       ? state.message ?? 'Gagal memuat transaksi.'.tr
                       : null,
@@ -495,6 +489,13 @@ class _DuneTransactionListPageState extends State<DuneTransactionListPage> {
             );
           }
           if (index == entries.length + 1) {
+            if (entries.isEmpty) {
+              return _NoMatches(
+                controller: _controller,
+                onClearSearch: _clearSearch,
+                onReset: _resetCriteria,
+              );
+            }
             return more == 1
                 ? const Padding(
                     padding: EdgeInsets.all(16),
@@ -956,6 +957,29 @@ class _Filters extends StatelessWidget {
                     ),
                   ),
                 ),
+                ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: search,
+                  builder: (context, value, _) => value.text.isEmpty
+                      ? const SizedBox.shrink()
+                      : Semantics(
+                          button: true,
+                          label: 'Hapus teks cari'.tr,
+                          excludeSemantics: true,
+                          onTap: onClear,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: onClear,
+                            child: SizedBox.square(
+                              dimension: 44,
+                              child: Icon(
+                                DuneIcons.tutup,
+                                size: 20,
+                                color: tokens.text,
+                              ),
+                            ),
+                          ),
+                        ),
+                ),
                 Obx(
                   () => _RoundIcon(
                     icon: DuneIcons.filter,
@@ -1208,7 +1232,7 @@ class _TransactionRow extends StatelessWidget {
   final bool withDate;
   final VoidCallback onOpen;
   final VoidCallback onEdit;
-  final VoidCallback onDelete;
+  final Future<bool> Function() onDelete;
 
   String get _subtitle {
     final d = item.date;
@@ -1491,162 +1515,102 @@ class _EmptyTransactions extends StatelessWidget {
 }
 
 /// Pencarian tanpa hasil (L61): kolom cari tetap terisi dan bisa dihapus.
-class _EmptySearch extends StatelessWidget {
-  const _EmptySearch({
-    required this.inset,
-    required this.searchKey,
+/// Tanpa hasil: hanya daftar yang diganti (kolom cari, tombol saring, dan chip
+/// tetap di tempatnya). Filter aktif ditulis sebagai chip yang bisa dilepas
+/// satu per satu.
+class _NoMatches extends StatelessWidget {
+  const _NoMatches({
     required this.controller,
-    required this.tx,
-    required this.onChanged,
-    required this.onClear,
-    required this.onFilter,
+    required this.onClearSearch,
     required this.onReset,
   });
 
-  final double inset;
-  final GlobalKey searchKey;
-  final TextEditingController controller;
-  final TransactionController tx;
-  final ValueChanged<String> onChanged;
-  final VoidCallback onClear;
-  final VoidCallback onFilter;
+  final TransactionController controller;
+  final VoidCallback onClearSearch;
   final VoidCallback onReset;
+
+  @override
+  Widget build(BuildContext context) => Obx(() {
+    final filters = activeFiltersOf(controller);
+    // Tanpa kriteria (hasil sedang dimuat ulang): tidak ada yang ditawarkan.
+    if (filters.isEmpty) return const SizedBox.shrink();
+    final onlyQuery = onlyQueryActive(filters);
+    return DuneMessage(
+      icon: DuneIcons.cari,
+      title: 'Tidak ada catatan yang cocok'.tr,
+      action: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final filter in filters)
+                _FilterPill(
+                  key: ValueKey('filter-${filter.key}'),
+                  label: filter.label,
+                  onRemove: () {
+                    AppHaptics.sel();
+                    filter.remove();
+                  },
+                ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          DuneButton(
+            label: onlyQuery ? 'Hapus pencarian'.tr : 'Hapus semua filter'.tr,
+            onPressed: onlyQuery ? onClearSearch : onReset,
+          ),
+        ],
+      ),
+    );
+  });
+}
+
+/// Chip filter aktif dengan tanda silang untuk melepasnya.
+class _FilterPill extends StatelessWidget {
+  const _FilterPill({super.key, required this.label, required this.onRemove});
+
+  final String label;
+  final VoidCallback onRemove;
 
   @override
   Widget build(BuildContext context) {
     final tokens = DuneTokens.of(context);
-    final h = MediaQuery.sizeOf(context).height;
-    return Stack(
-      children: [
-        Positioned(
-          left: 20,
-          top: 54 + inset,
-          child: Semantics(
-            header: true,
-            child: Text(
-              'Transaksi'.tr,
-              style: DuneText.body(
-                context,
-                size: 17,
-                weight: FontWeight.w700,
-                height: 2.6,
-              ),
-            ),
+    return Semantics(
+      button: true,
+      label: 'Lepas filter @label'.trParams({'label': label}),
+      excludeSemantics: true,
+      onTap: onRemove,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onRemove,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 44),
+          padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: tokens.panelRim),
+            color: tokens.panelTop,
           ),
-        ),
-        Positioned(
-          left: 20,
-          right: 20,
-          top: 112 + inset,
-          child: DunePanel48(
-            height: 50,
-            child: Row(
-              children: [
-                const SizedBox(width: 18),
-                Icon(DuneIcons.cari, size: 20, color: tokens.text),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextField(
-                    key: searchKey,
-                    controller: controller,
-                    onChanged: onChanged,
-                    textInputAction: TextInputAction.search,
-                    cursorColor: tokens.accent,
-                    style: DuneText.body(context, size: 15, height: 1.3),
-                    decoration: InputDecoration(
-                      isCollapsed: true,
-                      filled: false,
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                      hintText: 'Cari catatan atau toko'.tr,
-                      hintStyle: DuneText.body(
-                        context,
-                        size: 15,
-                        weight: FontWeight.w400,
-                        color: tokens.textMuted,
-                        height: 1.3,
-                      ),
-                    ),
-                  ),
-                ),
-                Semantics(
-                  button: true,
-                  label: 'Hapus pencarian'.tr,
-                  excludeSemantics: true,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: onClear,
-                    child: SizedBox.square(
-                      dimension: 44,
-                      child: Icon(
-                        DuneIcons.tutup,
-                        size: 20,
-                        color: tokens.text,
-                      ),
-                    ),
-                  ),
-                ),
-                Obx(
-                  () => _RoundIcon(
-                    icon: DuneIcons.filter,
-                    label: 'Urutkan & saring'.tr,
-                    badge: tx.activeFilterCount,
-                    onTap: onFilter,
-                  ),
-                ),
-                const SizedBox(width: 6),
-              ],
-            ),
-          ),
-        ),
-        Positioned(
-          left: 0,
-          right: 0,
-          top: 168 + inset,
-          child: _TypeChips(controller: tx),
-        ),
-        Positioned(
-          left: 32,
-          right: 32,
-          top: math.max(math.min(330.0, h * 0.39), 250.0) + inset,
-          child: Column(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                'Tidak ada hasil'.tr,
-                textAlign: TextAlign.center,
-                style: DuneText.title(context, size: 26),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                'Coba kata kunci atau filter lain.'.tr,
-                textAlign: TextAlign.center,
-                style: DuneText.body(
-                  context,
-                  size: 15,
-                  weight: FontWeight.w400,
-                  color: tokens.textSoft,
-                  height: 1.5,
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: DuneText.body(context, size: 14, height: 1.3),
                 ),
               ),
-              Obx(() {
-                // Tombol hanya bila ada yang bisa dilepas; selama memuat
-                // layar ini bertahan, jadi tidak berkedip.
-                if (!tx.hasCriteria) return const SizedBox.shrink();
-                return Padding(
-                  padding: const EdgeInsets.only(top: 22),
-                  child: DuneButton(
-                    label: 'Atur ulang filter'.tr,
-                    kind: DuneButtonKind.ghost,
-                    onPressed: onReset,
-                  ),
-                );
-              }),
+              const SizedBox(width: 8),
+              Icon(DuneIcons.tutup, size: 16, color: tokens.textSoft),
             ],
           ),
         ),
-      ],
+      ),
     );
   }
 }

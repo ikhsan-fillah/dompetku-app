@@ -18,6 +18,7 @@ import '../../../core/widgets/sort_chip.dart';
 import '../../dashboard/models/dashboard_view_models.dart';
 import '../controllers/transaction_controller.dart';
 import '../services/transaction_list_service.dart';
+import '../widgets/active_filters.dart';
 import '../widgets/transaction_form_sheet.dart';
 import '../widgets/transaction_tile.dart';
 import '../../../core/widgets/app_toast.dart';
@@ -43,9 +44,11 @@ class _TransactionListPageState extends State<TransactionListPage> {
       Get.find<TransactionController>();
   final TextEditingController _search = TextEditingController();
   final ScrollController _scroll = ScrollController();
+  Worker? _querySync;
 
   @override
   void dispose() {
+    _querySync?.dispose();
     _search.dispose();
     _scroll.dispose();
     super.dispose();
@@ -54,6 +57,11 @@ class _TransactionListPageState extends State<TransactionListPage> {
   @override
   void initState() {
     super.initState();
+    // Kata cari yang dikosongkan dari luar (tombol kembali, chip filter) ikut
+    // mengosongkan kolomnya.
+    _querySync = ever<String>(_controller.query, (value) {
+      if (value.isEmpty && _search.text.isNotEmpty) _search.clear();
+    });
     _scroll.addListener(() {
       if (_scroll.position.pixels >= _scroll.position.maxScrollExtent - 300) {
         _controller.loadNextPage();
@@ -192,23 +200,55 @@ class _TransactionListPageState extends State<TransactionListPage> {
     TransactionSort.kategoriAZ => 'Kategori'.tr,
   };
 
-  /// Tanpa hasil karena kriteria: selalu beri jalan mengatur ulang.
-  Widget _noResults() => AppEmptyView(
-    icon: LucideIcons.search,
-    title: 'Tidak ada hasil'.tr,
-    message: 'Coba kata kunci atau filter lain.'.tr,
-    action: _controller.hasCriteria
-        ? AppButton(
-            label: 'Atur ulang filter'.tr,
-            icon: LucideIcons.rotateCcw,
-            expand: false,
-            onPressed: () {
-              _search.clear();
-              _controller.resetCriteria();
-            },
-          )
-        : null,
-  );
+  /// Tanpa hasil karena kriteria: filter aktif bisa dilepas satu per satu atau
+  /// sekaligus. Kolom cari dan chip di atas tetap di tempatnya.
+  Widget _noResults() => Obx(() {
+    final filters = activeFiltersOf(_controller);
+    final onlyQuery = onlyQueryActive(filters);
+    return LayoutBuilder(
+      builder: (context, box) => SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: box.maxHeight),
+          child: AppEmptyView(
+            icon: LucideIcons.search,
+            title: 'Tidak ada catatan yang cocok'.tr,
+            message: 'Coba kata kunci atau filter lain.'.tr,
+            action: filters.isEmpty
+                ? null
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final filter in filters)
+                            AppChip(
+                              key: ValueKey('filter-${filter.key}'),
+                              label: filter.label,
+                              icon: LucideIcons.x,
+                              onTap: filter.remove,
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      AppButton(
+                        label: onlyQuery
+                            ? 'Hapus pencarian'.tr
+                            : 'Hapus semua filter'.tr,
+                        expand: false,
+                        onPressed: onlyQuery
+                            ? () => _controller.setQuery('')
+                            : _controller.resetCriteria,
+                      ),
+                    ],
+                  ),
+          ),
+        ),
+      ),
+    );
+  });
 
   Widget _body() {
     final state = _controller.state.value;
