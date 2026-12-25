@@ -606,7 +606,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(title(), 0);
     final pill = tester.widget<Container>(
-      find.byKey(const ValueKey('kolom-cari-melayang')),
+      find
+          .descendant(
+            of: find.byKey(const ValueKey('kolom-cari-melayang')),
+            matching: find.byType(Container),
+          )
+          .first,
     );
     final gradient = (pill.decoration! as BoxDecoration).gradient!;
     expect(gradient.colors.every((color) => color.a == 1), isTrue);

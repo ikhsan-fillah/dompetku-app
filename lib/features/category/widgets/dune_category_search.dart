@@ -7,8 +7,7 @@ import '../../../core/theme/dune/dune_theme.dart';
 import '../../../core/theme/dune/dune_tokens.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/dune/dune_round_button.dart';
-import '../../transaction/pages/dune_transaction_list_page.dart'
-    show DunePanel48;
+import '../../../core/widgets/dune/dune_search_pill.dart';
 
 /// Baris atas Kategori di tema Dune (W14 `cari`): chip jenis di kiri dan
 /// lambang cari 46 px di kanan. Saat diketuk lambang itu melebar dengan pegas
@@ -132,8 +131,7 @@ class _DuneCategorySearchBarState extends State<DuneCategorySearchBar> {
 
   Widget _field(BuildContext context, double v, double full) {
     final tokens = DuneTokens.of(context);
-    return DunePanel48(
-      height: 46,
+    return DuneSearchPill(
       child: ClipRect(
         child: OverflowBox(
           alignment: AlignmentDirectional.centerStart,

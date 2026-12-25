@@ -20,6 +20,7 @@ import '../../../core/utils/date_range.dart';
 import '../../../core/utils/formatter.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/app_skeleton.dart';
+import '../../../core/widgets/app_spinner.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/dune/dune_button.dart';
 import '../../../core/widgets/dune/dune_large_title.dart';
@@ -32,6 +33,7 @@ import '../../../core/widgets/dune/dune_ring_chip.dart';
 import '../../../core/widgets/dune/dune_round_button.dart';
 import '../../../core/widgets/dune/dune_scene.dart';
 import '../../../core/widgets/dune/dune_swipe_row.dart';
+import '../../../core/widgets/dune/dune_search_pill.dart';
 import '../../../core/widgets/motion.dart';
 import '../../../core/widgets/sort_filter_sheet.dart';
 import '../../budget/services/daily_allowance_service.dart';
@@ -506,7 +508,7 @@ class _DuneTransactionListPageState extends State<DuneTransactionListPage> {
             return more == 1
                 ? const Padding(
                     padding: EdgeInsets.all(16),
-                    child: Center(child: CircularProgressIndicator()),
+                    child: Center(child: AppSpinner()),
                   )
                 : const SizedBox.shrink();
           }
@@ -986,7 +988,8 @@ class _Filters extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: DunePanel48(
+          child: DuneSearchPill(
+            height: 48,
             child: Row(
               children: [
                 const SizedBox(width: 18),
@@ -1738,7 +1741,8 @@ class _FloatingSearch extends StatelessWidget {
     DuneTokens tokens,
     double v,
     double full,
-  ) => _SearchPill(
+  ) => DuneSearchPill(
+    key: const ValueKey('kolom-cari-melayang'),
     child: ClipRect(
       // Isi selalu selebar kolom penuh; panel yang masih sempit hanya
       // menyingkapnya sedikit demi sedikit.
@@ -1843,51 +1847,4 @@ class _FadeForSearch extends StatelessWidget {
       ),
     ),
   );
-}
-
-/// Latar pekat kolom cari melayang (angka prototipe). [DunePanel48] terlalu
-/// tembus di Malam: judul halaman terbaca di baliknya.
-class _SearchPill extends StatelessWidget {
-  const _SearchPill({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = DuneTokens.of(context);
-    final day = tokens.isDay;
-    final base = Color(day ? 0xFFF0DFC2 : 0xFF2A1C13);
-    Color over(int argb) => Color.alphaBlend(Color(argb), base);
-    return Container(
-      key: const ValueKey('kolom-cari-melayang'),
-      height: 46,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(23),
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          stops: day ? const [0, 0.45, 1] : null,
-          colors: day
-              ? [over(0xB8FFFFFF), over(0x66FFFAF0), over(0x8FFFFFFF)]
-              : [over(0x1FFFE2BA), over(0x08FFE2BA)],
-        ),
-        boxShadow: day
-            ? [
-                BoxShadow(
-                  color: tokens.shadow.withValues(alpha: 0.25),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                  spreadRadius: -4,
-                ),
-              ]
-            : null,
-      ),
-      // Cincin 1 px di atas isi, tidak menggeser isinya.
-      foregroundDecoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(23),
-        border: Border.all(color: Color(day ? 0x52784A1E : 0x2EFFE2BA)),
-      ),
-      child: child,
-    );
-  }
 }

@@ -14,6 +14,7 @@ import '../../../core/theme/dune/dune_theme.dart';
 import '../../../core/theme/dune/dune_tokens.dart';
 import '../../../core/theme/skin.dart';
 import '../../../core/utils/haptics.dart';
+import '../../../core/widgets/app_spinner.dart';
 import '../../../core/widgets/dune/dune_morph_text.dart';
 import '../../../core/widgets/dune/dune_press.dart';
 import '../../../core/widgets/dune/dune_progress.dart';
@@ -69,7 +70,8 @@ class DuneRoundButton extends StatelessWidget {
                     ? SizedBox(
                         width: 18,
                         height: 18,
-                        child: CircularProgressIndicator(
+                        child: AppSpinner(
+                          size: 18,
                           strokeWidth: 2,
                           color: tokens.text,
                         ),

@@ -6,6 +6,7 @@ import '../../../core/services/appearance_service.dart';
 import '../../../core/state/resource_state.dart';
 import '../../../core/theme/dune/dune_icons.dart';
 import '../../../core/theme/dune/dune_theme.dart';
+import '../../../core/widgets/app_spinner.dart';
 import '../../../core/widgets/dune/dune_button.dart';
 import '../../../core/widgets/dune/dune_list.dart';
 import '../../../core/widgets/dune/dune_page.dart';
@@ -89,7 +90,7 @@ class _CategoryDetailPageState extends State<CategoryDetailPage> {
         ),
         child: switch (current.status) {
           ResourceStatus.idle || ResourceStatus.loading => const Center(
-            child: CircularProgressIndicator(),
+            child: AppSpinner(),
           ),
           ResourceStatus.error => Center(
             child: DuneMessage(

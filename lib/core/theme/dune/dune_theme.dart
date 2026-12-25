@@ -34,7 +34,9 @@ abstract final class DuneTheme {
       extensions: [tokens],
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: tokens.panelTop,
+        // Kaca ringan yang sudah dicampur ke latar: yang hampir bening membuat
+        // isian menyatu dengan apa pun di baliknya.
+        fillColor: Color.alphaBlend(tokens.panelTop, tokens.background),
         hintStyle: TextStyle(color: tokens.textMuted),
         labelStyle: TextStyle(color: tokens.textMuted),
         prefixIconColor: tokens.textMuted,

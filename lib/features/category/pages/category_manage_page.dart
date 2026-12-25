@@ -87,9 +87,13 @@ class _CategoryManagePageState extends State<CategoryManagePage> {
   }
 
   Future<void> _confirmDelete(CategoryModel category) async {
-    final id = category.id;
-    if (id == null || category.isFallback) return;
-    final confirmed = await showAppConfirm(
+    if (!await _askDelete(category)) return;
+    await _delete(category);
+  }
+
+  Future<bool> _askDelete(CategoryModel category) async {
+    if (category.id == null || category.isFallback) return false;
+    return showAppConfirm(
       context,
       title: 'Hapus kategori?'.tr,
       message:
@@ -101,13 +105,12 @@ class _CategoryManagePageState extends State<CategoryManagePage> {
       confirmLabel: 'Hapus'.tr,
       danger: true,
     );
-    if (!confirmed) return;
-    final ok = await _controller.delete(id);
-    if (!mounted) return;
-    if (!ok) {
-      _showError();
-      return;
-    }
+  }
+
+  Future<bool> _delete(CategoryModel category) async {
+    final ok = await _controller.delete(category.id!);
+    if (!ok && mounted) _showError();
+    return ok;
   }
 
   Widget _message(String text, {bool retry = false}) {
@@ -414,7 +417,8 @@ class _CategoryManagePageState extends State<CategoryManagePage> {
                 child: DuneCategoryManageView(
                   controller: _controller,
                   onEdit: _showAddOrEditForm,
-                  onDelete: _confirmDelete,
+                  confirmDelete: _askDelete,
+                  onDelete: _delete,
                   onFavorite: _toggleFavorite,
                   onMove: _move,
                   subtitle: _duneSubtitle,

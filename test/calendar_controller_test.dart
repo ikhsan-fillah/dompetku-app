@@ -173,4 +173,21 @@ void main() {
       expect(controller.streak.value, 0);
     },
   );
+
+  test('bulan berjalan ikut pindah saat bulan berganti', () async {
+    var clock = DateTime(2026, 11, 30, 23);
+    final follower = CalendarController(
+      FakeTransactions(const []),
+      FakeNoSpend(),
+      clock: () => clock,
+    );
+    await follower.load();
+    clock = DateTime(2026, 12, 1, 1);
+    await follower.load();
+    expect(follower.month.value, DateTime(2026, 12));
+
+    await follower.previousMonth();
+    await follower.load();
+    expect(follower.month.value, DateTime(2026, 11));
+  });
 }

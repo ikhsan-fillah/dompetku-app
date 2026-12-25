@@ -9,6 +9,7 @@ import '../../../core/theme/skin.dart';
 import '../../../core/services/appearance_service.dart';
 import '../../../core/theme/dune/dune_icons.dart';
 import '../../../core/theme/dune/dune_theme.dart';
+import '../../../core/widgets/app_spinner.dart';
 import '../../../core/widgets/skin_card.dart';
 import '../../../core/widgets/dune/dune_button.dart';
 import '../../../core/widgets/dune/dune_list.dart';
@@ -62,12 +63,12 @@ class _RecurringPageState extends State<RecurringPage> {
     if (saved) await controller.load();
   }
 
-  Future<void> _deleteRule(
+  Future<bool> _deleteRule(
     RecurringController controller,
     RecurringRule rule,
   ) async {
     final ok = await controller.remove(rule.id!);
-    if (!ok) return;
+    if (!ok) return false;
     AppToast.show(
       title: 'Transaksi berulang dihapus'.tr,
       message: rule.name,
@@ -76,6 +77,7 @@ class _RecurringPageState extends State<RecurringPage> {
       onAction: () => controller.restoreRule(rule),
       duration: const Duration(seconds: 4),
     );
+    return true;
   }
 
   Widget _body(BuildContext context, RecurringController controller) {
@@ -85,7 +87,7 @@ class _RecurringPageState extends State<RecurringPage> {
       switch (state.status) {
         case ResourceStatus.idle:
         case ResourceStatus.loading:
-          return const Center(child: CircularProgressIndicator());
+          return const Center(child: AppSpinner());
         case ResourceStatus.error:
           return Center(
             child: Text(

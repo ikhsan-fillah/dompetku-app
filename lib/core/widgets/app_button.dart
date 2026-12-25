@@ -4,6 +4,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_text.dart';
 import '../theme/dune/dune_tokens.dart';
+import 'app_spinner.dart';
 import 'dune/dune_button.dart';
 
 enum AppButtonKind { primary, soft, outline, danger }
@@ -41,7 +42,8 @@ class AppButton extends StatelessWidget {
           SizedBox(
             width: 18,
             height: 18,
-            child: CircularProgressIndicator(
+            child: AppSpinner(
+              size: 18,
               strokeWidth: 2,
               color: look.foreground,
             ),

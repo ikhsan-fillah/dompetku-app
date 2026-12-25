@@ -24,6 +24,9 @@ class CalendarController extends GetxController {
   /// Tanggal pertama bulan yang ditampilkan.
   late final month = Rx<DateTime>(_firstOfMonth(_clock()));
 
+  /// Yang tampil bulan berjalan: ikut pindah saat bulannya berganti.
+  bool _followsCurrent = true;
+
   /// Hari yang dipilih untuk rincian; null bila belum ada.
   final selected = Rxn<DateTime>();
 
@@ -65,6 +68,7 @@ class CalendarController extends GetxController {
   bool get canGoNext => month.value.isBefore(_firstOfMonth(today));
 
   Future<void> load() async {
+    if (_followsCurrent) month.value = _firstOfMonth(today);
     state.value = const ResourceState.loading();
     try {
       final all = await _transactions.getAll();
@@ -104,6 +108,7 @@ class CalendarController extends GetxController {
 
   Future<void> previousMonth() async {
     month.value = DateTime(month.value.year, month.value.month - 1);
+    _followsCurrent = false;
     selected.value = null;
     await load();
   }
@@ -111,6 +116,7 @@ class CalendarController extends GetxController {
   Future<void> nextMonth() async {
     if (!canGoNext) return;
     month.value = DateTime(month.value.year, month.value.month + 1);
+    _followsCurrent = month.value == _firstOfMonth(today);
     selected.value = null;
     await load();
   }

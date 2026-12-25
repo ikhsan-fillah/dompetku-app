@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/dune/dune_tokens.dart';
 import '../../../core/widgets/dune/dune_motion.dart';
 import '../widgets/recap_palette.dart';
 import '../../medals/services/medal_watcher.dart';
@@ -23,6 +24,7 @@ import '../widgets/dune_monthly_story_more.dart';
 import '../widgets/dune_story_frame.dart';
 import '../../../core/services/appearance_service.dart';
 import '../../../core/theme/dune/dune_theme.dart';
+import '../../../core/widgets/dune/dune_progress.dart';
 import '../widgets/recap_widgets.dart';
 import '../widgets/story_frame.dart';
 import '../widgets/story_scene.dart';
@@ -53,7 +55,12 @@ class MonthlyRecapPage extends StatelessWidget {
           return Scaffold(
             backgroundColor: RecapPalette.ink,
             body: Center(
-              child: CircularProgressIndicator(color: RecapPalette.paper),
+              // Latar pemuatan selalu gelap, jadi Dune memakai warna Malam.
+              child: AppearanceBuilder(
+                builder: (context, appearance) => appearance.isDune
+                    ? DuneProgressRing(color: DuneTokens.night.accent)
+                    : CircularProgressIndicator(color: RecapPalette.paper),
+              ),
             ),
           );
         }

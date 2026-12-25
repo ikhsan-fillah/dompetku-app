@@ -8,10 +8,11 @@ import '../../../core/theme/dune/dune_theme.dart';
 import '../../../core/theme/dune/dune_tokens.dart';
 import '../../../core/utils/date_label.dart';
 import '../../../core/utils/formatter.dart';
+import '../../../core/widgets/app_spinner.dart';
 import '../../../core/widgets/dune/dune_list.dart';
 import '../../../core/widgets/dune/dune_surface.dart';
+import '../../../core/widgets/dune/dune_swipe_row.dart';
 import '../../../core/widgets/motion.dart';
-import '../../../core/widgets/swipe_actions.dart';
 import '../../transaction/models/transaction_model.dart';
 import '../controllers/category_detail_controller.dart';
 import '../services/category_detail_service.dart';
@@ -136,7 +137,7 @@ class DuneCategoryDetailBody extends StatelessWidget {
         if (index == groups.length + 1) {
           return const Padding(
             padding: EdgeInsets.all(16),
-            child: Center(child: CircularProgressIndicator()),
+            child: Center(child: AppSpinner()),
           );
         }
         final group = groups[index - 1];
@@ -202,7 +203,10 @@ class _DayCard extends StatelessWidget {
           ),
           DunePanel(
             padding: const EdgeInsets.symmetric(vertical: 1.5),
-            child: Column(
+            // Baris yang digeser tidak keluar dari kartunya.
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(22),
+              child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 for (final (i, t) in group.transactions.indexed) ...[
@@ -214,10 +218,10 @@ class _DayCard extends StatelessWidget {
                         child: ColoredBox(color: tokens.hairline),
                       ),
                     ),
-                  SwipeActions(
+                  // Hanya geser kanan (ubah), sama dengan aksi klasiknya.
+                  DuneSwipeRow(
                     key: ValueKey('category-tx-${t.id}'),
-                    groupTag: 'category-transactions',
-                    radius: 0,
+                    height: null,
                     onEdit: () => onEdit(t),
                     child: Material(
                       type: MaterialType.transparency,
@@ -276,6 +280,7 @@ class _DayCard extends StatelessWidget {
                     ),
                 ],
               ],
+            ),
             ),
           ),
         ],

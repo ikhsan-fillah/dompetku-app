@@ -15,6 +15,7 @@ import 'core/services/app_version.dart';
 import 'core/services/appearance_service.dart';
 import 'core/services/balance_privacy_service.dart';
 import 'core/services/data_refresh_service.dart';
+import 'core/services/day_change_watcher.dart';
 import 'core/services/shared_prefs_service.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/controllers/auth_controller.dart';
@@ -55,14 +56,29 @@ class MyApp extends StatefulWidget {
 }
 
 class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
+  late final _days = DayChangeWatcher(onNewDay: _onNewDay);
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _days.start();
+  }
+
+  /// Lewat tengah malam selagi terbuka: layar yang mendengarkan memuat ulang.
+  /// Saat terkunci tidak perlu, membuka kunci sudah memuat ulang.
+  void _onNewDay() {
+    if (!Get.isRegistered<AuthController>() ||
+        !Get.isRegistered<DataRefreshService>() ||
+        !Get.find<AuthController>().isUnlocked.value) {
+      return;
+    }
+    Get.find<DataRefreshService>().bump();
   }
 
   @override
   void dispose() {
+    _days.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -81,6 +97,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       return;
     }
     if (state != AppLifecycleState.resumed) return;
+    // Jam pewaktu bisa tertinggal selagi ponsel tidur.
+    _days.start();
 
     final auth = Get.find<AuthController>();
     if (auth.biometricEnabled.value && lockService.shouldLock(DateTime.now())) {
