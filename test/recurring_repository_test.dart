@@ -96,6 +96,10 @@ class _MemoryAppDatabase extends AppDatabase {
             "INSERT INTO categories (name, type, icon_key, color_value, created_at, updated_at) VALUES ('Bills', 'expense', 'receipt_long', 0, '2026-09-01', '2026-09-01')",
           );
           await Migrations.createRecurringAndDrafts(db);
+          await db.execute(
+            'ALTER TABLE drafts ADD COLUMN payment_provider TEXT',
+          );
+          await db.execute('ALTER TABLE drafts ADD COLUMN note TEXT');
         },
       ),
     );

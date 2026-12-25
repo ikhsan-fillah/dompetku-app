@@ -17,9 +17,12 @@ import '../../../core/widgets/app_title_bar.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/motion.dart';
 import '../../../core/widgets/swipe_actions.dart';
+import '../../../core/services/appearance_service.dart';
+import '../../../core/theme/dune/dune_theme.dart';
 import '../controllers/goals_controller.dart';
 import '../models/savings_goal.dart';
 import '../widgets/goal_sheets.dart';
+import 'dune_goals_page.dart';
 
 /// Halaman Tabungan: total terkumpul dan daftar tujuan. Dibuka dari pintasan
 /// Beranda dan dari Profil.
@@ -42,7 +45,16 @@ class GoalsPage extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => AppearanceBuilder(
+    builder: (context, appearance) => appearance.isDune
+        ? DuneScope(
+            isDay: appearance == Appearance.duneDay,
+            child: const DuneGoalsPage(),
+          )
+        : _classicBody(context),
+  );
+
+  Widget _classicBody(BuildContext context) {
     final controller = Get.find<GoalsController>();
     return Scaffold(
       body: SafeArea(

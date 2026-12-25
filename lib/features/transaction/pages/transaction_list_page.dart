@@ -18,6 +18,7 @@ import '../../../core/widgets/sort_chip.dart';
 import '../../dashboard/models/dashboard_view_models.dart';
 import '../controllers/transaction_controller.dart';
 import '../services/transaction_list_service.dart';
+import '../widgets/active_filters.dart';
 import '../widgets/transaction_form_sheet.dart';
 import '../widgets/transaction_tile.dart';
 import '../../../core/widgets/app_toast.dart';
@@ -28,6 +29,7 @@ import '../../../core/widgets/sort_filter_sheet.dart';
 import '../../../core/theme/category_style.dart';
 import '../../../core/constant/domain_enums.dart';
 import '../../../core/utils/date_range.dart';
+import '../../home/widgets/period_picker_sheet.dart';
 
 /// Tab Transaksi: cari, filter jenis, ringkasan, dan daftar per hari.
 class TransactionListPage extends StatefulWidget {
@@ -42,9 +44,11 @@ class _TransactionListPageState extends State<TransactionListPage> {
       Get.find<TransactionController>();
   final TextEditingController _search = TextEditingController();
   final ScrollController _scroll = ScrollController();
+  Worker? _querySync;
 
   @override
   void dispose() {
+    _querySync?.dispose();
     _search.dispose();
     _scroll.dispose();
     super.dispose();
@@ -53,6 +57,11 @@ class _TransactionListPageState extends State<TransactionListPage> {
   @override
   void initState() {
     super.initState();
+    // Kata cari yang dikosongkan dari luar (tombol kembali, chip filter) ikut
+    // mengosongkan kolomnya.
+    _querySync = ever<String>(_controller.query, (value) {
+      if (value.isEmpty && _search.text.isNotEmpty) _search.clear();
+    });
     _scroll.addListener(() {
       if (_scroll.position.pixels >= _scroll.position.maxScrollExtent - 300) {
         _controller.loadNextPage();
@@ -67,7 +76,21 @@ class _TransactionListPageState extends State<TransactionListPage> {
   Future<void> _edit(int id) async {
     final model = _controller.findById(id);
     if (model == null) return;
-    await showTransactionSheet(context, edit: model);
+    await showTransactionSheet(context, edit: model, revealCopy: _revealCopy);
+  }
+
+  /// Menggulir ke salinan hasil Duplikat (urutan terbaru: paling atas).
+  Future<void> _revealCopy(int id) async {
+    for (var i = 0; i < 40 && mounted; i++) {
+      if (_controller.findById(id) != null) break;
+      await WidgetsBinding.instance.endOfFrame;
+    }
+    if (!mounted ||
+        !_scroll.hasClients ||
+        _controller.sort.value != TransactionSort.terbaru) {
+      return;
+    }
+    _scroll.jumpTo(0);
   }
 
   /// Hapus langsung tanpa dialog; toast Urungkan mengembalikannya.
@@ -123,16 +146,19 @@ class _TransactionListPageState extends State<TransactionListPage> {
         range: range == null
             ? null
             : DateTimeRange(start: range.start, end: range.end),
+        paymentKey: c.paymentKey.value,
       ),
       defaultSort: TransactionSort.terbaru,
       sortOptions: _sheetSortOrder,
       sortLabel: _sortLabel,
       categories: categories,
+      payments: filterPaymentsOf(c),
       countFor: (value) => c.countFor(
         categoryIds: value.categoryIds,
         minAmount: value.minAmount,
         maxAmount: value.maxAmount,
         range: toRange(value.range),
+        paymentKey: value.paymentKey,
       ),
     );
     if (result == null) return;
@@ -142,8 +168,15 @@ class _TransactionListPageState extends State<TransactionListPage> {
       minAmount: result.minAmount,
       maxAmount: result.maxAmount,
       range: toRange(result.range),
+      paymentKey: result.paymentKey,
     );
   }
+
+  /// Periode daftar (sama dengan lembar Pilih periode di Dune).
+  Future<void> _pickPeriod() => PeriodPickerSheet.showFor(
+    context,
+    PeriodSource.transactions(_controller),
+  );
 
   String _groupLabel(DateTime date) {
     final relative = DateLabel.relativeDay(date);
@@ -182,6 +215,56 @@ class _TransactionListPageState extends State<TransactionListPage> {
     TransactionSort.kategoriAZ => 'Kategori'.tr,
   };
 
+  /// Tanpa hasil karena kriteria: filter aktif bisa dilepas satu per satu atau
+  /// sekaligus. Kolom cari dan chip di atas tetap di tempatnya.
+  Widget _noResults() => Obx(() {
+    final filters = activeFiltersOf(_controller);
+    final onlyQuery = onlyQueryActive(filters);
+    return LayoutBuilder(
+      builder: (context, box) => SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: box.maxHeight),
+          child: AppEmptyView(
+            icon: LucideIcons.search,
+            title: 'Tidak ada catatan yang cocok'.tr,
+            message: 'Coba kata kunci atau filter lain.'.tr,
+            action: filters.isEmpty
+                ? null
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final filter in filters)
+                            AppChip(
+                              key: ValueKey('filter-${filter.key}'),
+                              label: filter.label,
+                              icon: LucideIcons.x,
+                              onTap: filter.remove,
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      AppButton(
+                        label: onlyQuery
+                            ? 'Hapus pencarian'.tr
+                            : 'Hapus semua filter'.tr,
+                        expand: false,
+                        onPressed: onlyQuery
+                            ? () => _controller.setQuery('')
+                            : _controller.resetCriteria,
+                      ),
+                    ],
+                  ),
+          ),
+        ),
+      ),
+    );
+  });
+
   Widget _body() {
     final state = _controller.state.value;
     switch (state.status) {
@@ -194,6 +277,7 @@ class _TransactionListPageState extends State<TransactionListPage> {
           onRetry: () => _controller.load(),
         );
       case ResourceStatus.empty:
+        if (_controller.hasCriteria) return _noResults();
         return AppEmptyView(
           icon: LucideIcons.receiptText,
           title: 'Belum ada transaksi'.tr,
@@ -207,13 +291,7 @@ class _TransactionListPageState extends State<TransactionListPage> {
         );
       case ResourceStatus.success:
         final result = _controller.list;
-        if (result.isEmpty) {
-          return AppEmptyView(
-            icon: LucideIcons.search,
-            title: 'Tidak ada hasil'.tr,
-            message: 'Coba kata kunci atau filter lain.'.tr,
-          );
-        }
+        if (result.isEmpty) return _noResults();
         final entries = <_TransactionEntry>[];
         if (result.isGrouped) {
           for (final group in result.groups) {
@@ -338,6 +416,18 @@ class _TransactionListPageState extends State<TransactionListPage> {
                         onTap: () => _controller.setFilter(entry.$1),
                       ),
                     ),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: AppChip(
+                      key: const Key('period-chip'),
+                      label: _controller.range.value == null
+                          ? 'Periode'.tr
+                          : DateLabel.range(_controller.range.value!),
+                      icon: LucideIcons.calendarDays,
+                      selected: _controller.range.value != null,
+                      onTap: _pickPeriod,
+                    ),
+                  ),
                 ],
               ),
             ),

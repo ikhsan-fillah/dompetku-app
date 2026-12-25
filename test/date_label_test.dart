@@ -34,4 +34,46 @@ void main() {
     );
     expect(DateLabel.range(range), '29 Sep 2026');
   });
+
+  test('hari dan tanggal untuk kepala Beranda', () {
+    expect(DateLabel.weekdayDate(DateTime(2026, 12, 24)), 'Kamis, 24 Desember');
+    expect(DateLabel.weekdayDate(DateTime(2026, 12, 19)), 'Sabtu, 19 Desember');
+    expect(
+      DateLabel.weekdayDate(DateTime(2026, 12, 20)),
+      'Minggu, 20 Desember',
+    );
+  });
+
+  test('bulan penuh dikenali dari rentang bulan berjalan atau utuh', () {
+    expect(
+      DateLabel.monthOf(
+        DateRange(start: DateTime(2026, 12, 1), end: DateTime(2026, 12, 24)),
+      ),
+      12,
+    );
+    expect(
+      DateLabel.monthOf(
+        DateRange(start: DateTime(2026, 9, 1), end: DateTime(2026, 9, 30)),
+      ),
+      9,
+    );
+    expect(
+      DateLabel.monthOf(
+        DateRange(start: DateTime(2026, 12, 3), end: DateTime(2026, 12, 24)),
+      ),
+      isNull,
+    );
+    expect(
+      DateLabel.monthOf(
+        DateRange(start: DateTime(2026, 11, 1), end: DateTime(2026, 12, 24)),
+      ),
+      isNull,
+    );
+  });
+
+  test('shortDay: tahun hanya bila bukan tahun ini', () {
+    final now = DateTime(2026, 12, 24);
+    expect(DateLabel.shortDay(DateTime(2026, 12, 19), now: now), '19 Des');
+    expect(DateLabel.shortDay(DateTime(2025, 3, 2), now: now), '2 Mar 2025');
+  });
 }

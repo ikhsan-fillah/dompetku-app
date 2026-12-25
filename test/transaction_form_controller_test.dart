@@ -3,6 +3,8 @@ import 'package:dompetku_app/core/services/data_refresh_service.dart';
 import 'package:dompetku_app/core/utils/date_range.dart';
 import 'package:dompetku_app/features/category/models/category_model.dart';
 import 'package:dompetku_app/features/category/repositories/category_repository.dart';
+import 'package:dompetku_app/features/drafts/models/draft_model.dart';
+import 'package:dompetku_app/features/drafts/repositories/draft_repository.dart';
 import 'package:dompetku_app/features/receipt/services/receipt_ocr_service.dart';
 import 'package:dompetku_app/features/transaction/controllers/transaction_form_controller.dart';
 import 'package:dompetku_app/features/transaction/models/transaction_model.dart';
@@ -29,6 +31,16 @@ class _Transactions implements TransactionRepository {
 
   @override
   Future<List<TransactionModel>> getAll({DateRange? range}) async => [];
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Drafts implements DraftRepository {
+  final inserted = <DraftModel>[];
+
+  @override
+  Future<void> insertIfNew(DraftModel draft) async => inserted.add(draft);
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -177,4 +189,110 @@ void main() {
       expect(updated.createdAt, DateTime(2026, 9, 20));
     },
   );
+
+  group('metode pembayaran dan draf', () {
+    late _Drafts drafts;
+
+    setUp(() {
+      drafts = _Drafts();
+      controller = TransactionFormController(
+        repository,
+        _Categories(),
+        ocr: ReceiptOcrService(_NoopReceiptTextRecognizer()),
+        drafts: drafts,
+      );
+    });
+
+    test('choosePayment(qris) mengosongkan penyedia', () async {
+      await controller.startNew();
+      controller.choosePayment(PaymentMethod.eWallet, 'gopay');
+      expect(controller.paymentMethod.value, PaymentMethod.eWallet);
+      expect(controller.paymentProvider.value, 'gopay');
+      controller.choosePayment(PaymentMethod.qris);
+      expect(controller.paymentProvider.value, isNull);
+      controller.choosePayment(PaymentMethod.bankTransfer, 'Bank Kampus');
+      expect(controller.paymentProvider.value, 'Bank Kampus');
+      controller.choosePayment(PaymentMethod.cash, 'gopay');
+      expect(controller.paymentProvider.value, isNull);
+    });
+
+    test('pemasukan tetap boleh memilih metode dan menyimpannya', () async {
+      await controller.startNew(initialType: TransactionType.income);
+      controller.pressKey('5');
+      controller.choosePayment(PaymentMethod.bankTransfer, 'bca');
+      expect(await controller.save(), isTrue);
+      final saved = repository.inserted.single;
+      expect(saved.type, TransactionType.income);
+      expect(saved.paymentMethod, PaymentMethod.bankTransfer);
+      expect(saved.paymentProvider, 'bca');
+    });
+
+    test(
+      'mengubah nama transaksi kartu kredit menyimpan kartu kredit',
+      () async {
+        final old = TransactionModel(
+          id: 7,
+          type: TransactionType.expense,
+          title: 'Lama',
+          amount: 20000,
+          transactionDate: _now,
+          categoryId: 1,
+          paymentMethod: PaymentMethod.creditCard,
+          createdAt: _now,
+          updatedAt: _now,
+        );
+        await controller.startEdit(old);
+        controller.title.value = 'Baru';
+        expect(await controller.save(), isTrue);
+        final saved = repository.updated.single;
+        expect(saved.title, 'Baru');
+        expect(saved.paymentMethod, PaymentMethod.creditCard);
+        expect(saved.paymentProvider, isNull);
+      },
+    );
+
+    test('saveAsDraft tanpa kategori diterima, nominal nol ditolak', () async {
+      await controller.startNew();
+      expect(await controller.saveAsDraft(), isFalse);
+      expect(controller.error.value, 'Nominal harus lebih dari nol.');
+      expect(drafts.inserted, isEmpty);
+
+      controller.pressKey('9');
+      controller.categoryId.value = null;
+      controller.title.value = '  Kopi ';
+      controller.note.value = 'bareng teman';
+      controller.choosePayment(PaymentMethod.eWallet, 'gopay');
+      expect(await controller.saveAsDraft(), isTrue);
+      final draft = drafts.inserted.single;
+      expect(draft.source, 'Manual');
+      expect(draft.amount, 9);
+      expect(draft.categoryId, isNull);
+      expect(draft.merchant, 'Kopi');
+      expect(draft.note, 'bareng teman');
+      expect(draft.paymentMethod, PaymentMethod.eWallet);
+      expect(draft.paymentProvider, 'gopay');
+      expect(draft.dedupeKey, startsWith('manual:'));
+      expect(repository.inserted, isEmpty);
+    });
+
+    test(
+      'saveAndAddAnother mengosongkan isian, menjaga tanggal jenis metode',
+      () async {
+        await controller.startNew();
+        controller.setDate(DateTime(2026, 9, 20));
+        controller.choosePayment(PaymentMethod.qris);
+        controller.pressKey('8');
+        controller.title.value = 'Bakso';
+        controller.note.value = 'catatan';
+        expect(await controller.saveAndAddAnother(), isTrue);
+        expect(repository.inserted, hasLength(1));
+        expect(controller.amountDigits.value, '');
+        expect(controller.title.value, '');
+        expect(controller.note.value, '');
+        expect(controller.date.value, DateTime(2026, 9, 20));
+        expect(controller.type.value, TransactionType.expense);
+        expect(controller.paymentMethod.value, PaymentMethod.qris);
+      },
+    );
+  });
 }

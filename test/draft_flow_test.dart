@@ -27,6 +27,10 @@ class _MemDb extends AppDatabase {
             "INSERT INTO categories (name, type, icon_key, color_value, created_at, updated_at) VALUES ('Bills', 'expense', 'receipt_long', 0, '2026', '2026')",
           );
           await Migrations.createRecurringAndDrafts(db);
+          await db.execute(
+            'ALTER TABLE drafts ADD COLUMN payment_provider TEXT',
+          );
+          await db.execute('ALTER TABLE drafts ADD COLUMN note TEXT');
         },
       ),
     );
@@ -91,6 +95,25 @@ void main() {
     expect(tx.inserted.single.amount, 15000);
     expect(tx.inserted.single.title, 'Warung');
     expect(await drafts.getPending(), isEmpty);
+  });
+
+  test('penyedia dan catatan draf tersimpan dan terbaca lagi', () async {
+    await drafts.insertIfNew(
+      DraftModel(
+        source: 'Manual',
+        kind: TransactionType.expense,
+        amount: 9000,
+        paymentMethod: PaymentMethod.eWallet,
+        paymentProvider: 'gopay',
+        note: 'bareng teman',
+        detectedAt: DateTime.utc(2026, 9, 1),
+        dedupeKey: 'manual:1',
+      ),
+    );
+    final read = (await drafts.getPending()).single;
+    expect(read.paymentMethod, PaymentMethod.eWallet);
+    expect(read.paymentProvider, 'gopay');
+    expect(read.note, 'bareng teman');
   });
 
   test(

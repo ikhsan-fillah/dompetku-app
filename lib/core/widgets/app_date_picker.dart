@@ -3,9 +3,11 @@ import 'package:get/get.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../i18n/app_language.dart';
-import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
-import '../theme/app_text.dart';
+import '../theme/skin.dart';
+import '../theme/dune/dune_tokens.dart';
+import 'dune/dune_sheet.dart';
+import 'dune_date_sheets.dart';
 import '../utils/date_label.dart';
 import 'app_button.dart';
 
@@ -25,14 +27,15 @@ DateTime _clampDay(DateTime value, DateTime first, DateTime last) {
   return day;
 }
 
+/// Lembar bawah yang mengikuti tema: kaca di Dune, lembar biasa di klasik.
 Future<T?> _showSheet<T>(BuildContext context, Widget child) =>
-    showModalBottomSheet<T>(
-      context: context,
-      isScrollControlled: true,
-      // Latar, garis, dan sudut mengikuti tema lembar (sama dengan Catat
-      // Keuangan).
-      builder: (_) => child,
-    );
+    showSkinSheet<T>(context, (_) => child, dragHandle: true);
+
+extension on Skin {
+  /// Hari di luar batas.
+  Color get disabled =>
+      isDune ? mut.withValues(alpha: 0.5) : const Color(0xFFC9C1AE);
+}
 
 /// Memilih satu tanggal di antara [firstDate] dan [lastDate] (inklusif).
 Future<DateTime?> showAppDatePicker(
@@ -44,6 +47,15 @@ Future<DateTime?> showAppDatePicker(
 }) {
   final first = _dayOf(firstDate);
   final last = _dayOf(lastDate);
+  if (DuneTokens.maybeOf(context) != null) {
+    return showDuneDatePicker(
+      context,
+      initialDate: _clampDay(initialDate, first, last),
+      firstDate: first,
+      lastDate: last,
+      title: title,
+    );
+  }
   return _showSheet<DateTime>(
     context,
     AppSingleDateSheet(
@@ -69,6 +81,16 @@ Future<DateTimeRange?> showAppDateRangePicker(
   final start = _clampDay(initialRange.start, first, last);
   var end = _clampDay(initialRange.end, first, last);
   if (end.isBefore(start)) end = start;
+  if (DuneTokens.maybeOf(context) != null) {
+    return showDuneRangePicker(
+      context,
+      initialRange: DateTimeRange(start: start, end: end),
+      firstDate: first,
+      lastDate: last,
+      editEnd: editEnd,
+      title: title,
+    );
+  }
   return _showSheet<DateTimeRange>(
     context,
     AppDateRangeSheet(
@@ -225,10 +247,11 @@ class _AppDateRangeSheetState extends State<AppDateRangeSheet> {
       footer: Text(
         '@count hari dipilih'.trParams({'count': '$days'}),
         textAlign: TextAlign.center,
-        style: AppText.mono(
+        style: Skin.of(context).mono(
+          context,
           size: 11.5,
           weight: FontWeight.w400,
-          color: AppColors.ink2,
+          color: Skin.of(context).ink2,
           letterSpacing: 0,
         ),
       ),
@@ -285,14 +308,20 @@ class _SheetFrame extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.baseline,
               textBaseline: TextBaseline.alphabetic,
               children: [
-                Expanded(child: Text(title, style: AppText.display(size: 22))),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: Skin.of(context).display(context, size: 22),
+                  ),
+                ),
                 if (trailing != null)
                   Text(
                     trailing!,
-                    style: AppText.mono(
+                    style: Skin.of(context).mono(
+                      context,
                       size: 12,
                       weight: FontWeight.w400,
-                      color: AppColors.ink2,
+                      color: Skin.of(context).ink2,
                       letterSpacing: 0,
                     ),
                   ),
@@ -351,7 +380,7 @@ class _RangeField extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppRadius.field),
             border: Border.all(
-              color: active ? AppColors.ink : AppColors.line,
+              color: active ? Skin.of(context).pick : Skin.of(context).line,
               width: active ? 1.5 : 1,
             ),
           ),
@@ -360,10 +389,11 @@ class _RangeField extends StatelessWidget {
             children: [
               Text(
                 label,
-                style: AppText.body(
+                style: Skin.of(context).body(
+                  context,
                   size: 10.5,
                   weight: FontWeight.w700,
-                  color: AppColors.mut,
+                  color: Skin.of(context).mut,
                   letterSpacing: 0.6,
                 ),
               ),
@@ -373,7 +403,9 @@ class _RangeField extends StatelessWidget {
                 alignment: Alignment.centerLeft,
                 child: Text(
                   value,
-                  style: AppText.mono(size: 13.5, letterSpacing: 0),
+                  style: Skin.of(
+                    context,
+                  ).mono(context, size: 13.5, letterSpacing: 0),
                 ),
               ),
             ],
@@ -444,14 +476,17 @@ class _Calendar extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          pickingMonth
-                              ? '${month.year}'
-                              : '${AppLanguage.monthLong(month.month)} '
-                                    '${month.year}',
-                          style: AppText.body(
-                            size: 15,
-                            weight: FontWeight.w700,
+                        Flexible(
+                          child: Text(
+                            pickingMonth
+                                ? '${month.year}'
+                                : '${AppLanguage.monthLong(month.month)} '
+                                      '${month.year}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Skin.of(
+                              context,
+                            ).body(context, size: 15, weight: FontWeight.w700),
                           ),
                         ),
                         const SizedBox(width: 6),
@@ -460,7 +495,7 @@ class _Calendar extends StatelessWidget {
                               ? LucideIcons.chevronUp
                               : LucideIcons.chevronDown,
                           size: 14,
-                          color: AppColors.ink,
+                          color: Skin.of(context).ink,
                         ),
                       ],
                     ),
@@ -536,13 +571,13 @@ class _NavButton extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppRadius.smallButton),
             border: Border.all(
-              color: enabled ? AppColors.line : AppColors.line2,
+              color: enabled ? Skin.of(context).line : Skin.of(context).line2,
             ),
           ),
           child: Icon(
             icon,
             size: 16,
-            color: enabled ? AppColors.ink : const Color(0xFFC9C1AE),
+            color: enabled ? Skin.of(context).ink : Skin.of(context).disabled,
           ),
         ),
       ),
@@ -587,10 +622,11 @@ class _DayGrid extends StatelessWidget {
                 child: Text(
                   name.tr,
                   textAlign: TextAlign.center,
-                  style: AppText.mono(
+                  style: Skin.of(context).mono(
+                    context,
                     size: 10.5,
                     weight: FontWeight.w400,
-                    color: AppColors.mut,
+                    color: Skin.of(context).mut,
                     letterSpacing: 0,
                   ),
                 ),
@@ -605,7 +641,13 @@ class _DayGrid extends StatelessWidget {
               children: [
                 for (var col = 0; col < 7; col++)
                   Expanded(
-                    child: _cell(row * 7 + col - offset + 1, days, col, today),
+                    child: _cell(
+                      context,
+                      row * 7 + col - offset + 1,
+                      days,
+                      col,
+                      today,
+                    ),
                   ),
               ],
             ),
@@ -614,7 +656,13 @@ class _DayGrid extends StatelessWidget {
     );
   }
 
-  Widget _cell(int dayNumber, int days, int col, DateTime today) {
+  Widget _cell(
+    BuildContext context,
+    int dayNumber,
+    int days,
+    int col,
+    DateTime today,
+  ) {
     if (dayNumber < 1 || dayNumber > days) return const SizedBox.shrink();
     final day = DateTime(month.year, month.month, dayNumber);
     final enabled = !day.isBefore(firstDate) && !day.isAfter(lastDate);
@@ -626,7 +674,7 @@ class _DayGrid extends StatelessWidget {
     BoxDecoration? band;
     if (state == _DayLook.inRange) {
       band = BoxDecoration(
-        color: AppColors.paper2,
+        color: Skin.of(context).track,
         borderRadius: BorderRadius.horizontal(
           left: Radius.circular(col == 0 ? 12 : 0),
           right: Radius.circular(col == 6 ? 12 : 0),
@@ -656,22 +704,23 @@ class _DayGrid extends StatelessWidget {
             height: 40,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: selected ? AppColors.ink : null,
+              color: selected ? Skin.of(context).pick : null,
               borderRadius: BorderRadius.circular(12),
               border: isToday && !selected
-                  ? Border.all(color: AppColors.ink, width: 1.5)
+                  ? Border.all(color: Skin.of(context).pick, width: 1.5)
                   : null,
             ),
             child: Text(
               '$dayNumber',
-              style: AppText.body(
+              style: Skin.of(context).body(
+                context,
                 size: 14,
                 weight: selected || isToday ? FontWeight.w700 : FontWeight.w500,
                 color: selected
-                    ? AppColors.paper
+                    ? Skin.of(context).onInk
                     : enabled
-                    ? AppColors.ink
-                    : const Color(0xFFC9C1AE),
+                    ? Skin.of(context).ink
+                    : Skin.of(context).disabled,
               ),
             ),
           ),
@@ -708,7 +757,7 @@ class _MonthGrid extends StatelessWidget {
               children: [
                 for (var col = 0; col < 3; col++) ...[
                   if (col > 0) const SizedBox(width: 8),
-                  Expanded(child: _month(row * 3 + col + 1)),
+                  Expanded(child: _month(context, row * 3 + col + 1)),
                 ],
               ],
             ),
@@ -717,7 +766,7 @@ class _MonthGrid extends StatelessWidget {
     );
   }
 
-  Widget _month(int number) {
+  Widget _month(BuildContext context, int number) {
     final month = DateTime(year, number);
     final enabled = !month.isBefore(firstMonth) && !month.isAfter(lastMonth);
     final selected = month == selectedMonth;
@@ -738,22 +787,23 @@ class _MonthGrid extends StatelessWidget {
           height: 52,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: selected ? AppColors.ink : AppColors.paper,
+            color: selected ? Skin.of(context).pick : Skin.of(context).card,
             borderRadius: BorderRadius.circular(12),
             border: selected || !enabled
                 ? null
-                : Border.all(color: AppColors.line2),
+                : Border.all(color: Skin.of(context).line2),
           ),
           child: Text(
             AppLanguage.monthShort(number),
-            style: AppText.body(
+            style: Skin.of(context).body(
+              context,
               size: 14,
               weight: selected ? FontWeight.w700 : FontWeight.w600,
               color: selected
-                  ? AppColors.paper
+                  ? Skin.of(context).onInk
                   : enabled
-                  ? AppColors.ink
-                  : const Color(0xFFC9C1AE),
+                  ? Skin.of(context).ink
+                  : Skin.of(context).disabled,
             ),
           ),
         ),

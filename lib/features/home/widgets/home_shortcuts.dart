@@ -7,8 +7,9 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text.dart';
 
-/// Pintasan ke fitur penting yang juga ada di Profil. Dibatasi empat kartu
-/// dalam satu baris; Profil tetap menjadi daftar lengkap.
+/// Pintasan ke fitur penting yang juga ada di Profil. Lima kartu dalam satu
+/// baris; saat teks diperbesar jadi tiga per baris supaya label tidak terpotong.
+/// Profil tetap menjadi daftar lengkap.
 class HomeShortcuts extends StatelessWidget {
   const HomeShortcuts({super.key});
 
@@ -17,17 +18,35 @@ class HomeShortcuts extends StatelessWidget {
     ('Tabungan', LucideIcons.piggyBank, AppColors.earn, AppRoutes.goals),
     ('Berulang', LucideIcons.repeat, AppColors.catBills, AppRoutes.recurring),
     ('Rekap', LucideIcons.chartColumn, AppColors.catFood, AppRoutes.recaps),
+    (
+      'Kalender',
+      LucideIcons.calendarDays,
+      AppColors.catHealth,
+      AppRoutes.calendar,
+    ),
   ];
 
   @override
   Widget build(BuildContext context) {
+    final perRow = MediaQuery.textScalerOf(context).scale(10) > 11.5 ? 3 : 5;
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.gap),
-      child: Row(
+      child: Column(
         children: [
-          for (var i = 0; i < _items.length; i++) ...[
-            if (i > 0) const SizedBox(width: 8),
-            Expanded(child: _ShortcutCard(item: _items[i])),
+          for (var start = 0; start < _items.length; start += perRow) ...[
+            if (start > 0) const SizedBox(height: 8),
+            Row(
+              children: [
+                for (var i = 0; i < perRow; i++) ...[
+                  if (i > 0) const SizedBox(width: 8),
+                  Expanded(
+                    child: start + i < _items.length
+                        ? _ShortcutCard(item: _items[start + i])
+                        : const SizedBox.shrink(),
+                  ),
+                ],
+              ],
+            ),
           ],
         ],
       ),

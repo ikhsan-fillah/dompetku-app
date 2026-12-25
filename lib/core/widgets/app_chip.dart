@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_text.dart';
+import '../theme/dune/dune_tokens.dart';
+import 'dune/dune_button.dart';
 import '../utils/haptics.dart';
 
 /// Chip periode dan filter (spec §3.6): kotak 6 dp, aktif berlatar tinta.
@@ -22,6 +24,19 @@ class AppChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (DuneTokens.maybeOf(context) != null) {
+      return DuneChip(
+        label: label,
+        selected: selected,
+        icon: icon,
+        onTap: onTap == null
+            ? null
+            : () {
+                if (!selected) AppHaptics.sel();
+                onTap!();
+              },
+      );
+    }
     final radius = BorderRadius.circular(AppRadius.chip);
     final foreground = selected ? AppColors.paper : AppColors.ink2;
     return Semantics(

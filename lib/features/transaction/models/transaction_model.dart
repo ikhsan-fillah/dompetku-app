@@ -13,6 +13,7 @@ class TransactionModel {
     required this.categoryId,
     this.merchantOrSource,
     this.paymentMethod,
+    this.paymentProvider,
     this.note,
     this.receiptPath,
     required this.createdAt,
@@ -28,6 +29,9 @@ class TransactionModel {
   final int categoryId;
   final String? merchantOrSource;
   final PaymentMethod? paymentMethod;
+
+  /// Kunci aplikasi/bank, atau nama ketikan sendiri; `null` bila tidak diisi.
+  final String? paymentProvider;
   final String? note;
   final String? receiptPath;
   final DateTime createdAt;
@@ -49,6 +53,7 @@ class TransactionModel {
       paymentMethod: paymentMethodValue == null
           ? null
           : PaymentMethod.values.byName(paymentMethodValue),
+      paymentProvider: map[DatabaseColumns.paymentProvider] as String?,
       note: map[DatabaseColumns.note] as String?,
       receiptPath: map[DatabaseColumns.receiptPath] as String?,
       createdAt: DateTime.parse(map[DatabaseColumns.createdAt] as String),
@@ -69,6 +74,7 @@ class TransactionModel {
       DatabaseColumns.categoryId: categoryId,
       DatabaseColumns.merchantOrSource: merchantOrSource,
       DatabaseColumns.paymentMethod: paymentMethod?.name,
+      DatabaseColumns.paymentProvider: paymentProvider,
       DatabaseColumns.note: note,
       DatabaseColumns.receiptPath: receiptPath,
       DatabaseColumns.createdAt: createdAt.toUtc().toIso8601String(),

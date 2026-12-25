@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/theme/app_text.dart';
 import '../../../core/theme/category_style.dart';
+import '../../../core/theme/skin.dart';
 import '../../../core/widgets/category_icon_box.dart';
 import '../models/category_model.dart';
 
@@ -34,7 +33,9 @@ class CategoryPicker extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Text(
           'Belum ada kategori untuk jenis ini.'.tr,
-          style: AppText.body(size: 12, color: AppColors.mut),
+          style: Skin.of(
+            context,
+          ).body(context, size: 12, color: Skin.of(context).mut),
         ),
       );
     }
@@ -76,6 +77,7 @@ class CategoryChoice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final skin = Skin.of(context);
     return Semantics(
       button: true,
       selected: selected,
@@ -88,11 +90,9 @@ class CategoryChoice extends StatelessWidget {
           width: 60,
           padding: const EdgeInsets.symmetric(vertical: 6),
           decoration: BoxDecoration(
-            color: selected ? AppColors.paper2 : Colors.transparent,
+            color: selected ? skin.well : Colors.transparent,
             borderRadius: BorderRadius.circular(AppRadius.smallButton),
-            border: Border.all(
-              color: selected ? AppColors.ink : Colors.transparent,
-            ),
+            border: Border.all(color: selected ? skin.ink : Colors.transparent),
           ),
           child: Column(
             children: [
@@ -105,10 +105,11 @@ class CategoryChoice extends StatelessWidget {
                 category.displayName,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: AppText.body(
+                style: skin.body(
+                  context,
                   size: 10,
                   weight: selected ? FontWeight.w700 : FontWeight.w400,
-                  color: selected ? AppColors.ink : AppColors.mut,
+                  color: selected ? skin.ink : skin.mut,
                 ),
               ),
             ],

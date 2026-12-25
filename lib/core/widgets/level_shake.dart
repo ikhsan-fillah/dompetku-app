@@ -67,3 +67,55 @@ class _LevelShakeState extends State<LevelShake>
     );
   }
 }
+
+/// Guncang tiga kali kecil bila isian keliru (W04 `guncang`). Berbeda dari
+/// [LevelShake] yang menunggu anggaran melewati ambang, ini bergerak tiap
+/// kali [trigger] naik. Getar ringan; dengan "kurangi gerak" tidak bergerak
+/// (hanya pesan yang tampil). Dipakai kedua tema.
+class ErrorShake extends StatefulWidget {
+  const ErrorShake({super.key, required this.trigger, required this.child});
+
+  /// Naikkan angka ini untuk mengguncang.
+  final int trigger;
+  final Widget child;
+
+  @override
+  State<ErrorShake> createState() => _ErrorShakeState();
+}
+
+class _ErrorShakeState extends State<ErrorShake>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 520),
+  );
+
+  @override
+  void didUpdateWidget(covariant ErrorShake old) {
+    super.didUpdateWidget(old);
+    if (widget.trigger == old.trigger) return;
+    AppHaptics.lift();
+    final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    if (!reduce) _c.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _c,
+    child: widget.child,
+    builder: (context, child) {
+      final t = _c.value;
+      // Tiga ayunan penuh yang meredam.
+      final dx = t == 0 || t == 1
+          ? 0.0
+          : math.sin(t * math.pi * 6) * 7 * (1 - t) * (1 - t * 0.2);
+      return Transform.translate(offset: Offset(dx, 0), child: child);
+    },
+  );
+}

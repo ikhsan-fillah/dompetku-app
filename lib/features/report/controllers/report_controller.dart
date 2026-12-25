@@ -1,14 +1,22 @@
+import 'dart:io';
+
 import 'package:get/get.dart';
+import 'package:path/path.dart' as path;
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../../core/constant/domain_enums.dart';
 import '../../../core/state/resource_state.dart';
+import '../../../core/i18n/app_language.dart';
 import '../../../core/utils/date_range.dart';
+import '../../backup/services/excel_export.dart';
 import '../../category/repositories/category_repository.dart';
 import '../../dashboard/models/dashboard_summary_model.dart';
 import '../../dashboard/services/financial_calculation_service.dart';
 import '../../transaction/repositories/transaction_repository.dart';
 import '../../trend/models/monthly_trend.dart';
 import '../../trend/services/monthly_trend_service.dart';
+import '../services/payment_breakdown_service.dart';
 
 class ReportData {
   const ReportData({
@@ -24,6 +32,7 @@ class ReportData {
     this.previousIncome = 0,
     this.spendingTrend,
     this.incomeTrend,
+    this.paymentGroups = const [],
     this.isEmpty = false,
   });
 
@@ -47,6 +56,9 @@ class ReportData {
   /// Pemasukan per hari pada bulan laporan, untuk kartu Tren pemasukan.
   final MonthlyTrend? incomeTrend;
 
+  /// Pengeluaran bulan laporan per metode pembayaran, terbesar dulu.
+  final List<PaymentGroup> paymentGroups;
+
   /// Tidak ada transaksi sama sekali pada periode. Laporan tetap tampil
   /// dengan isi kosong, bukan pesan saja.
   final bool isEmpty;
@@ -58,12 +70,16 @@ class ReportCategoryTotal {
     required this.name,
     required this.colorValue,
     required this.amount,
+    this.iconKey = '',
   });
 
   final int categoryId;
   final String name;
   final int colorValue;
   final int amount;
+
+  /// Kunci ikon kategori (untuk tampilan Dune); kosong bila tidak diketahui.
+  final String iconKey;
 }
 
 class ReportController extends GetxController {
@@ -111,6 +127,59 @@ class ReportController extends GetxController {
 
   Future<void> reload() => loadMonth(month.value);
 
+  /// Membuat .xlsx berisi transaksi bulan yang sedang dilihat lalu membuka
+  /// lembar bagikan. Mengembalikan pesan galat, atau null bila berhasil.
+  Future<String?> exportMonth() async {
+    try {
+      final selected = month.value;
+      final range = DateRange(
+        start: DateTime(selected.year, selected.month),
+        end: DateTime(selected.year, selected.month + 1, 0),
+      );
+      final transactions = await _transactions.getAll(range: range)
+        ..sort((a, b) => a.transactionDate.compareTo(b.transactionDate));
+      final categories = {
+        for (final c in await _categories.getAll(includeArchived: true))
+          if (c.id != null) c.id!: c,
+      };
+      final now = DateTime.now();
+      final bytes = const ExcelWorkbookBuilder().build(
+        title: 'Laporan @month @year'.trParams({
+          'month': AppLanguage.monthLong(selected.month),
+          'year': '${selected.year}',
+        }),
+        range: range,
+        exportedAt: now,
+        transactions: transactions,
+        categories: categories,
+        budgets: const [],
+      );
+      final directory = await getTemporaryDirectory();
+      final name =
+          'laporan-${selected.year}-${selected.month.toString().padLeft(2, '0')}.xlsx';
+      final file = File(path.join(directory.path, name));
+      await file.writeAsBytes(bytes, flush: true);
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [
+            XFile(
+              file.path,
+              mimeType:
+                  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            ),
+          ],
+          subject: 'Laporan @month @year'.trParams({
+            'month': AppLanguage.monthLong(selected.month),
+            'year': '${selected.year}',
+          }),
+        ),
+      );
+      return null;
+    } catch (_) {
+      return 'Gagal mengekspor ke Excel.'.tr;
+    }
+  }
+
   Future<void> load(DateRange selectedRange, {DateRange? previousRange}) async {
     range.value = selectedRange;
     state.value = const ResourceState.loading();
@@ -145,6 +214,7 @@ class ReportController extends GetxController {
           name: category?.displayName ?? 'Kategori diarsipkan'.tr,
           colorValue: category?.colorValue ?? 0xFF64748B,
           amount: entry.value,
+          iconKey: category?.iconKey ?? '',
         );
       }).toList()..sort((a, b) => b.amount.compareTo(a.amount));
 
@@ -179,6 +249,13 @@ class ReportController extends GetxController {
             transactions,
             reportMonth,
             type: TransactionType.income,
+          ),
+          paymentGroups: PaymentBreakdownService.build(
+            transactions.where(
+              (t) =>
+                  t.type == TransactionType.expense &&
+                  selectedRange.contains(t.transactionDate),
+            ),
           ),
           isEmpty: isEmpty,
           dailyAverage: _calculations.dailyAverage(transactions, selectedRange),

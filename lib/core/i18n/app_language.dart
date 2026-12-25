@@ -46,6 +46,19 @@ abstract final class AppLanguage {
     'Desember',
   ];
 
+  static const _weekdaysLong = [
+    'Senin',
+    'Selasa',
+    'Rabu',
+    'Kamis',
+    'Jumat',
+    'Sabtu',
+    'Minggu',
+  ];
+
+  /// Nama hari; [weekday] 1 = Senin sampai 7 = Minggu (seperti `DateTime`).
+  static String weekdayLong(int weekday) => _weekdaysLong[weekday - 1].tr;
+
   static String monthShort(int month) => _monthsShort[month - 1].tr;
 
   static String monthLong(int month) => _monthsLong[month - 1].tr;

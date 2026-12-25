@@ -17,6 +17,8 @@ class TransactionPageRequest {
     this.categoryIds = const {},
     this.minAmount,
     this.maxAmount,
+    this.paymentMethod,
+    this.paymentProvider,
   });
 
   final DateRange? range;
@@ -32,6 +34,12 @@ class TransactionPageRequest {
   final Set<int> categoryIds;
   final int? minAmount;
   final int? maxAmount;
+
+  /// Saringan metode (nama `PaymentMethod`) atau penyedia (kunci `PaymentProvider`
+  /// atau nama ketikan sendiri) dari chip metode di Transaksi. Salah satunya
+  /// terisi; keduanya kosong berarti semua metode.
+  final String? paymentMethod;
+  final String? paymentProvider;
 }
 
 enum TransactionDateSort { newest, oldest }

@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'recap_palette.dart';
+
 import '../../../core/i18n/app_language.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text.dart';
 
 List<String> get recapMonthNames => [
@@ -17,12 +18,12 @@ class TallyMarks extends StatelessWidget {
   const TallyMarks({
     super.key,
     required this.count,
-    this.color = AppColors.ink,
+    this.color,
     this.height = 22,
   });
 
   final int count;
-  final Color color;
+  final Color? color;
   final double height;
 
   @override
@@ -38,7 +39,7 @@ class TallyMarks extends StatelessWidget {
             size: Size(spacing * 5, height),
             painter: _TallyGroupPainter(
               strokes: (count - g * 5).clamp(0, 5),
-              color: color,
+              color: color ?? RecapPalette.ink,
               spacing: spacing,
             ),
           ),
@@ -90,18 +91,21 @@ class DashedBox extends StatelessWidget {
   const DashedBox({
     super.key,
     required this.child,
-    this.color = AppColors.line,
+    this.color,
     this.radius = 6,
   });
 
   final Widget child;
-  final Color color;
+  final Color? color;
   final double radius;
 
   @override
   Widget build(BuildContext context) {
     return CustomPaint(
-      foregroundPainter: _DashedPainter(color: color, radius: radius),
+      foregroundPainter: _DashedPainter(
+        color: color ?? RecapPalette.line,
+        radius: radius,
+      ),
       child: child,
     );
   }

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_text.dart';
+import '../theme/dune/dune_tokens.dart';
+import 'dune/dune_button.dart';
 
 enum AppButtonKind { primary, soft, outline, danger }
 
@@ -27,6 +29,7 @@ class AppButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (DuneTokens.maybeOf(context) != null) return _dune();
     final look = _Look.of(kind);
     final radius = BorderRadius.circular(AppRadius.button);
     final enabled = onPressed != null && !loading;
@@ -94,6 +97,24 @@ class AppButton extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+extension on AppButton {
+  /// Di dalam tampilan Dune tombol yang sama tampil sebagai kapsul Dune.
+  Widget _dune() {
+    final button = DuneButton(
+      label: label,
+      onPressed: onPressed,
+      icon: icon,
+      loading: loading,
+      kind: switch (kind) {
+        AppButtonKind.primary => DuneButtonKind.primary,
+        AppButtonKind.soft || AppButtonKind.outline => DuneButtonKind.ghost,
+        AppButtonKind.danger => DuneButtonKind.danger,
+      },
+    );
+    return expand ? button : IntrinsicWidth(child: button);
   }
 }
 

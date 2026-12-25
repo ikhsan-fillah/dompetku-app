@@ -2,7 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../core/services/appearance_service.dart';
 import '../../../core/state/resource_state.dart';
+import '../../../core/theme/dune/dune_icons.dart';
+import '../../../core/theme/dune/dune_theme.dart';
+import '../../../core/widgets/dune/dune_button.dart';
+import '../../../core/widgets/dune/dune_list.dart';
+import '../../../core/widgets/dune/dune_page.dart';
+import '../../../core/widgets/dune/dune_scene.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text.dart';
@@ -17,6 +24,7 @@ import '../../transaction/models/transaction_model.dart';
 import '../../transaction/widgets/transaction_form_sheet.dart';
 import '../controllers/category_detail_controller.dart';
 import '../services/category_detail_service.dart';
+import 'dune_category_detail.dart';
 import '../../../core/widgets/app_skeleton.dart';
 import '../../../core/theme/category_style.dart';
 import '../../../core/widgets/motion.dart';
@@ -53,7 +61,64 @@ class _CategoryDetailPageState extends State<CategoryDetailPage> {
   String _dateLabel(DateTime date) => DateLabel.day(date);
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => AppearanceBuilder(
+    builder: (context, appearance) => appearance.isDune
+        ? DuneScope(
+            isDay: appearance == Appearance.duneDay,
+            child: Builder(builder: _duneBody),
+          )
+        : _classicBody(context),
+  );
+
+  Widget _duneBody(BuildContext context) {
+    return Obx(() {
+      final current = controller.state.value;
+      final sortNewest =
+          controller.sort.value == CategoryTransactionSort.newest;
+      return DunePage(
+        scene: DuneScene.kategoriDetail,
+        title: 'Kategori'.tr,
+        action: DuneChip(
+          label: sortNewest ? 'Terbaru'.tr : 'Terlama'.tr,
+          icon: DuneIcons.filter,
+          onTap: () => controller.setSort(
+            sortNewest
+                ? CategoryTransactionSort.oldest
+                : CategoryTransactionSort.newest,
+          ),
+        ),
+        child: switch (current.status) {
+          ResourceStatus.idle || ResourceStatus.loading => const Center(
+            child: CircularProgressIndicator(),
+          ),
+          ResourceStatus.error => Center(
+            child: DuneMessage(
+              icon: DuneIcons.peringatan,
+              title: current.message ?? 'Gagal memuat transaksi kategori.'.tr,
+              action: DuneButton(
+                label: 'Coba lagi'.tr,
+                onPressed: controller.load,
+              ),
+            ),
+          ),
+          ResourceStatus.empty => Center(
+            child: DuneMessage(
+              icon: DuneIcons.transaksi,
+              title: 'Belum ada transaksi pada kategori ini'.tr,
+              message: 'Transaksi dengan kategori ini akan tampil di sini.'.tr,
+            ),
+          ),
+          ResourceStatus.success => DuneCategoryDetailBody(
+            controller: controller,
+            scrollController: scrollController,
+            onEdit: (t) => showTransactionSheet(context, edit: t),
+          ),
+        },
+      );
+    });
+  }
+
+  Widget _classicBody(BuildContext context) {
     return Scaffold(
       body: SafeArea(
         child: Column(

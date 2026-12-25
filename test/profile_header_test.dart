@@ -64,6 +64,10 @@ class _Transactions implements TransactionRepository {
   }
 
   @override
+  Future<DateTime?> firstTransactionDate() async =>
+      total == 0 ? null : DateTime(2026, 5, 14);
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
@@ -109,6 +113,19 @@ void main() {
     expect(find.text('128 transaksi tercatat'), findsOneWidget);
     expect(find.textContaining('dompet'), findsNothing);
     expect(find.textContaining('Dikunci'), findsNothing);
+  });
+
+  testWidgets('menampilkan "Mencatat sejak" dari transaksi terawal', (
+    tester,
+  ) async {
+    await open(tester, count: 5);
+    expect(find.byKey(const Key('profile-since')), findsOneWidget);
+    expect(find.text('Mencatat sejak Mei 2026'), findsOneWidget);
+  });
+
+  testWidgets('tanpa transaksi tidak ada "Mencatat sejak"', (tester) async {
+    await open(tester, count: 0);
+    expect(find.byKey(const Key('profile-since')), findsNothing);
   });
 
   testWidgets('satu transaksi memakai bentuk tunggal', (tester) async {

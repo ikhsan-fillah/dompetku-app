@@ -73,6 +73,7 @@ class Migrations {
 
     await createRecurringAndDrafts(db);
     await createSavingsGoals(db);
+    await addV6(db);
     await _seedCategories(db);
   }
 
@@ -105,6 +106,84 @@ class Migrations {
     if (oldVersion < 5) {
       await createSavingsGoals(db);
     }
+    if (oldVersion < 6 && newVersion >= 6) {
+      await addV6(db);
+      await fillOpeningEntries(db);
+    }
+  }
+
+  /// Penyedia pembayaran, riwayat tabungan, hari tanpa belanja, dan medali
+  /// (v6). Aman dijalankan ulang: kolom yang sudah ada dilewati.
+  static Future<void> addV6(DatabaseExecutor db) async {
+    await _addColumn(
+      db,
+      DatabaseTables.transactions,
+      DatabaseColumns.paymentProvider,
+      'TEXT',
+    );
+    await _addColumn(
+      db,
+      DatabaseTables.drafts,
+      DatabaseColumns.paymentProvider,
+      'TEXT',
+    );
+    await _addColumn(db, DatabaseTables.drafts, DatabaseColumns.note, 'TEXT');
+    await _addColumn(
+      db,
+      DatabaseTables.savingsGoals,
+      'monthly_percent',
+      'INTEGER',
+    );
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS ${DatabaseTables.goalEntries} (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        goal_id INTEGER NOT NULL,
+        amount INTEGER NOT NULL,
+        kind TEXT NOT NULL CHECK (kind IN ('opening', 'move', 'adjust')),
+        created_at TEXT NOT NULL,
+        FOREIGN KEY (goal_id) REFERENCES ${DatabaseTables.savingsGoals} (id)
+          ON DELETE CASCADE
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_goal_entries_goal '
+      'ON ${DatabaseTables.goalEntries} (goal_id)',
+    );
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS ${DatabaseTables.noSpendDays} (
+        day TEXT PRIMARY KEY,
+        created_at TEXT NOT NULL
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS ${DatabaseTables.medals} (
+        key TEXT PRIMARY KEY,
+        earned_at TEXT NOT NULL
+      )
+    ''');
+  }
+
+  /// Memberi satu baris "Saldo awal" pada tujuan yang sudah berisi tetapi belum
+  /// punya riwayat, supaya jumlah riwayat selalu sama dengan `saved_amount`.
+  static Future<void> fillOpeningEntries(DatabaseExecutor db) => db.execute('''
+    INSERT INTO ${DatabaseTables.goalEntries} (goal_id, amount, kind, created_at)
+    SELECT g.id, g.saved_amount, 'opening', g.created_at
+    FROM ${DatabaseTables.savingsGoals} g
+    WHERE g.saved_amount > 0
+      AND NOT EXISTS (
+        SELECT 1 FROM ${DatabaseTables.goalEntries} e WHERE e.goal_id = g.id
+      )
+  ''');
+
+  static Future<void> _addColumn(
+    DatabaseExecutor db,
+    String table,
+    String column,
+    String type,
+  ) async {
+    final columns = await db.rawQuery('PRAGMA table_info($table)');
+    if (columns.any((c) => c['name'] == column)) return;
+    await db.execute('ALTER TABLE $table ADD COLUMN $column $type');
   }
 
   /// Tujuan tabungan (v5).

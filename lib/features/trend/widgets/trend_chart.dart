@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
+
+import '../../../core/theme/skin.dart';
 import 'package:get/get.dart';
 
 import '../../../core/i18n/app_language.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text.dart';
 import '../../../core/utils/formatter.dart';
 import '../models/monthly_trend.dart';
 import '../../../core/widgets/motion.dart';
@@ -16,6 +16,7 @@ class TrendTotalLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final skin = Skin.of(context);
     final label = trend.isInProgress
         ? 'Total · @elapsed dari @days hari'.trParams({
             'elapsed': '${trend.elapsedDays}',
@@ -27,12 +28,13 @@ class TrendTotalLine extends StatelessWidget {
         Expanded(
           child: Text(
             label,
-            style: AppText.body(size: 11.5, color: AppColors.ink2),
+            style: skin.body(context, size: 11.5, color: skin.ink2),
           ),
         ),
         RollingText(
           formatIdr(trend.total),
-          style: AppText.mono(
+          style: skin.mono(
+            context,
             size: 13,
             weight: FontWeight.w500,
             letterSpacing: 0,
@@ -51,9 +53,10 @@ class TrendChart extends StatelessWidget {
     required this.trend,
     required this.selected,
     required this.onTapDay,
-    this.accent = AppColors.ink,
-    this.peakColor = AppColors.spend,
+    this.accent,
+    this.peakColor,
     this.showAverage = true,
+    this.asLine = false,
   });
 
   final MonthlyTrend trend;
@@ -61,10 +64,14 @@ class TrendChart extends StatelessWidget {
   final ValueChanged<int> onTapDay;
 
   /// Warna dasar batang biasa; bawaan tinta untuk pengeluaran.
-  final Color accent;
+  final Color? accent;
 
   /// Warna batang tertinggi.
-  final Color peakColor;
+  final Color? peakColor;
+
+  /// Menggambar garis alih-alih batang. Datanya, hari terpilih, dan pita
+  /// pekan sama.
+  final bool asLine;
 
   /// Menampilkan garis putus-putus rata-rata per hari.
   final bool showAverage;
@@ -72,17 +79,24 @@ class TrendChart extends StatelessWidget {
   static const chartHeight = 120.0;
   static const _bubbleRoom = 34.0;
 
-  Color _barColor(int index, int? peakIndex) {
-    if (index >= trend.elapsedDays) return AppColors.line2;
-    if (trend.daily[index] == 0) return AppColors.line;
-    if (index == selected) return AppColors.ink;
-    if (index == peakIndex) return peakColor;
+  Color _barColor(Skin skin, int index, int? peakIndex) {
+    final base = accent ?? skin.ink;
+    if (index >= trend.elapsedDays) return skin.line2;
+    if (trend.daily[index] == 0) return skin.line;
+    if (index == selected) return skin.ink;
+    if (index == peakIndex) return peakColor ?? skin.spend;
     if (trend.isCurrent && index == trend.elapsedDays - 1) {
-      return accent == AppColors.ink
-          ? AppColors.ink2
-          : accent.withValues(alpha: 0.65);
+      return base == skin.ink ? skin.ink2 : base.withValues(alpha: 0.65);
     }
-    return accent.withValues(alpha: 0.32);
+    return base.withValues(alpha: 0.32);
+  }
+
+  /// Tinggi titik garis dari dasar, selalu di dalam [chartHeight].
+  double _lineHeight(int index) {
+    final peak = trend.peakAmount;
+    final value = trend.daily[index];
+    if (index >= trend.elapsedDays || value == 0 || peak == 0) return 2;
+    return 2 + value / peak * (chartHeight - 8);
   }
 
   double _barHeight(int index) {
@@ -97,6 +111,7 @@ class TrendChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final skin = Skin.of(context);
     final peakIndex = trend.peakIndex;
     final days = trend.daysInMonth;
     final average = trend.average;
@@ -118,8 +133,8 @@ class TrendChart extends StatelessWidget {
                           child: _BarSlot(
                             key: ValueKey('trend-bar-$i'),
                             band: trend.weekOf(i).isEven,
-                            height: _barHeight(i),
-                            color: _barColor(i, peakIndex),
+                            height: asLine ? 0 : _barHeight(i),
+                            color: _barColor(skin, i, peakIndex),
                             semanticLabel: i < trend.elapsedDays
                                 ? '@date · @amount'.trParams({
                                     'date': _dateLabel(i),
@@ -133,6 +148,24 @@ class TrendChart extends StatelessWidget {
                         ),
                     ],
                   ),
+                  if (asLine)
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: CustomPaint(
+                          painter: _LinePainter(
+                            heights: [
+                              for (var i = 0; i < days; i++) _lineHeight(i),
+                            ],
+                            elapsed: trend.elapsedDays,
+                            selected: selected,
+                            peakIndex: peakIndex,
+                            color: accent ?? skin.ink,
+                            peakColor: peakColor ?? skin.spend,
+                            selectedColor: skin.ink,
+                          ),
+                        ),
+                      ),
+                    ),
                   if (showAverage && trend.peakAmount > 0 && average > 0)
                     Positioned(
                       left: 0,
@@ -144,7 +177,9 @@ class TrendChart extends StatelessWidget {
                       child: IgnorePointer(
                         child: CustomPaint(
                           size: const Size(double.infinity, 2),
-                          painter: _DashedLinePainter(),
+                          painter: _DashedLinePainter(
+                            skin.ink2.withValues(alpha: 0.7),
+                          ),
                         ),
                       ),
                     ),
@@ -154,7 +189,11 @@ class TrendChart extends StatelessWidget {
                         child: CustomSingleChildLayout(
                           delegate: _BubbleLayout(
                             centerX: (selected! + 0.5) / days * box.maxWidth,
-                            barTop: chartHeight - _barHeight(selected!),
+                            barTop:
+                                chartHeight -
+                                (asLine
+                                    ? _lineHeight(selected!)
+                                    : _barHeight(selected!)),
                           ),
                           child: _Bubble(
                             text: '@date · @amount'.trParams({
@@ -179,10 +218,11 @@ class TrendChart extends StatelessWidget {
                     maxLines: 1,
                     softWrap: false,
                     overflow: TextOverflow.visible,
-                    style: AppText.mono(
+                    style: skin.mono(
+                      context,
                       size: 10,
                       weight: FontWeight.w400,
-                      color: AppColors.ink2,
+                      color: skin.ink2,
                       letterSpacing: 0,
                     ),
                   ),
@@ -220,7 +260,7 @@ class _BarSlot extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Container(
-        color: band ? AppColors.paper : Colors.transparent,
+        color: band ? Skin.of(context).band : Colors.transparent,
         padding: const EdgeInsets.symmetric(horizontal: 1),
         alignment: Alignment.bottomCenter,
         child: Container(
@@ -241,24 +281,28 @@ class _Bubble extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-    decoration: BoxDecoration(
-      color: AppColors.ink,
-      borderRadius: BorderRadius.circular(8),
-    ),
-    child: Text(
-      text,
-      maxLines: 1,
-      softWrap: false,
-      style: AppText.mono(
-        size: 10.5,
-        weight: FontWeight.w500,
-        color: AppColors.paper,
-        letterSpacing: 0,
+  Widget build(BuildContext context) {
+    final skin = Skin.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      decoration: BoxDecoration(
+        color: skin.ink,
+        borderRadius: BorderRadius.circular(8),
       ),
-    ),
-  );
+      child: Text(
+        text,
+        maxLines: 1,
+        softWrap: false,
+        style: skin.mono(
+          context,
+          size: 10.5,
+          weight: FontWeight.w500,
+          color: skin.onInk,
+          letterSpacing: 0,
+        ),
+      ),
+    );
+  }
 }
 
 /// Menaruh gelembung di tengah batang, 6 px di atasnya, dan menjaganya tetap
@@ -290,10 +334,14 @@ class _BubbleLayout extends SingleChildLayoutDelegate {
 }
 
 class _DashedLinePainter extends CustomPainter {
+  _DashedLinePainter(this.color);
+
+  final Color color;
+
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = AppColors.ink2.withValues(alpha: 0.7)
+      ..color = color
       ..strokeWidth = 1.5;
     const dash = 5.0;
     const gap = 4.0;
@@ -309,5 +357,69 @@ class _DashedLinePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_DashedLinePainter old) => false;
+  bool shouldRepaint(_DashedLinePainter old) => old.color != color;
+}
+
+/// Garis tren: titik tiap hari yang sudah lewat, area tipis di bawahnya, dan
+/// penanda pada hari tertinggi dan hari terpilih.
+class _LinePainter extends CustomPainter {
+  _LinePainter({
+    required this.heights,
+    required this.elapsed,
+    required this.selected,
+    required this.peakIndex,
+    required this.color,
+    required this.peakColor,
+    required this.selectedColor,
+  });
+
+  final List<double> heights;
+  final int elapsed;
+  final int? selected;
+  final int? peakIndex;
+  final Color color;
+  final Color peakColor;
+  final Color selectedColor;
+
+  Offset _point(int i, Size size) =>
+      Offset((i + 0.5) / heights.length * size.width, size.height - heights[i]);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (elapsed <= 0) return;
+    final points = [for (var i = 0; i < elapsed; i++) _point(i, size)];
+    final line = Path()..moveTo(points.first.dx, points.first.dy);
+    for (final p in points.skip(1)) {
+      line.lineTo(p.dx, p.dy);
+    }
+    final area = Path.from(line)
+      ..lineTo(points.last.dx, size.height)
+      ..lineTo(points.first.dx, size.height)
+      ..close();
+    canvas.drawPath(area, Paint()..color = color.withValues(alpha: 0.12));
+    canvas.drawPath(
+      line,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..strokeJoin = StrokeJoin.round
+        ..strokeCap = StrokeCap.round
+        ..color = color,
+    );
+    void dot(int? i, Color c, double r) {
+      if (i == null || i < 0 || i >= elapsed) return;
+      canvas.drawCircle(_point(i, size), r, Paint()..color = c);
+    }
+
+    dot(peakIndex, peakColor, 4);
+    dot(selected, selectedColor, 4.5);
+  }
+
+  @override
+  bool shouldRepaint(_LinePainter old) =>
+      old.heights != heights ||
+      old.elapsed != elapsed ||
+      old.selected != selected ||
+      old.peakIndex != peakIndex ||
+      old.color != color;
 }

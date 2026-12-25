@@ -29,4 +29,7 @@ class CategoryRepositoryImpl implements CategoryRepository {
 
   @override
   Future<void> reorder(List<int> orderedIds) => _dataSource.reorder(orderedIds);
+
+  @override
+  Future<Map<int, int>> transactionCounts() => _dataSource.transactionCounts();
 }

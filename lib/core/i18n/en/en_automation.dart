@@ -5,6 +5,8 @@ const Map<String, String> enAutomation = {
   'Gagal mengonfirmasi. Coba lagi.': 'Failed to confirm. Try again.',
   'Gagal menyimpan perubahan.': 'Failed to save changes.',
   'Gagal mengabaikan. Coba lagi.': 'Failed to dismiss. Try again.',
+  'Belum ada draf': 'No drafts yet',
+  'Belum berkategori': 'No category yet',
   'Belum ada draf. Pembayaran yang terdeteksi akan muncul di sini.':
       'No drafts right now. Detected payments will show up here.',
   'Konfirmasi semua': 'Confirm all',
@@ -19,6 +21,15 @@ const Map<String, String> enAutomation = {
   '1 draf menunggumu': '1 draft waiting for you',
   '@count draf menunggumu': '@count drafts waiting for you',
   'Recurring': 'Recurring',
+  'Aplikasi yang dipantau': 'Monitored apps',
+  'Matikan aplikasi yang tidak ingin dibaca. Pembayaran dari aplikasi yang dimatikan tidak jadi draf.':
+      'Turn off apps you do not want read. Payments from a turned-off app do not become drafts.',
+  'Dimatikan': 'Turned off',
+  '1 draf menunggu': '1 draft waiting',
+  '@count draf menunggu': '@count drafts waiting',
+  'Tagihan berikutnya': 'Next bill',
+  'Besok': 'Tomorrow',
+  '@days hari lagi': 'in @days days',
   // Transaksi berulang
   'Gagal memuat transaksi berulang.': 'Failed to load recurring transactions.',
   'Gagal menghapus transaksi berulang.':
@@ -109,4 +120,15 @@ const Map<String, String> enAutomation = {
   'Draf @current dari @total': 'Draft @current of @total',
   'Draf berikutnya': 'Next draft',
   'Gagal mengurungkan. Coba lagi.': 'Could not undo. Please try again.',
+  'Periksa sebelum dicatat': 'Check before saving',
+  '@count pembayaran menunggu konfirmasi': '@count payments waiting for confirmation',
+  'Geser kanan untuk simpan, kiri untuk buang':
+      'Swipe right to save, left to discard',
+  'Buang draf': 'Discard draft',
+  'Simpan draf': 'Save draft',
+  'Ganti kategori': 'Change category',
+  'Pembayaran yang terdeteksi akan muncul di sini.':
+      'Detected payments will appear here.',
+  'Aktifkan deteksi': 'Turn on detection',
+  'Buang': 'Discard',
 };

@@ -1,12 +1,13 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+
+import '../../../core/theme/skin.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/i18n/app_language.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text.dart';
 import '../controllers/report_controller.dart';
 import '../../../core/widgets/motion.dart';
 
@@ -28,39 +29,43 @@ class MonthSwitcher extends StatelessWidget {
   /// Dipasang di bagian atas kartu cincin Laporan, jadi tanpa jarak tepi
   /// halaman sendiri.
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      _ArrowButton(
-        icon: LucideIcons.chevronLeft,
-        onTap: onPrevious,
-        label: 'Bulan sebelumnya'.tr,
-      ),
-      Expanded(
-        child: Column(
-          children: [
-            Text(
-              AppLanguage.monthLong(month.month),
-              style: AppText.display(size: 28, weight: FontWeight.w600),
-            ),
-            Text(
-              '${month.year}',
-              style: AppText.mono(
-                size: 12,
-                weight: FontWeight.w500,
-                color: AppColors.mut,
-                letterSpacing: 0,
-              ),
-            ),
-          ],
+  Widget build(BuildContext context) {
+    final skin = Skin.of(context);
+    return Row(
+      children: [
+        _ArrowButton(
+          icon: LucideIcons.chevronLeft,
+          onTap: onPrevious,
+          label: 'Bulan sebelumnya'.tr,
         ),
-      ),
-      _ArrowButton(
-        icon: LucideIcons.chevronRight,
-        onTap: canGoNext ? onNext : null,
-        label: 'Bulan berikutnya'.tr,
-      ),
-    ],
-  );
+        Expanded(
+          child: Column(
+            children: [
+              Text(
+                AppLanguage.monthLong(month.month),
+                style: skin.display(context, size: 28, weight: FontWeight.w600),
+              ),
+              Text(
+                '${month.year}',
+                style: skin.mono(
+                  context,
+                  size: 12,
+                  weight: FontWeight.w500,
+                  color: skin.mut,
+                  letterSpacing: 0,
+                ),
+              ),
+            ],
+          ),
+        ),
+        _ArrowButton(
+          icon: LucideIcons.chevronRight,
+          onTap: canGoNext ? onNext : null,
+          label: 'Bulan berikutnya'.tr,
+        ),
+      ],
+    );
+  }
 }
 
 class _ArrowButton extends StatelessWidget {
@@ -75,27 +80,30 @@ class _ArrowButton extends StatelessWidget {
   final String label;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: label,
-    child: InkResponse(
-      onTap: onTap,
-      radius: 26,
-      child: Container(
-        width: 44,
-        height: 44,
-        decoration: BoxDecoration(
-          color: onTap == null ? AppColors.paper : AppColors.paper2,
-          shape: BoxShape.circle,
-        ),
-        child: Icon(
-          icon,
-          size: 20,
-          color: onTap == null ? AppColors.line : AppColors.ink,
+  Widget build(BuildContext context) {
+    final skin = Skin.of(context);
+    return Semantics(
+      button: true,
+      label: label,
+      child: InkResponse(
+        onTap: onTap,
+        radius: 26,
+        child: Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: onTap == null ? AppColors.paper : skin.well,
+            shape: BoxShape.circle,
+          ),
+          child: Icon(
+            icon,
+            size: 20,
+            color: onTap == null ? skin.line : skin.ink,
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// Cincin pengeluaran per kategori. Ketuk potongan untuk melihat nama,
@@ -151,99 +159,111 @@ class _SpendingRingState extends State<SpendingRing> {
   }
 
   @override
-  Widget build(BuildContext context) => AspectRatio(
-    aspectRatio: 1.35,
-    child: LayoutBuilder(
-      builder: (context, constraints) {
-        final side = math.min(constraints.maxHeight, constraints.maxWidth);
-        final selected = _selected != null && _selected! < widget.items.length
-            ? _selected
-            : null;
-        final item = selected == null ? null : widget.items[selected];
-        final percent = item == null || widget.total <= 0
-            ? 0
-            : (item.amount * 100 / widget.total).round();
-        return Center(
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapUp: (details) {
-              final index = _sliceAt(details.localPosition, side);
-              if (index == null) return;
-              setState(() => _selected = _selected == index ? null : index);
-            },
-            child: SizedBox.square(
-              dimension: side,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  CustomPaint(
-                    size: Size.square(side),
-                    painter: _RingPainter(widget.items, widget.total, selected),
-                  ),
-                  IgnorePointer(
-                    child: Padding(
-                      padding: EdgeInsets.all(side * 0.2),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              item?.name ?? 'Total pengeluaran'.tr,
-                              style: AppText.body(
-                                size: 11,
-                                color: AppColors.mut,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            RollingText(
-                              item == null
-                                  ? widget.totalLabel
-                                  : (widget.money?.call(item.amount) ??
-                                        '${item.amount}'),
-                              style: AppText.mono(
-                                size: 22,
-                                weight: FontWeight.w600,
-                                letterSpacing: -0.4,
-                                color: item == null
-                                    ? AppColors.ink
-                                    : Color(item.colorValue),
-                              ),
-                            ),
-                            if (item != null) ...[
-                              const SizedBox(height: 2),
+  Widget build(BuildContext context) {
+    final skin = Skin.of(context);
+    return AspectRatio(
+      aspectRatio: 1.35,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final side = math.min(constraints.maxHeight, constraints.maxWidth);
+          final selected = _selected != null && _selected! < widget.items.length
+              ? _selected
+              : null;
+          final item = selected == null ? null : widget.items[selected];
+          final percent = item == null || widget.total <= 0
+              ? 0
+              : (item.amount * 100 / widget.total).round();
+          return Center(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapUp: (details) {
+                final index = _sliceAt(details.localPosition, side);
+                if (index == null) return;
+                setState(() => _selected = _selected == index ? null : index);
+              },
+              child: SizedBox.square(
+                dimension: side,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    CustomPaint(
+                      size: Size.square(side),
+                      painter: _RingPainter(
+                        widget.items,
+                        widget.total,
+                        selected,
+                        Skin.of(context).track,
+                      ),
+                    ),
+                    IgnorePointer(
+                      child: Padding(
+                        padding: EdgeInsets.all(side * 0.2),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
                               Text(
-                                '$percent%',
-                                style: AppText.mono(
-                                  size: 12,
-                                  color: AppColors.ink2,
-                                  letterSpacing: 0,
+                                item?.name ?? 'Total pengeluaran'.tr,
+                                style: skin.body(
+                                  context,
+                                  size: 11,
+                                  color: skin.mut,
                                 ),
                               ),
+                              const SizedBox(height: 2),
+                              RollingText(
+                                item == null
+                                    ? widget.totalLabel
+                                    : (widget.money?.call(item.amount) ??
+                                          '${item.amount}'),
+                                style: skin.mono(
+                                  context,
+                                  size: 22,
+                                  weight: FontWeight.w600,
+                                  letterSpacing: -0.4,
+                                  color: item == null
+                                      ? skin.ink
+                                      : Color(item.colorValue),
+                                ),
+                              ),
+                              if (item != null) ...[
+                                const SizedBox(height: 2),
+                                Text(
+                                  '$percent%',
+                                  style: skin.mono(
+                                    context,
+                                    size: 12,
+                                    color: skin.ink2,
+                                    letterSpacing: 0,
+                                  ),
+                                ),
+                              ],
                             ],
-                          ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-        );
-      },
-    ),
-  );
+          );
+        },
+      ),
+    );
+  }
 }
 
 class _RingPainter extends CustomPainter {
-  _RingPainter(this.items, this.total, this.selected);
+  _RingPainter(this.items, this.total, this.selected, this.trackColor);
 
   static const strokeFactor = 0.13;
 
   final List<ReportCategoryTotal> items;
   final int total;
   final int? selected;
+  final Color trackColor;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -257,7 +277,7 @@ class _RingPainter extends CustomPainter {
     final track = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = stroke
-      ..color = AppColors.paper2;
+      ..color = trackColor;
     canvas.drawArc(rect, 0, math.pi * 2, false, track);
     if (total <= 0) return;
 
@@ -290,7 +310,10 @@ class _RingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RingPainter old) =>
-      old.total != total || old.items != items || old.selected != selected;
+      old.total != total ||
+      old.items != items ||
+      old.selected != selected ||
+      old.trackColor != trackColor;
 }
 
 /// Pemasukan vs pengeluaran: persen pemasukan yang tersisa sebagai angka
@@ -318,6 +341,7 @@ class IncomeExpenseOverview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final skin = Skin.of(context);
     final balance = income - expense;
     final spentShare = income <= 0
         ? (expense > 0 ? 1.0 : 0.0)
@@ -339,8 +363,8 @@ class IncomeExpenseOverview extends StatelessWidget {
       caption = 'pemasukan tersisa bulan ini'.tr;
     }
     final headColor = income == 0 && expense == 0
-        ? AppColors.mut
-        : (over ? AppColors.spend : AppColors.earn);
+        ? skin.mut
+        : (over ? skin.spend : skin.earn);
     final spentPercent = (spentShare * 100).round();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -351,28 +375,33 @@ class IncomeExpenseOverview extends StatelessWidget {
           children: [
             RollingText(
               headline,
-              style: AppText.display(size: 34, color: headColor),
+              style: skin.display(context, size: 34, color: headColor),
             ),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
                 caption,
-                style: AppText.body(size: 12.5, color: AppColors.ink2),
+                style: skin.body(context, size: 12.5, color: skin.ink2),
               ),
             ),
           ],
         ),
         const SizedBox(height: 12),
-        _SplitBar(spent: spentShare),
+        _SplitBar(
+          spent: spentShare,
+          earnColor: skin.earn,
+          spendColor: skin.spend,
+        ),
         const SizedBox(height: 6),
         Row(
           children: [
             Expanded(
               child: Text(
                 'terpakai @percent%'.trParams({'percent': '$spentPercent'}),
-                style: AppText.mono(
+                style: skin.mono(
+                  context,
                   size: 10,
-                  color: AppColors.mut,
+                  color: skin.mut,
                   letterSpacing: 0,
                 ),
               ),
@@ -381,9 +410,10 @@ class IncomeExpenseOverview extends StatelessWidget {
               'tersisa @percent%'.trParams({
                 'percent': '${100 - spentPercent}',
               }),
-              style: AppText.mono(
+              style: skin.mono(
+                context,
                 size: 10,
-                color: AppColors.mut,
+                color: skin.mut,
                 letterSpacing: 0,
               ),
             ),
@@ -396,7 +426,7 @@ class IncomeExpenseOverview extends StatelessWidget {
               child: _FlowTile(
                 label: 'Pemasukan'.tr,
                 icon: LucideIcons.arrowDownLeft,
-                color: AppColors.earn,
+                color: skin.earn,
                 value: money(income),
                 current: income,
                 previous: previousIncome,
@@ -409,7 +439,7 @@ class IncomeExpenseOverview extends StatelessWidget {
               child: _FlowTile(
                 label: 'Pengeluaran'.tr,
                 icon: LucideIcons.arrowUpRight,
-                color: AppColors.spend,
+                color: skin.spend,
                 value: money(expense),
                 current: expense,
                 previous: previousExpense,
@@ -420,22 +450,23 @@ class IncomeExpenseOverview extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 12),
-        const Divider(height: 1, thickness: 1, color: AppColors.line2),
+        Divider(height: 1, thickness: 1, color: skin.line2),
         const SizedBox(height: 12),
         Row(
           children: [
             Expanded(
               child: Text(
                 'Selisih'.tr,
-                style: AppText.body(size: 12, weight: FontWeight.w700),
+                style: skin.body(context, size: 12, weight: FontWeight.w700),
               ),
             ),
             RollingText(
               '${balance >= 0 ? '+' : '\u2212'} ${money(balance.abs())}',
-              style: AppText.mono(
+              style: skin.mono(
+                context,
                 size: 15,
                 weight: FontWeight.w600,
-                color: balance >= 0 ? AppColors.earn : AppColors.spend,
+                color: balance >= 0 ? skin.earn : skin.spend,
                 letterSpacing: 0,
               ),
             ),
@@ -448,29 +479,37 @@ class IncomeExpenseOverview extends StatelessWidget {
 
 /// Satu batang: bagian merah = terpakai, sisanya hijau = tersisa.
 class _SplitBar extends StatelessWidget {
-  const _SplitBar({required this.spent});
+  const _SplitBar({
+    required this.spent,
+    required this.earnColor,
+    required this.spendColor,
+  });
 
   final double spent;
+  final Color earnColor;
+  final Color spendColor;
 
   @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(8),
-    child: Container(
-      height: 16,
-      color: AppColors.earn,
-      alignment: Alignment.centerLeft,
-      child: TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: spent),
-        duration: const Duration(milliseconds: 450),
-        curve: Curves.easeOutCubic,
-        builder: (_, factor, _) => FractionallySizedBox(
-          widthFactor: factor,
-          heightFactor: 1,
-          child: const ColoredBox(color: AppColors.spend),
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        height: 16,
+        color: earnColor,
+        alignment: Alignment.centerLeft,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: spent),
+          duration: const Duration(milliseconds: 450),
+          curve: Curves.easeOutCubic,
+          builder: (_, factor, _) => FractionallySizedBox(
+            widthFactor: factor,
+            heightFactor: 1,
+            child: ColoredBox(color: spendColor),
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// Kartu kecil pemasukan atau pengeluaran dengan perubahan dari bulan lalu.
@@ -498,27 +537,28 @@ class _FlowTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final skin = Skin.of(context);
     final String change;
     final Color changeColor;
     if (previous == 0) {
       change = 'belum ada data @month'.trParams({'month': previousLabel});
-      changeColor = AppColors.mut;
+      changeColor = skin.mut;
     } else if (current == previous) {
       change = 'sama dengan @month'.trParams({'month': previousLabel});
-      changeColor = AppColors.mut;
+      changeColor = skin.mut;
     } else {
       final up = current > previous;
       final percent = ((current - previous).abs() * 100 / previous).round();
       change =
           '${up ? '\u25B2' : '\u25BC'} '
           '${'@percent% dari @month'.trParams({'percent': '$percent', 'month': previousLabel})}';
-      changeColor = up == higherIsBetter ? AppColors.earn : AppColors.spend;
+      changeColor = up == higherIsBetter ? skin.earn : skin.spend;
     }
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.line2),
+        border: Border.all(color: skin.line2),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -532,7 +572,7 @@ class _FlowTile extends StatelessWidget {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppText.body(size: 11, color: AppColors.mut),
+                  style: skin.body(context, size: 11, color: skin.mut),
                 ),
               ),
             ],
@@ -543,7 +583,8 @@ class _FlowTile extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: RollingText(
               value,
-              style: AppText.mono(
+              style: skin.mono(
+                context,
                 size: 14,
                 weight: FontWeight.w600,
                 letterSpacing: 0,
@@ -555,7 +596,7 @@ class _FlowTile extends StatelessWidget {
             change,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: AppText.body(size: 10.5, color: changeColor),
+            style: skin.body(context, size: 10.5, color: changeColor),
           ),
         ],
       ),

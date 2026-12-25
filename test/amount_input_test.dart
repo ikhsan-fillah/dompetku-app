@@ -20,7 +20,8 @@ void main() {
     expect(AmountInput.apply('', '⌫'), '');
   });
 
-  test('dibatasi 12 digit', () {
+  test('dibatasi 9 digit', () {
+    expect(AmountInput.maxDigits, 9);
     final full = '9' * AmountInput.maxDigits;
     expect(AmountInput.apply(full, '1'), full);
   });

@@ -17,6 +17,10 @@ class CategoryController extends GetxController {
   final state = const ResourceState<List<CategoryModel>>.idle().obs;
   final selectedType = TransactionType.expense.obs;
 
+  /// Jumlah transaksi per id kategori; kosong bila belum dimuat atau gagal
+  /// (daftar tetap tampil tanpa angka).
+  final counts = <int, int>{}.obs;
+
   /// Pesan kegagalan aksi (mis. batas favorit) tanpa mengganti daftar dengan
   /// layar error.
   final lastError = RxnString();
@@ -61,6 +65,11 @@ class CategoryController extends GetxController {
       final categories = await _repository.getAll(
         includeArchived: includeArchived,
       );
+      try {
+        counts.assignAll(await _repository.transactionCounts());
+      } catch (_) {
+        counts.clear();
+      }
       state.value = categories.isEmpty
           ? const ResourceState.empty()
           : ResourceState.success(categories);

@@ -35,8 +35,37 @@ const Map<String, String> enProfile = {
       'Detected from payment notifications',
   'Tampilan & data': 'Appearance & data',
   'Tema': 'Theme',
-  'Terang (mode gelap tidak dipakai)': 'Light (dark mode is not used)',
-  'Terang': 'Light',
+  'Tally klasik': 'Classic Tally',
+  'Dune Malam': 'Dune Night',
+  'Dune Siang': 'Dune Day',
+  'Sampul Profil': 'Profile cover',
+  'Ganti sampul profil': 'Change profile cover',
+  'Sampul profil @page dari @count': 'Profile cover @page of @count',
+  'Paul dan Alia': 'Paul and Alia',
+  'Mata biru': 'Blue eyes',
+  'Gurun Arrakis': 'Arrakis desert',
+  'Cacing pasir': 'Sandworm',
+  'Bulan terbit': 'Moonrise',
+  'Foto sendiri': 'Your photo',
+  'Sudah': 'Done',
+  'Perbesar': 'Zoom',
+  'Lihat @name': 'View @name',
+  'Tampilkan @name di Profil': 'Show @name on Profile',
+  'Angka menunjukkan urutan geser. Ketuk angkanya untuk melepas gambar dari Profil.':
+      'Numbers show the swipe order. Tap a number to take that picture off Profile.',
+  'Seret gambar untuk mengatur posisi': 'Drag the picture to position it',
+  'Profil butuh paling sedikit satu sampul.':
+      'Profile needs at least one cover.',
+  'Foto tidak bisa dibuka. Coba pilih foto lain.':
+      'That photo could not be opened. Try another one.',
+  'Tema bawaan. Kertas dan tinta, tampilan yang kamu pakai sekarang.':
+      'The default theme. Paper and ink, the look you use now.',
+  'Gurun Arrakis yang gelap, dengan kaca dan cacing pasir.':
+      'The dark Arrakis desert, with glass and sandworms.',
+  'Gurun yang terang, lebih mudah dibaca di luar ruangan.':
+      'A bright desert that is easier to read outdoors.',
+  'Hanya tampilannya yang berganti. Catatan, anggaran, dan draf tetap sama di semua tema.':
+      'Only the look changes. Transactions, budgets, and drafts stay the same in every theme.',
   'Bahasa': 'Language',
   'Bahasa tampilan aplikasi': 'App display language',
   'Tidak dapat dibatalkan': 'Cannot be undone',

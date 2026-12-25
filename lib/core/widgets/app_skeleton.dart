@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/dune/dune_tokens.dart';
+import '../theme/skin.dart';
+import 'dune/dune_surface.dart';
+import 'skin_card.dart';
 import '../theme/app_spacing.dart';
 
 /// Kerangka berkilau pengganti indikator putar saat data dimuat. Satu
@@ -79,12 +83,20 @@ class SkeletonBox extends StatelessWidget {
     final animation = context
         .dependOnInheritedWidgetOfExactType<_ShimmerScope>()
         ?.animation;
-    final base = onDark
+    final skin = Skin.of(context);
+    final dune = DuneTokens.maybeOf(context);
+    final base = dune != null
+        ? dune.text.withValues(alpha: dune.isDay ? 0.1 : 0.08)
+        : onDark
         ? AppColors.paper.withValues(alpha: 0.16)
-        : AppColors.paper2;
-    final shine = onDark
+        : skin.track;
+    final shine = dune != null
+        ? dune.text.withValues(alpha: dune.isDay ? 0.2 : 0.18)
+        : onDark
         ? AppColors.paper.withValues(alpha: 0.28)
-        : const Color(0xFFF6F1E6);
+        : (skin.isDune
+              ? skin.ink.withValues(alpha: 0.2)
+              : const Color(0xFFF6F1E6));
     Widget box(double t) => Container(
       width: width,
       height: height,
@@ -115,12 +127,7 @@ class HomeSkeleton extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            padding: const EdgeInsets.fromLTRB(18, 20, 18, 16),
-            decoration: BoxDecoration(
-              color: AppColors.ink,
-              borderRadius: BorderRadius.circular(AppRadius.hero),
-            ),
+          _HeroBlock(
             child: const Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -172,6 +179,29 @@ class HomeSkeleton extends StatelessWidget {
   }
 }
 
+/// Blok saldo kerangka Beranda: tinta di klasik, kaca di Dune.
+class _HeroBlock extends StatelessWidget {
+  const _HeroBlock({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final padding = const EdgeInsets.fromLTRB(18, 20, 18, 16);
+    if (DuneTokens.maybeOf(context) != null) {
+      return DunePanel(radius: 28, padding: padding, child: child);
+    }
+    return Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: AppColors.ink,
+        borderRadius: BorderRadius.circular(AppRadius.hero),
+      ),
+      child: child,
+    );
+  }
+}
+
 /// Kerangka daftar (Transaksi, Anggaran, Laporan, detail kategori).
 class ListSkeleton extends StatelessWidget {
   const ListSkeleton({super.key, this.rows = 5, this.padding});
@@ -181,6 +211,9 @@ class ListSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (DuneTokens.maybeOf(context) != null) {
+      return _DuneListSkeleton(rows: rows, padding: padding);
+    }
     return SkeletonShimmer(
       child: ListView(
         physics: const NeverScrollableScrollPhysics(),
@@ -205,21 +238,68 @@ class ListSkeleton extends StatelessWidget {
   }
 }
 
+/// Kerangka daftar bergaya Dune (L58): satu batang pencarian, lalu baris
+/// dengan bulatan, dua garis, dan nominal, dipisah garis rambut. Bentuknya
+/// sama dengan baris transaksi yang akan menggantikannya.
+class _DuneListSkeleton extends StatelessWidget {
+  const _DuneListSkeleton({required this.rows, this.padding});
+
+  final int rows;
+  final EdgeInsetsGeometry? padding;
+
+  static const _titleWidths = [150.0, 122.0, 138.0, 105.0, 147.0];
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = DuneTokens.of(context);
+    return SkeletonShimmer(
+      child: ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: padding ?? const EdgeInsets.fromLTRB(20, 8, 20, 0),
+        children: [
+          const SkeletonBox(height: 48, radius: 24),
+          const SizedBox(height: 28),
+          for (var i = 0; i < rows; i++) ...[
+            if (i > 0) Divider(height: 1, thickness: 1, color: tokens.hairline),
+            SizedBox(
+              height: 65,
+              child: Row(
+                children: [
+                  const SkeletonBox(width: 40, height: 40, radius: 20),
+                  const SizedBox(width: 13),
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SkeletonBox(
+                          width: _titleWidths[i % _titleWidths.length],
+                          height: 13,
+                          radius: 7,
+                        ),
+                        const SizedBox(height: 9),
+                        const SkeletonBox(width: 80, height: 10, radius: 5),
+                      ],
+                    ),
+                  ),
+                  const SkeletonBox(width: 74, height: 13, radius: 7),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 class _SkeletonCard extends StatelessWidget {
   const _SkeletonCard({required this.child});
 
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(AppSpacing.card),
-    decoration: BoxDecoration(
-      color: AppColors.card,
-      borderRadius: BorderRadius.circular(AppRadius.card),
-      border: Border.all(color: AppColors.line),
-    ),
-    child: child,
-  );
+  Widget build(BuildContext context) => SkinCard(child: child);
 }
 
 class _SkeletonRows extends StatelessWidget {

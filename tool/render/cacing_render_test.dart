@@ -1,0 +1,248 @@
+import 'dart:io';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+
+import 'package:dompetku_app/core/services/appearance_service.dart';
+import 'package:dompetku_app/core/services/balance_privacy_service.dart';
+import 'package:dompetku_app/core/services/shared_prefs_service.dart';
+import 'package:dompetku_app/core/state/resource_state.dart';
+import 'package:dompetku_app/core/theme/app_colors.dart';
+import 'package:dompetku_app/core/theme/app_theme.dart';
+import 'package:dompetku_app/core/theme/dune/dune_tokens.dart';
+import 'package:dompetku_app/core/widgets/app_bottom_nav.dart';
+import 'package:dompetku_app/core/widgets/dune/dune_nav_bar.dart';
+import 'package:dompetku_app/core/widgets/dune/dune_sky.dart';
+import 'package:dompetku_app/features/category/repositories/category_repository.dart';
+import 'package:dompetku_app/features/dashboard/controllers/dashboard_controller.dart';
+import 'package:dompetku_app/features/dashboard/models/dashboard_summary_model.dart';
+import 'package:dompetku_app/features/dashboard/models/dashboard_view_models.dart';
+import 'package:dompetku_app/features/dashboard/models/expense_slice.dart';
+import 'package:dompetku_app/features/dashboard/services/financial_calculation_service.dart';
+import 'package:dompetku_app/features/budget/controllers/budget_controller.dart';
+import 'package:dompetku_app/features/budget/views/worm_alert_page.dart';
+import 'package:dompetku_app/features/budget/models/budget_model.dart';
+import 'package:dompetku_app/features/budget/models/budget_view_model.dart';
+import 'package:dompetku_app/features/budget/repositories/budget_repository.dart';
+import 'package:dompetku_app/features/budget/services/budget_pace_service.dart';
+import 'package:dompetku_app/features/budget/services/daily_allowance_service.dart';
+import 'package:dompetku_app/features/home/pages/dune_home_page.dart';
+import 'package:dompetku_app/features/home/pages/home_page.dart';
+import 'package:dompetku_app/features/home/widgets/dune_home_gate.dart';
+import 'package:dompetku_app/features/profile/controllers/profile_controller.dart';
+import 'package:dompetku_app/features/profile/pages/dune_cover_page.dart';
+import 'package:dompetku_app/features/profile/pages/dune_profile_page.dart';
+import 'package:dompetku_app/features/profile/services/profile_cover_service.dart';
+import 'package:dompetku_app/features/profile/widgets/dune_cover.dart';
+import 'package:dompetku_app/features/shell/controllers/main_shell_controller.dart';
+import 'package:dompetku_app/features/shell/pages/main_shell_page.dart';
+import 'package:dompetku_app/features/transaction/repositories/transaction_repository.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _Transactions implements TransactionRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      switch (invocation.memberName) {
+        #count => Future<int>.value(128),
+        #firstTransactionDate => Future<DateTime?>.value(DateTime(2026, 5, 14)),
+        _ => throw UnimplementedError('${invocation.memberName}'),
+      };
+}
+
+class _BudgetRepo implements BudgetRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) async => const [];
+}
+
+class _Budgets extends BudgetController {
+  _Budgets() : super(_BudgetRepo());
+
+  @override
+  // ignore: must_call_super
+  void onInit() {}
+
+  @override
+  Future<void> load({bool silent = false}) async {}
+
+  @override
+  Future<void> loadArchived() async {}
+}
+
+BudgetViewModel _budget(
+  String name,
+  int limit,
+  int used,
+  int category,
+  BudgetPace pace,
+) => BudgetViewModel(
+  budget: BudgetModel(
+    id: category,
+    name: name,
+    amountLimit: limit,
+    categoryId: category,
+    startDate: DateTime(2026, 12, 1),
+    endDate: DateTime(2026, 12, 31),
+    isArchived: false,
+    createdAt: DateTime(2026, 12, 1),
+    updatedAt: DateTime(2026, 12, 1),
+  ),
+  used: used,
+  pace: pace,
+);
+
+class _Categories implements CategoryRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName}');
+}
+
+/// Datanya diisi langsung oleh tes, tidak dari database.
+class _Dashboard extends DashboardController {
+  _Dashboard()
+    : super(_Transactions(), FinancialCalculationService(), _Categories());
+
+  var retries = 0;
+
+  @override
+  // ignore: must_call_super
+  void onInit() {}
+
+  @override
+  Future<void> refreshDashboard({bool silent = false}) async => retries++;
+}
+
+final _data = DashboardData(
+  summary: const DashboardSummaryModel(
+    income: 5000000,
+    expense: 1580000,
+    balance: 3420000,
+  ),
+  trend: const [],
+  previousPeriodExpenseChange: 0,
+  expenses: const [
+    ExpenseSlice(
+      categoryId: 1,
+      name: 'Makanan & minuman',
+      colorValue: 0xFFE57373,
+      amount: 1280000,
+      percent: 81,
+    ),
+    ExpenseSlice(
+      categoryId: 2,
+      name: 'Transportasi',
+      colorValue: 0xFF64B5F6,
+      amount: 300000,
+      percent: 19,
+    ),
+  ],
+  favorites: const [
+    CategoryCardData(
+      categoryId: 1,
+      name: 'Makanan & minuman',
+      iconKey: 'restaurant',
+      colorValue: 0xFFE57373,
+      amount: 1280000,
+      sharePercent: 81,
+    ),
+  ],
+  recent: [
+    RecentTransactionItem(
+      id: 1,
+      title: 'Gaji asisten lab',
+      categoryName: 'Gaji',
+      iconKey: 'payments',
+      colorValue: 0xFF43A047,
+      amount: 1500000,
+      isIncome: true,
+      date: DateTime.now(),
+    ),
+  ],
+  insight: const DashboardInsight(message: 'Belanja naik 18%.'),
+);
+
+void main() {
+  Future<void> loadFonts() async {
+    for (final f in {
+      'DuneManrope': [
+        'assets/fonts/dune_manrope_500.ttf',
+        'assets/fonts/dune_manrope_600.ttf',
+        'assets/fonts/dune_manrope_700.ttf',
+        'assets/fonts/dune_manrope_800.ttf',
+      ],
+      'DuneDisplay': ['assets/fonts/dune_display.ttf'],
+      'DuneIkon': ['assets/fonts/DuneIkon.ttf'],
+      'DuneSerif': ['assets/fonts/dune_serif_italic.ttf'],
+    }.entries) {
+      final loader = FontLoader(f.key);
+      for (final path in f.value) {
+        loader.addFont(rootBundle.load(path));
+      }
+      await loader.load();
+    }
+  }
+
+  tearDown(Get.reset);
+
+  for (final appearance in [Appearance.duneNight, Appearance.duneDay]) {
+    testWidgets('render Cacing ${appearance.name}', (tester) async {
+      await loadFonts();
+      SharedPreferences.setMockInitialValues({});
+      final prefs = SharedPrefsService();
+      await Get.put(AppearanceService(prefs)).select(appearance);
+      final budgets = Get.put<BudgetController>(_Budgets());
+      final item = BudgetViewModel(
+        budget: BudgetModel(
+          id: 1,
+          name: 'Belanja',
+          amountLimit: 250000,
+          categoryId: 1,
+          startDate: DateTime(2026, 12, 1),
+          endDate: DateTime(2026, 12, 31),
+          isArchived: false,
+          createdAt: DateTime(2026, 12, 1),
+          updatedAt: DateTime(2026, 12, 1),
+        ),
+        used: 268600,
+      );
+      budgets.state.value = ResourceState.success([item]);
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      tester.view.padding = const FakeViewPadding(top: 44);
+      tester.view.viewPadding = const FakeViewPadding(top: 44);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        GetMaterialApp(
+          theme: AppTheme.light,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: true),
+            child: RepaintBoundary(key: const ValueKey('shot'), child: child!),
+          ),
+          home: WormAlertPage(item: item, now: () => DateTime(2026, 12, 19, 12)),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(seconds: 2)),
+      );
+      await tester.pump(const Duration(milliseconds: 600));
+      final boundary = tester.renderObject<RenderRepaintBoundary>(
+        find.byKey(const ValueKey('shot')),
+      );
+      final bytes = await tester.runAsync(() async {
+        final image = await boundary.toImage(pixelRatio: 2);
+        final data = await image.toByteData(format: ui.ImageByteFormat.png);
+        return data!.buffer.asUint8List();
+      });
+      final dir = Directory(Platform.environment['RENDER_OUT'] ?? '/tmp/render')
+        ..createSync(recursive: true);
+      File(
+        '${dir.path}/L16-${appearance == Appearance.duneDay ? 'siang' : 'malam'}.png',
+      ).writeAsBytesSync(bytes!);
+    });
+  }
+}

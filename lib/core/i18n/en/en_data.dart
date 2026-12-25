@@ -27,6 +27,8 @@ const Map<String, String> enData = {
   'Gagal memulihkan cadangan.': 'Failed to restore the backup.',
   'Tally tanpa akun dan tanpa cloud, jadi cadangan adalah satu berkas yang kamu simpan sendiri. Foto struk tidak ikut dicadangkan.':
       'Tally has no account and no cloud, so a backup is a single file you keep yourself. Receipt photos are not included.',
+  'Setelah berkas dibuat, menu bagikan Android terbuka. Pilih Google Drive di sana kalau ingin menyimpannya ke Drive.':
+      'Once the file is created, the Android share menu opens. Pick Google Drive there if you want to keep it in Drive.',
   // Ekspor Excel
   'Ekspor transaksi ke Excel': 'Export transactions to Excel',
   'Buka di Excel atau Google Sheets': 'Open in Excel or Google Sheets',
@@ -49,6 +51,7 @@ const Map<String, String> enData = {
   'URUTKAN': 'SORT',
   'KATEGORI': 'CATEGORY',
   'NOMINAL': 'AMOUNT',
+  'METODE PEMBAYARAN': 'PAYMENT METHOD',
   'TANGGAL': 'DATE',
   'Semua kategori': 'All categories',
   'Minimal': 'Minimum',
@@ -63,6 +66,10 @@ const Map<String, String> enData = {
       'At @time if nothing was recorded that day',
   'Mati': 'Off',
   'Jam pengingat': 'Reminder time',
+  'Atau atur sendiri': 'Or set your own',
+  'Jam': 'Hour',
+  'Menit': 'Minute',
+  'Jam 00-23, menit 00-59.': 'Hour 00-23, minute 00-59.',
   'Muncul hanya bila hari itu belum ada transaksi.':
       'Only shows when there are no transactions that day.',
   'Gagal menyimpan pengingat.': 'Failed to save the reminder.',
@@ -134,7 +141,11 @@ const Map<String, String> enData = {
   'Anggaran diarsipkan': 'Budget archived',
   'Arsipkan anggaran ini': 'Archive this budget',
   'Duplikat transaksi ini': 'Duplicate this transaction',
-  'Transaksi diduplikat ke hari ini': 'Transaction duplicated to today',
+  'Diduplikat ke hari ini': 'Duplicated to today',
+  'Lihat': 'View',
+  'Hapus @name?': 'Delete @name?',
+  'Diduplikat ke hari ini, di luar saringan ini':
+      'Duplicated to today, outside this filter',
   'Transaksi berulang dihapus': 'Recurring transaction deleted',
   'Gagal mengembalikan anggaran.': 'Failed to restore the budget.',
   'Gagal mengembalikan transaksi berulang.':

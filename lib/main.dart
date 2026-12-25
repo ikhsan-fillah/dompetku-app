@@ -12,11 +12,14 @@ import 'core/services/app_lock_service.dart';
 import 'core/i18n/app_language.dart';
 import 'core/i18n/app_translations.dart';
 import 'core/services/app_version.dart';
+import 'core/services/appearance_service.dart';
+import 'core/services/balance_privacy_service.dart';
 import 'core/services/data_refresh_service.dart';
 import 'core/services/shared_prefs_service.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/controllers/auth_controller.dart';
 import 'features/autodetect/services/auto_detect_service.dart';
+import 'features/profile/services/profile_cover_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -31,6 +34,14 @@ Future<void> main() async {
   );
   await AppVersion.init();
   final language = await SharedPrefsService().getLanguage();
+  // Dimuat sebelum runApp supaya frame pertama sudah memakai tema pilihan.
+  final appearance = AppearanceService(SharedPrefsService());
+  await appearance.load();
+  Get.put(appearance, permanent: true);
+  Get.put(ProfileCoverService(SharedPrefsService()), permanent: true);
+  final privacy = BalancePrivacyService(SharedPrefsService());
+  await privacy.load();
+  Get.put(privacy, permanent: true);
   runApp(MyApp(language: language));
 }
 
@@ -105,8 +116,18 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       initialRoute: AppRoutes.splash,
       getPages: AppPages.pages,
       // Kartu yang digeser menutup sendiri saat kartu lain dibuka.
-      builder: (context, child) =>
-          SlidableAutoCloseBehavior(child: child ?? const SizedBox()),
+      // Ikon bilah status gelap untuk semua halaman klasik. Halaman Dune
+      // memasang gayanya sendiri di bawahnya (DuneScope), jadi ikon putih dari
+      // halaman Dune tidak tertinggal saat kembali ke klasik.
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: const SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: Brightness.dark,
+          statusBarBrightness: Brightness.light,
+          systemStatusBarContrastEnforced: false,
+        ),
+        child: SlidableAutoCloseBehavior(child: child ?? const SizedBox()),
+      ),
     );
   }
 }

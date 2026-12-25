@@ -3,7 +3,11 @@ import 'package:get/get.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../theme/app_colors.dart';
+import '../services/appearance_service.dart';
 import '../theme/app_text.dart';
+import '../theme/dune/dune_theme.dart';
+import '../theme/dune/dune_tokens.dart';
+import 'dune/dune_island.dart';
 
 enum ToastKind { success, error, info, undo }
 
@@ -12,6 +16,9 @@ enum ToastKind { success, error, info, undo }
 /// [duration], bisa ditutup dengan tombol silang atau digeser ke atas.
 abstract final class AppToast {
   static OverlayEntry? _entry;
+
+  /// Kabar dengan Urungkan di Dune bertahan lima detik.
+  static const _undoTime = Duration(seconds: 5);
 
   static void show({
     BuildContext? context,
@@ -29,16 +36,52 @@ abstract final class AppToast {
     hide();
     late final OverlayEntry entry;
     entry = OverlayEntry(
-      builder: (_) => _ToastView(
-        title: title,
-        message: message,
-        kind: kind,
-        actionLabel: actionLabel,
-        onAction: onAction,
-        duration: duration,
-        onDismissed: () {
-          if (_entry == entry) _entry = null;
-          if (entry.mounted) entry.remove();
+      // Toast berada di overlay akar, jadi mengikuti tema yang dipilih.
+      builder: (_) => AppearanceBuilder(
+        builder: (_, appearance) {
+          final view = _ToastView(
+            key: const ValueKey('toast'),
+            title: title,
+            message: message,
+            kind: kind,
+            actionLabel: actionLabel,
+            onAction: onAction,
+            duration: duration,
+            onDismissed: () {
+              if (_entry == entry) _entry = null;
+              if (entry.mounted) entry.remove();
+            },
+          );
+          if (appearance.isDune) {
+            // Dune: kabar pulau yang mekar dari pil di atas layar (W13).
+            final island = DuneIsland(
+              key: const ValueKey('toast'),
+              title: title,
+              message: message,
+              kind: switch (kind) {
+                ToastKind.success => DuneIslandKind.success,
+                ToastKind.error => DuneIslandKind.error,
+                ToastKind.info => DuneIslandKind.info,
+                ToastKind.undo => DuneIslandKind.undo,
+              },
+              actionLabel: actionLabel,
+              onAction: onAction,
+              duration: actionLabel != null && duration < _undoTime
+                  ? _undoTime
+                  : duration,
+              onDismissed: () {
+                if (_entry == entry) _entry = null;
+                if (entry.mounted) entry.remove();
+              },
+            );
+            return Theme(
+              data: appearance == Appearance.duneDay
+                  ? DuneTheme.day
+                  : DuneTheme.night,
+              child: island,
+            );
+          }
+          return view;
         },
       ),
     );
@@ -55,6 +98,7 @@ abstract final class AppToast {
 
 class _ToastView extends StatefulWidget {
   const _ToastView({
+    super.key,
     required this.title,
     required this.message,
     required this.kind,
@@ -139,10 +183,24 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
         ),
       };
 
+  ({Color soft, Color strong, IconData icon}) _duneLook(DuneTokens dune) {
+    final color = switch (widget.kind) {
+      ToastKind.success => dune.earn,
+      ToastKind.error => dune.danger,
+      ToastKind.info || ToastKind.undo => dune.accent,
+    };
+    return (
+      soft: color.withValues(alpha: 0.16),
+      strong: color,
+      icon: _look.icon,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final dark = widget.kind == ToastKind.undo;
-    final look = _look;
+    final dune = DuneTokens.maybeOf(context);
+    final look = dune == null ? _look : _duneLook(dune);
     final reduceMotion = MediaQuery.of(context).disableAnimations;
     final top = MediaQuery.paddingOf(context).top + 8;
     final card = Material(
@@ -150,9 +208,17 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
       child: Container(
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
-          color: dark ? AppColors.ink : AppColors.card,
-          borderRadius: BorderRadius.circular(14),
-          border: dark ? null : Border.all(color: AppColors.line),
+          color: dune != null
+              ? Color.alphaBlend(dune.glassTop, dune.background)
+              : dark
+              ? AppColors.ink
+              : AppColors.card,
+          borderRadius: BorderRadius.circular(dune == null ? 14 : 22),
+          border: dune != null
+              ? Border.all(color: dune.panelRim)
+              : dark
+              ? null
+              : Border.all(color: AppColors.line),
           boxShadow: const [
             BoxShadow(
               color: Color(0x291A2724),
@@ -185,11 +251,17 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
                       children: [
                         Text(
                           widget.title,
-                          style: AppText.body(
-                            size: 13.5,
-                            weight: FontWeight.w700,
-                            color: dark ? AppColors.paper : AppColors.ink,
-                          ),
+                          style: dune != null
+                              ? DuneText.body(
+                                  context,
+                                  size: 14,
+                                  weight: FontWeight.w700,
+                                )
+                              : AppText.body(
+                                  size: 13.5,
+                                  weight: FontWeight.w700,
+                                  color: dark ? AppColors.paper : AppColors.ink,
+                                ),
                         ),
                         if (widget.message != null) ...[
                           const SizedBox(height: 1),
@@ -197,12 +269,21 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
                             widget.message!,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: AppText.body(
-                              size: 11.5,
-                              color: dark
-                                  ? AppColors.paper.withValues(alpha: 0.75)
-                                  : AppColors.ink2,
-                            ),
+                            style: dune != null
+                                ? DuneText.body(
+                                    context,
+                                    size: 12.5,
+                                    height: 1.35,
+                                    color: dune.textMuted,
+                                  )
+                                : AppText.body(
+                                    size: 11.5,
+                                    color: dark
+                                        ? AppColors.paper.withValues(
+                                            alpha: 0.75,
+                                          )
+                                        : AppColors.ink2,
+                                  ),
                           ),
                         ],
                       ],
@@ -217,10 +298,12 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
                           _close();
                         },
                         style: TextButton.styleFrom(
-                          backgroundColor: dark
+                          backgroundColor: dune != null
+                              ? dune.accent
+                              : dark
                               ? AppColors.paper
                               : AppColors.paper2,
-                          foregroundColor: AppColors.ink,
+                          foregroundColor: dune?.background ?? AppColors.ink,
                           minimumSize: const Size(0, 34),
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                           shape: RoundedRectangleBorder(
@@ -241,7 +324,9 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
                       icon: Icon(
                         LucideIcons.x,
                         size: 14,
-                        color: dark
+                        color: dune != null
+                            ? dune.textMuted
+                            : dark
                             ? AppColors.paper.withValues(alpha: 0.7)
                             : AppColors.mut,
                       ),

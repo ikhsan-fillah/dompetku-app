@@ -98,6 +98,8 @@ class DraftLocalDataSource {
     'merchant': draft.merchant,
     'category_id': draft.categoryId,
     'payment_method': draft.paymentMethod?.name,
+    'payment_provider': draft.paymentProvider,
+    'note': draft.note,
     'detected_at': draft.detectedAt.toUtc().toIso8601String(),
     'status': draft.status.name,
     'dedupe_key': draft.dedupeKey,
@@ -115,6 +117,8 @@ class DraftLocalDataSource {
     paymentMethod: map['payment_method'] == null
         ? null
         : PaymentMethod.values.byName(map['payment_method'] as String),
+    paymentProvider: map['payment_provider'] as String?,
+    note: map['note'] as String?,
     detectedAt: DateTime.parse(map['detected_at'] as String),
     status: DraftStatus.values.byName(map['status'] as String),
     dedupeKey: map['dedupe_key'] as String,

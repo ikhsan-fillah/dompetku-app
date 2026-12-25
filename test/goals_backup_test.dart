@@ -77,13 +77,13 @@ void main() {
   setUp(() => database = _MemoryAppDatabase());
   tearDown(() => database.close());
 
-  test('skema v5 membuat tabel savings_goals', () async {
+  test('skema terbaru membuat tabel savings_goals', () async {
     final db = await database.database;
     final names = (await db.rawQuery(
       "SELECT name FROM sqlite_master WHERE type = 'table'",
     )).map((row) => row['name']).toSet();
 
-    expect(AppConstants.databaseVersion, 5);
+    expect(AppConstants.databaseVersion, 6);
     expect(names, contains(DatabaseTables.savingsGoals));
   });
 

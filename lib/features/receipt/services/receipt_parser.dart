@@ -1,10 +1,33 @@
+/// Satu baris barang di struk.
+class ReceiptItem {
+  const ReceiptItem({required this.name, required this.amount});
+
+  final String name;
+  final int amount;
+}
+
 /// Hasil penguraian teks struk. Semua field bisa kosong bila tidak terbaca.
 class ParsedReceipt {
-  const ParsedReceipt({this.merchant, this.date, this.total});
+  const ParsedReceipt({
+    this.merchant,
+    this.date,
+    this.total,
+    this.items = const [],
+  });
 
   final String? merchant;
   final DateTime? date;
   final int? total;
+
+  /// Barang yang terbaca di atas baris total. Bisa kosong atau tidak lengkap.
+  final List<ReceiptItem> items;
+
+  /// Jumlah harga barang sama persis dengan total terbaca. Daftar barang
+  /// hanya layak ditampilkan bila ini benar.
+  bool get itemsMatchTotal =>
+      items.isNotEmpty &&
+      total != null &&
+      items.fold<int>(0, (sum, item) => sum + item.amount) == total;
 
   bool get isComplete => merchant != null && date != null && total != null;
 }
@@ -92,6 +115,7 @@ class ReceiptParser {
       merchant: _merchant(lines),
       date: _date(lines),
       total: _total(lines),
+      items: _items(lines),
     );
   }
 
@@ -101,6 +125,72 @@ class ReceiptParser {
     final digits = withoutDecimals.replaceAll(RegExp(r'[^0-9]'), '');
     if (digits.isEmpty) return null;
     return int.tryParse(digits);
+  }
+
+  /// Baris yang menandai akhir daftar barang.
+  static const _itemStop = <String>[
+    'total',
+    'tunai',
+    'cash',
+    'kembali',
+    'change',
+    'ppn',
+    'pajak',
+    'tax',
+    'diskon',
+    'discount',
+    'hemat',
+    'bayar',
+    'debit',
+    'kredit',
+    'qris',
+  ];
+
+  static final _trailingAmount = RegExp(r'(\d[\d.,]*\d|\d)\s*$');
+
+  /// Barang: baris dengan nama (minimal tiga huruf) dan harga di ujung,
+  /// atau nama yang harganya ada di baris berikutnya. Berhenti di baris total,
+  /// tunai, kembalian, PPN, atau diskon.
+  List<ReceiptItem> _items(List<String> lines) {
+    final items = <ReceiptItem>[];
+    for (var i = 0; i < lines.length; i++) {
+      final line = lines[i];
+      final lower = line.toLowerCase();
+      if (_itemStop.any(lower.contains)) {
+        if (items.isNotEmpty) break;
+        continue;
+      }
+      if (_merchantNoise.any(lower.contains)) continue;
+      if (_isoDate.hasMatch(line) ||
+          _numericDate.hasMatch(line) ||
+          _namedDate.hasMatch(line)) {
+        continue;
+      }
+      final match = _trailingAmount.firstMatch(line);
+      if (match != null) {
+        final amount = parseAmountToken(match.group(1)!);
+        final name = line.substring(0, match.start).trim();
+        if (amount != null &&
+            amount >= 100 &&
+            _letter.allMatches(name).length >= 3) {
+          items.add(ReceiptItem(name: name, amount: amount));
+        }
+        continue;
+      }
+      if (_letter.allMatches(line).length >= 3 && i + 1 < lines.length) {
+        final next = lines[i + 1];
+        final isDate =
+            _isoDate.hasMatch(next) ||
+            _numericDate.hasMatch(next) ||
+            _namedDate.hasMatch(next);
+        final price = isDate ? null : _amountOnlyLine(next);
+        if (price != null) {
+          items.add(ReceiptItem(name: line, amount: price));
+          i++;
+        }
+      }
+    }
+    return items;
   }
 
   String? _merchant(List<String> lines) {

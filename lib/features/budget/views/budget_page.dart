@@ -19,14 +19,13 @@ import '../../../core/widgets/sort_chip.dart';
 import '../../transaction/widgets/transaction_form_sheet.dart';
 import '../../../core/i18n/app_language.dart';
 import '../controllers/budget_controller.dart';
+import '../widgets/budget_sort_filter.dart';
 import '../models/budget_view_model.dart';
 import '../services/budget_list_service.dart';
 import '../../../core/widgets/app_skeleton.dart';
 import '../../../core/widgets/motion.dart';
 import '../../../core/widgets/swipe_actions.dart';
 import '../../../core/widgets/app_toast.dart';
-import '../../../core/widgets/sort_filter_sheet.dart';
-import '../../../core/theme/category_style.dart';
 
 class BudgetPage extends GetView<BudgetController> {
   const BudgetPage({super.key});
@@ -40,6 +39,10 @@ class BudgetPage extends GetView<BudgetController> {
     }
     return 'Rp$buffer';
   }
+
+  /// Anggaran yang terlampaui membuka Tanda cacing; ubah lewat geser.
+  void _openWorm(BudgetViewModel item) =>
+      Get.toNamed(AppRoutes.wormAlert, arguments: {'budgetId': item.budget.id});
 
   Future<void> _openForm([BudgetViewModel? item]) async {
     await showTransactionSheet(
@@ -132,6 +135,27 @@ class BudgetPage extends GetView<BudgetController> {
               'Per kategori'.tr,
               style: AppText.body(size: 13, weight: FontWeight.w700),
             ),
+            if (items.isEmpty && controller.categoryFilter.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Column(
+                  children: [
+                    Text(
+                      'Tidak ada anggaran yang cocok'.tr,
+                      style: AppText.body(size: 13, color: AppColors.ink2),
+                    ),
+                    const SizedBox(height: 10),
+                    AppButton(
+                      expand: false,
+                      onPressed: () => controller.applySortFilter(
+                        controller.sort.value,
+                        <int>{},
+                      ),
+                      label: 'Atur ulang filter'.tr,
+                    ),
+                  ],
+                ),
+              ),
             for (var i = 0; i < items.length; i++)
               SwipeActions(
                 key: ValueKey('budget-${items[i].budget.id}'),
@@ -144,7 +168,9 @@ class BudgetPage extends GetView<BudgetController> {
                   money: _money,
                   categoryName: _categoryName(items[i]),
                   last: i == items.length - 1,
-                  onTap: () => _openForm(items[i]),
+                  onTap: () => items[i].remaining < 0
+                      ? _openWorm(items[i])
+                      : _openForm(items[i]),
                 ),
               ),
           ],
@@ -201,7 +227,7 @@ class _Header extends StatelessWidget {
             label: _sortChipLabel(controller.sort.value),
             activeCount: controller.categoryFilter.isEmpty ? 0 : 1,
             tooltip: 'Urutkan & saring'.tr,
-            onTap: () => _openSortFilter(context),
+            onTap: () => openBudgetSortFilter(context, controller),
           ),
         ),
         const SizedBox(width: 4),
@@ -214,42 +240,6 @@ class _Header extends StatelessWidget {
     );
   }
 }
-
-extension on _Header {
-  Future<void> _openSortFilter(BuildContext context) async {
-    final result = await showSortFilterSheet<BudgetSort>(
-      context,
-      value: SortFilterValue(
-        sort: controller.sort.value,
-        categoryIds: {...controller.categoryFilter},
-      ),
-      defaultSort: BudgetSort.persentaseTerpakaiTertinggi,
-      sortOptions: BudgetSort.values,
-      sortLabel: _sortLabel,
-      showAmount: false,
-      showDate: false,
-      categories: [
-        for (final category in controller.expenseCategories)
-          FilterCategory(
-            id: category.id!,
-            name: category.displayName,
-            iconKey: category.iconKey,
-            color: CategoryStyle.color(category.colorValue),
-          ),
-      ],
-    );
-    if (result == null) return;
-    controller.applySortFilter(result.sort, result.categoryIds);
-  }
-}
-
-String _sortLabel(BudgetSort sort) => switch (sort) {
-  BudgetSort.persentaseTerpakaiTertinggi => 'Terpakai tertinggi'.tr,
-  BudgetSort.sisaTerkecil => 'Sisa terkecil'.tr,
-  BudgetSort.limitTerbesar => 'Limit terbesar'.tr,
-  BudgetSort.namaAZ => 'Nama A-Z'.tr,
-  BudgetSort.namaZA => 'Nama Z-A'.tr,
-};
 
 String _sortChipLabel(BudgetSort sort) => switch (sort) {
   BudgetSort.persentaseTerpakaiTertinggi => 'Terpakai'.tr,

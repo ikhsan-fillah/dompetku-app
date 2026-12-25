@@ -50,6 +50,9 @@ CategoryModel _copy(
 }
 
 class _FakeCategoryRepository implements CategoryRepository {
+  @override
+  Future<Map<int, int>> transactionCounts() async => const {};
+
   final items = <CategoryModel>[];
   bool fail = false;
   int insertCalls = 0;

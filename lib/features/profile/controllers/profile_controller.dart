@@ -5,6 +5,8 @@ import 'package:get/get.dart';
 
 import '../../../core/i18n/app_language.dart';
 import '../../../core/services/local_data_reset_service.dart';
+import '../../../core/services/appearance_service.dart';
+import '../../../core/services/balance_privacy_service.dart';
 import '../../../core/services/shared_prefs_service.dart';
 import '../../../core/utils/display_name.dart';
 import '../../auth/controllers/auth_controller.dart';
@@ -12,6 +14,7 @@ import '../../transaction/repositories/transaction_repository.dart';
 import '../../widget/home_widget_service.dart';
 import '../../recurring/services/recurring_reminders.dart';
 import '../../drafts/services/draft_notifications.dart';
+import '../services/profile_cover_service.dart';
 
 class ProfileController extends GetxController {
   ProfileController(
@@ -54,6 +57,9 @@ class ProfileController extends GetxController {
 
   /// Jumlah semua transaksi tercatat; null sebelum dimuat atau bila gagal.
   final transactionCount = Rxn<int>();
+
+  /// Tanggal transaksi terawal, untuk "Mencatat sejak"; null bila belum ada.
+  final recordingSince = Rxn<DateTime>();
   final autoLockSeconds = 0.obs;
   final savingBiometric = false.obs;
   final savingAutoLock = false.obs;
@@ -125,6 +131,16 @@ class ProfileController extends GetxController {
     }
   }
 
+  /// "Mencatat sejak Mei 2026"; kosong bila belum ada transaksi.
+  String? get sinceLabel {
+    final since = recordingSince.value?.toLocal();
+    if (since == null) return null;
+    return 'Mencatat sejak @month @year'.trParams({
+      'month': AppLanguage.monthLong(since.month),
+      'year': '${since.year}',
+    });
+  }
+
   Future<void> loadTransactionCount() async {
     final repository = _transactions;
     if (repository == null) return;
@@ -132,6 +148,11 @@ class ProfileController extends GetxController {
       transactionCount.value = await repository.count();
     } catch (_) {
       transactionCount.value = null;
+    }
+    try {
+      recordingSince.value = await repository.firstTransactionDate();
+    } catch (_) {
+      recordingSince.value = null;
     }
   }
 
@@ -294,6 +315,9 @@ class ProfileController extends GetxController {
       biometricEnabled.value = false;
       themeMode.value = defaultThemeMode;
       _themeApplier(ThemeMode.light);
+      AppearanceService.resetIfRegistered();
+      BalancePrivacyService.resetIfRegistered();
+      await ProfileCoverService.resetIfRegistered();
       language.value = AppLanguage.defaultCode;
       _languageApplier(AppLanguage.defaultCode);
       displayName.value = '';

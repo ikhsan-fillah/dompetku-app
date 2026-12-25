@@ -52,6 +52,12 @@ class _Store implements RecurringStore {
   Future<void> update(RecurringRule rule) async {}
 }
 
+/// Nama aturan di daftar; kartu "Tagihan berikutnya" juga memuat namanya.
+Finder _inTile([int id = 1]) => find.descendant(
+  of: find.byKey(ValueKey('rule-$id')),
+  matching: find.text('Listrik'),
+);
+
 Future<void> _open(WidgetTester tester, _Store store) async {
   Get.put<RecurringController>(RecurringController(store));
   await tester.pumpWidget(const GetMaterialApp(home: RecurringPage()));
@@ -75,8 +81,9 @@ void main() {
   testWidgets('menampilkan item dengan nominal dan jadwal', (tester) async {
     await _open(tester, _Store([_rule()]));
 
-    expect(find.text('Listrik'), findsOneWidget);
-    expect(find.text('Rp 438.000'), findsOneWidget);
+    expect(_inTile(), findsOneWidget);
+    // Total keluar per bulan dan kartu tagihan berikutnya.
+    expect(find.text('Rp 438.000'), findsNWidgets(2));
     expect(find.text('Keluar per bulan'), findsOneWidget);
     expect(
       find.text('- Rp 438.000 · Bulanan · tiap tanggal 5'),
@@ -91,7 +98,7 @@ void main() {
     await _open(tester, _Store([_rule()]));
     expect(find.text('Edit'), findsNothing);
 
-    await tester.drag(find.text('Listrik'), const Offset(-300, 0));
+    await tester.drag(_inTile(), const Offset(-300, 0));
     await tester.pumpAndSettle();
 
     expect(find.text('Edit'), findsOneWidget);
@@ -105,7 +112,7 @@ void main() {
     await _open(tester, store);
 
     // Aksi hanya lewat geser kartu ke kiri.
-    await tester.drag(find.text('Listrik'), const Offset(-300, 0));
+    await tester.drag(_inTile(), const Offset(-300, 0));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Hapus'));
     await tester.runAsync(pumpEventQueue);
@@ -127,6 +134,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(store.toggled[1], isFalse);
-    expect(find.text('Listrik'), findsOneWidget);
+    expect(_inTile(), findsOneWidget);
   });
 }

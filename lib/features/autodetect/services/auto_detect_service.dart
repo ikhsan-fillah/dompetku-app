@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import '../../../core/constant/domain_enums.dart';
+import '../../../core/constant/payment_provider.dart';
 import '../../../core/services/data_refresh_service.dart';
 import '../../category/models/category_model.dart';
 import '../../category/repositories/category_repository.dart';
@@ -40,6 +41,20 @@ class AutoDetectService {
   final AutoDetectSettings _settings;
 
   StreamSubscription<dynamic>? _listener;
+
+  /// Jumlah draf yang masih menunggu, per nama sumber (mis. `GoPay`). Kosong
+  /// bila draf tidak bisa dibaca; halaman tetap tampil tanpa angka.
+  Future<Map<String, int>> pendingBySource() async {
+    try {
+      final counts = <String, int>{};
+      for (final draft in await _drafts.getPending()) {
+        counts.update(draft.source, (n) => n + 1, ifAbsent: () => 1);
+      }
+      return counts;
+    } catch (_) {
+      return const {};
+    }
+  }
 
   Future<bool> isAccessEnabled() async {
     try {
@@ -138,6 +153,10 @@ class AutoDetectService {
       if (categoryId == null) return;
       final now = DateTime.now();
       final merchant = draft.merchant?.trim();
+      final payment = paymentFromSource(
+        draft.source,
+        method: draft.paymentMethod,
+      );
       await transactions.insert(
         TransactionModel(
           type: draft.kind,
@@ -148,6 +167,8 @@ class AutoDetectService {
           transactionDate: draft.detectedAt.toLocal(),
           categoryId: categoryId,
           merchantOrSource: merchant ?? draft.source,
+          paymentMethod: payment.method,
+          paymentProvider: draft.paymentProvider ?? payment.provider,
           note: 'Dicatat otomatis dari notifikasi ${draft.source}',
           createdAt: now,
           updatedAt: now,
@@ -179,6 +200,7 @@ class AutoDetectService {
 
     final parsed = _parser.parse(packageName, text);
     if (parsed == null) return;
+    if ((await _settings.getOffSources()).contains(parsed.source)) return;
 
     final detectedAt = DateTime.fromMillisecondsSinceEpoch(
       postTime,

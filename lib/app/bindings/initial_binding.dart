@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:dompetku_app/core/utils/date_range.dart';
 
 import 'package:dompetku_app/features/recap/services/recap_calculation_service.dart';
 import 'package:dompetku_app/core/services/data_refresh_service.dart';
@@ -43,6 +44,7 @@ import 'package:dompetku_app/features/shell/controllers/main_shell_controller.da
 import 'package:dompetku_app/features/transaction/widgets/transaction_form_sheet.dart';
 import 'package:dompetku_app/features/goals/controllers/goals_controller.dart';
 import 'package:dompetku_app/features/goals/data/goal_repository.dart';
+import 'package:dompetku_app/features/calendar/data/no_spend_repository.dart';
 import '../../features/transaction/controllers/transaction_form_controller.dart';
 import '../../features/recurring/models/recurring_rule.dart';
 import '../../features/drafts/services/draft_notifications.dart';
@@ -99,6 +101,8 @@ class InitialBinding extends Bindings {
       RecurringReminderService(
         store: Get.find<RecurringRepositoryImpl>(),
         transactions: Get.find<TransactionRepository>(),
+        reminderMinutes: () =>
+            Get.find<SharedPrefsService>().getRecurringReminderMinutes(),
         dailyConfig: () async {
           final prefs = Get.find<SharedPrefsService>();
           return DailyReminderConfig(
@@ -276,13 +280,24 @@ class InitialBinding extends Bindings {
     };
     Get.put(auth, permanent: true);
     Get.lazyPut(() => CategoryController(Get.find()), fenix: true);
-    Get.lazyPut(() => TransactionController(Get.find()), fenix: true);
+    // Daftar Transaksi mulai dari bulan berjalan, seperti Beranda.
+    Get.lazyPut(
+      () => TransactionController(
+        Get.find(),
+        initialPreset: DateRangePreset.currentMonth,
+      ),
+      fenix: true,
+    );
     Get.lazyPut(() => BudgetController(Get.find()), fenix: true);
     Get.lazyPut<GoalRepository>(
       () => GoalRepositoryImpl(Get.find<AppDatabase>()),
       fenix: true,
     );
     Get.lazyPut(() => GoalsController(Get.find<GoalRepository>()), fenix: true);
+    Get.lazyPut<NoSpendRepository>(
+      () => NoSpendRepositoryImpl(Get.find<AppDatabase>()),
+      fenix: true,
+    );
     Get.lazyPut(
       () => DashboardController(Get.find(), Get.find(), Get.find()),
       fenix: true,

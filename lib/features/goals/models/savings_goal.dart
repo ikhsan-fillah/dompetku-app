@@ -8,6 +8,7 @@ class SavingsGoal {
     this.savedAmount = 0,
     this.targetDate,
     this.completedAt,
+    this.monthlyPercent,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -23,6 +24,10 @@ class SavingsGoal {
 
   /// Diisi saat terkumpul pertama kali mencapai target (perayaan sekali).
   final DateTime? completedAt;
+
+  /// Rencana sisihkan, 1 sampai 50 persen pemasukan per bulan; `null` bila
+  /// tidak dipakai.
+  final int? monthlyPercent;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -46,6 +51,8 @@ class SavingsGoal {
     bool clearTargetDate = false,
     DateTime? completedAt,
     bool clearCompletedAt = false,
+    int? monthlyPercent,
+    bool clearMonthlyPercent = false,
     DateTime? updatedAt,
   }) => SavingsGoal(
     id: id ?? this.id,
@@ -55,6 +62,9 @@ class SavingsGoal {
     savedAmount: savedAmount ?? this.savedAmount,
     targetDate: clearTargetDate ? null : targetDate ?? this.targetDate,
     completedAt: clearCompletedAt ? null : completedAt ?? this.completedAt,
+    monthlyPercent: clearMonthlyPercent
+        ? null
+        : monthlyPercent ?? this.monthlyPercent,
     createdAt: createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -67,6 +77,7 @@ class SavingsGoal {
     'saved_amount': savedAmount,
     'target_date': targetDate == null ? null : _dateKey(targetDate!),
     'completed_at': completedAt?.toUtc().toIso8601String(),
+    'monthly_percent': monthlyPercent,
     'created_at': createdAt.toUtc().toIso8601String(),
     'updated_at': updatedAt.toUtc().toIso8601String(),
   };
@@ -83,6 +94,7 @@ class SavingsGoal {
     completedAt: map['completed_at'] == null
         ? null
         : DateTime.parse(map['completed_at'] as String),
+    monthlyPercent: map['monthly_percent'] as int?,
     createdAt: DateTime.parse(map['created_at'] as String),
     updatedAt: DateTime.parse(map['updated_at'] as String),
   );

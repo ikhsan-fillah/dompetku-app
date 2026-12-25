@@ -1,6 +1,7 @@
 /// Aturan input nominal rupiah dari keypad. Nominal disimpan sebagai deretan digit.
 abstract final class AmountInput {
-  static const maxDigits = 12;
+  /// Sembilan digit: di bawah satu miliar rupiah.
+  static const maxDigits = 9;
 
   /// Menerapkan satu tombol keypad (0-9, 000, atau ⌫) pada [current].
   static String apply(String current, String key) {

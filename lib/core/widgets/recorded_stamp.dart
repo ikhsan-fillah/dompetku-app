@@ -42,9 +42,15 @@ class _RecordedStampState extends State<RecordedStamp>
   Timer? _timer;
   bool _active = false;
 
+  bool _checked = false;
+
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Baris di tab yang tersembunyi tidak boleh mengambil cap milik halaman
+    // yang sedang dilihat.
+    if (_checked || !TickerMode.valuesOf(context).enabled) return;
+    _checked = true;
     if (NewItemSignal.takeTransaction(widget.transactionId)) {
       _active = true;
       _timer = Timer(widget.startDelay, _play);

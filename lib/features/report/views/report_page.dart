@@ -1,17 +1,23 @@
 import 'package:flutter/material.dart';
+
+import '../../../core/theme/skin.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/i18n/app_language.dart';
 import '../../../core/state/resource_state.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/theme/app_text.dart';
-import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/skin_card.dart';
 import '../../../core/widgets/app_progress_bar.dart';
+import '../../../core/widgets/app_bar_icon_button.dart';
+import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/app_title_bar.dart';
+import '../../../core/services/appearance_service.dart';
+import '../../../core/theme/dune/dune_theme.dart';
 import '../../trend/widgets/report_trend_card.dart';
 import '../controllers/report_controller.dart';
+import '../widgets/payment_breakdown_card.dart';
+import 'dune_report_page.dart';
 import '../widgets/report_visuals.dart';
 import '../../../core/widgets/app_skeleton.dart';
 import '../../../core/widgets/motion.dart';
@@ -32,6 +38,11 @@ class _ReportPageState extends State<ReportPage> {
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => controller.loadMonth(DateTime.now()),
     );
+  }
+
+  Future<void> _export() async {
+    final error = await controller.exportMonth();
+    if (error != null) AppToast.show(title: error, kind: ToastKind.error);
   }
 
   String _money(int value) {
@@ -65,61 +76,78 @@ class _ReportPageState extends State<ReportPage> {
   );
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(
-      child: Column(
-        children: [
-          AppTitleBar(title: 'Laporan'.tr),
-          const SizedBox(height: AppSpacing.gap),
-          Expanded(
-            child: Obx(() {
-              final current = controller.state.value;
-              return switch (current.status) {
-                ResourceStatus.idle || ResourceStatus.loading => _WithSwitcher(
-                  switcher: _switcher(),
-                  child: const ListSkeleton(),
-                ),
-                ResourceStatus.empty => _WithSwitcher(
-                  switcher: _switcher(),
-                  child: _Message(
-                    icon: LucideIcons.chartColumn,
-                    text: 'Belum ada transaksi pada bulan ini'.tr,
-                    action: 'Muat ulang'.tr,
-                    onTap: controller.reload,
-                  ),
-                ),
-                ResourceStatus.error => _WithSwitcher(
-                  switcher: _switcher(),
-                  child: _Message(
-                    icon: LucideIcons.circleAlert,
-                    text: current.message ?? 'Gagal memuat laporan.'.tr,
-                    action: 'Coba lagi'.tr,
-                    onTap: controller.reload,
-                  ),
-                ),
-                ResourceStatus.success => RefreshIndicator(
-                  color: AppColors.ink,
-                  onRefresh: controller.reload,
-                  child: _Summary(
-                    switcher: _switcher(),
-                    data: current.data!,
-                    isCurrentMonth: _isCurrentMonth(controller.month.value),
-                    previousLabel: AppLanguage.monthShort(
-                      DateTime(
-                        controller.month.value.year,
-                        controller.month.value.month - 1,
-                      ).month,
+  Widget build(BuildContext context) => AppearanceBuilder(
+    builder: (context, appearance) => appearance.isDune
+        ? DuneScope(
+            isDay: appearance == Appearance.duneDay,
+            child: const DuneReportPage(),
+          )
+        : Scaffold(
+            body: SafeArea(
+              child: Column(
+                children: [
+                  AppTitleBar(
+                    title: 'Laporan'.tr,
+                    action: AppBarIconButton(
+                      tooltip: 'Ekspor laporan'.tr,
+                      icon: LucideIcons.download,
+                      onPressed: _export,
                     ),
-                    money: _money,
                   ),
-                ),
-              };
-            }),
+                  const SizedBox(height: AppSpacing.gap),
+                  Expanded(child: _body(context)),
+                ],
+              ),
+            ),
           ),
-        ],
-      ),
-    ),
   );
+
+  Widget _body(BuildContext context) {
+    final skin = Skin.of(context);
+    return Obx(() {
+      final current = controller.state.value;
+      return switch (current.status) {
+        ResourceStatus.idle || ResourceStatus.loading => _WithSwitcher(
+          switcher: _switcher(),
+          child: const ListSkeleton(),
+        ),
+        ResourceStatus.empty => _WithSwitcher(
+          switcher: _switcher(),
+          child: _Message(
+            icon: LucideIcons.chartColumn,
+            text: 'Belum ada transaksi pada bulan ini'.tr,
+            action: 'Muat ulang'.tr,
+            onTap: controller.reload,
+          ),
+        ),
+        ResourceStatus.error => _WithSwitcher(
+          switcher: _switcher(),
+          child: _Message(
+            icon: LucideIcons.circleAlert,
+            text: current.message ?? 'Gagal memuat laporan.'.tr,
+            action: 'Coba lagi'.tr,
+            onTap: controller.reload,
+          ),
+        ),
+        ResourceStatus.success => RefreshIndicator(
+          color: skin.ink,
+          onRefresh: controller.reload,
+          child: _Summary(
+            switcher: _switcher(),
+            data: current.data!,
+            isCurrentMonth: _isCurrentMonth(controller.month.value),
+            previousLabel: AppLanguage.monthShort(
+              DateTime(
+                controller.month.value.year,
+                controller.month.value.month - 1,
+              ).month,
+            ),
+            money: _money,
+          ),
+        ),
+      };
+    });
+  }
 }
 
 /// Saat memuat, kosong, atau galat: pemilih bulan tetap di kartu yang sama
@@ -135,8 +163,7 @@ class _WithSwitcher extends StatelessWidget {
     children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-        child: AppCard(
-          margin: EdgeInsets.zero,
+        child: SkinCard(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
           child: switcher,
         ),
@@ -166,8 +193,7 @@ class _Summary extends StatelessWidget {
     final summary = data.summary;
     final remaining = summary.remainingBudget;
     final cards = <Widget>[
-      AppCard(
-        margin: EdgeInsets.zero,
+      SkinCard(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
         child: Column(
           children: [
@@ -230,6 +256,17 @@ class _Summary extends StatelessWidget {
         total: summary.expense,
         money: money,
       ),
+      if (PaymentBreakdownList.worthShowing(data.paymentGroups)) ...[
+        const SizedBox(height: 14),
+        _SectionCard(
+          title: 'Metode pembayaran'.tr,
+          child: PaymentBreakdownList(
+            groups: data.paymentGroups,
+            total: summary.expense,
+            money: money,
+          ),
+        ),
+      ],
     ];
     // Kartu pertama (berisi pemilih bulan) tidak dianimasikan supaya pemilih
     // tidak ikut bergeser setiap ganti bulan.
@@ -253,18 +290,23 @@ class _SectionCard extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => AppCard(
-    margin: EdgeInsets.zero,
-    padding: const EdgeInsets.all(16),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: AppText.body(size: 13, weight: FontWeight.w700)),
-        const SizedBox(height: 14),
-        child,
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final skin = Skin.of(context);
+    return SkinCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: skin.body(context, size: 13, weight: FontWeight.w700),
+          ),
+          const SizedBox(height: 14),
+          child,
+        ],
+      ),
+    );
+  }
 }
 
 class _ChangeInsight extends StatelessWidget {
@@ -306,18 +348,19 @@ class _ChangeInsight extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final skin = Skin.of(context);
     final neutral = isEmptyMonth || !hasPrevious || change.abs() < 0.005;
     final decreased = change < 0;
     final background = neutral
-        ? AppColors.paper2
+        ? skin.well
         : decreased
-        ? AppColors.earnSoft
-        : AppColors.spendSoft;
+        ? skin.earnSoft
+        : skin.spendSoft;
     final foreground = neutral
-        ? AppColors.ink2
+        ? skin.ink2
         : decreased
-        ? AppColors.earn
-        : AppColors.spend;
+        ? skin.earn
+        : skin.spend;
     final icon = neutral
         ? LucideIcons.minus
         : decreased
@@ -337,7 +380,8 @@ class _ChangeInsight extends StatelessWidget {
           Expanded(
             child: Text(
               _message(),
-              style: AppText.body(
+              style: skin.body(
+                context,
                 size: 12,
                 weight: FontWeight.w700,
                 color: foreground,
@@ -357,44 +401,47 @@ class _BudgetRemaining extends StatelessWidget {
   final bool negative;
 
   @override
-  Widget build(BuildContext context) => AppCard(
-    margin: EdgeInsets.zero,
-    padding: const EdgeInsets.all(16),
-    child: Row(
-      children: [
-        Container(
-          width: 36,
-          height: 36,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: negative ? AppColors.spendSoft : AppColors.earnSoft,
-            borderRadius: BorderRadius.circular(AppRadius.smallButton),
+  Widget build(BuildContext context) {
+    final skin = Skin.of(context);
+    return SkinCard(
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: negative ? skin.spendSoft : skin.earnSoft,
+              borderRadius: BorderRadius.circular(AppRadius.smallButton),
+            ),
+            child: Icon(
+              LucideIcons.chartPie,
+              size: 18,
+              color: negative ? skin.spend : skin.earn,
+            ),
           ),
-          child: Icon(
-            LucideIcons.chartPie,
-            size: 18,
-            color: negative ? AppColors.spend : AppColors.earn,
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              'Sisa anggaran'.tr,
+              style: skin.body(context, size: 12, weight: FontWeight.w700),
+            ),
           ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Text(
-            'Sisa anggaran'.tr,
-            style: AppText.body(size: 12, weight: FontWeight.w700),
+          Text(
+            value,
+            style: skin.mono(
+              context,
+              size: 14,
+              weight: FontWeight.w600,
+              color: negative ? skin.spend : skin.earn,
+              letterSpacing: 0,
+            ),
           ),
-        ),
-        Text(
-          value,
-          style: AppText.mono(
-            size: 14,
-            weight: FontWeight.w600,
-            color: negative ? AppColors.spend : AppColors.earn,
-            letterSpacing: 0,
-          ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }
 
 class _SpendingStats extends StatelessWidget {
@@ -451,39 +498,46 @@ class _StatRow extends StatelessWidget {
   final String value;
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Container(
-        width: 34,
-        height: 34,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: AppColors.paper2,
-          borderRadius: BorderRadius.circular(AppRadius.smallButton),
+  Widget build(BuildContext context) {
+    final skin = Skin.of(context);
+    return Row(
+      children: [
+        Container(
+          width: 34,
+          height: 34,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: skin.well,
+            borderRadius: BorderRadius.circular(AppRadius.smallButton),
+          ),
+          child: Icon(icon, size: 17, color: skin.ink),
         ),
-        child: Icon(icon, size: 17, color: AppColors.ink),
-      ),
-      const SizedBox(width: 10),
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label, style: AppText.body(size: 10.5, color: AppColors.mut)),
-            Text(
-              value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppText.mono(
-                size: 12.5,
-                weight: FontWeight.w500,
-                letterSpacing: 0,
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: skin.body(context, size: 10.5, color: skin.mut),
               ),
-            ),
-          ],
+              Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: skin.mono(
+                  context,
+                  size: 12.5,
+                  weight: FontWeight.w500,
+                  letterSpacing: 0,
+                ),
+              ),
+            ],
+          ),
         ),
-      ),
-    ],
-  );
+      ],
+    );
+  }
 }
 
 class _CategoryBreakdown extends StatelessWidget {
@@ -498,28 +552,31 @@ class _CategoryBreakdown extends StatelessWidget {
   final String Function(int) money;
 
   @override
-  Widget build(BuildContext context) => _SectionCard(
-    title: 'Rincian pengeluaran'.tr,
-    child: Column(
-      children: [
-        if (items.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                'Belum ada pengeluaran pada bulan ini.'.tr,
-                style: AppText.body(size: 12, color: AppColors.ink2),
+  Widget build(BuildContext context) {
+    final skin = Skin.of(context);
+    return _SectionCard(
+      title: 'Rincian pengeluaran'.tr,
+      child: Column(
+        children: [
+          if (items.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Belum ada pengeluaran pada bulan ini.'.tr,
+                  style: skin.body(context, size: 12, color: skin.ink2),
+                ),
               ),
             ),
-          ),
-        for (var index = 0; index < items.length; index++) ...[
-          _CategoryRow(item: items[index], total: total, money: money),
-          if (index < items.length - 1) const SizedBox(height: 14),
+          for (var index = 0; index < items.length; index++) ...[
+            _CategoryRow(item: items[index], total: total, money: money),
+            if (index < items.length - 1) const SizedBox(height: 14),
+          ],
         ],
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }
 
 class _CategoryRow extends StatelessWidget {
@@ -535,6 +592,7 @@ class _CategoryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final skin = Skin.of(context);
     final share = total <= 0 ? 0.0 : item.amount / total;
     final color = Color(item.colorValue);
     return Column(
@@ -556,12 +614,13 @@ class _CategoryRow extends StatelessWidget {
                 item.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: AppText.body(size: 12, weight: FontWeight.w600),
+                style: skin.body(context, size: 12, weight: FontWeight.w600),
               ),
             ),
             Text(
               money(item.amount),
-              style: AppText.mono(
+              style: skin.mono(
+                context,
                 size: 12,
                 weight: FontWeight.w700,
                 letterSpacing: 0,
@@ -576,7 +635,7 @@ class _CategoryRow extends StatelessWidget {
           '@percent% dari pengeluaran'.trParams({
             'percent': '${(share * 100).round()}',
           }),
-          style: AppText.body(size: 10.5, color: AppColors.mut),
+          style: skin.body(context, size: 10.5, color: skin.mut),
         ),
       ],
     );
@@ -597,30 +656,34 @@ class _Message extends StatelessWidget {
   final Future<void> Function() onTap;
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 40, color: AppColors.ink),
-        const SizedBox(height: 12),
-        Text(
-          text,
-          textAlign: TextAlign.center,
-          style: AppText.body(size: 13, color: AppColors.ink2),
-        ),
-        TextButton(
-          onPressed: onTap,
-          style: TextButton.styleFrom(foregroundColor: AppColors.ink),
-          child: Text(
-            action,
-            style: AppText.body(
-              size: 13,
-              weight: FontWeight.w700,
-              color: AppColors.ink,
+  Widget build(BuildContext context) {
+    final skin = Skin.of(context);
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 40, color: skin.ink),
+          const SizedBox(height: 12),
+          Text(
+            text,
+            textAlign: TextAlign.center,
+            style: skin.body(context, size: 13, color: skin.ink2),
+          ),
+          TextButton(
+            onPressed: onTap,
+            style: TextButton.styleFrom(foregroundColor: skin.ink),
+            child: Text(
+              action,
+              style: skin.body(
+                context,
+                size: 13,
+                weight: FontWeight.w700,
+                color: skin.ink,
+              ),
             ),
           ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }

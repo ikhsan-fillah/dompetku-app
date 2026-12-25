@@ -6,13 +6,16 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../app/routes/app_routes.dart';
 import '../../../core/constant/app_constant.dart';
 import '../../../core/constant/domain_enums.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/dune/dune_tokens.dart';
+import '../../../core/theme/skin.dart';
+import '../../../core/widgets/auth_scaffold.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/theme/app_text.dart';
 import '../../../core/utils/display_name.dart';
 import '../../profile/controllers/profile_controller.dart';
 import '../utils/greeting.dart';
 import '../controllers/auth_controller.dart';
+import '../widgets/dune_auth.dart';
+import '../widgets/dune_auth_screens.dart';
 
 /// Halaman Unlock Biometrik & Layar Terkunci sesuai Mockup 4 & 5:
 /// - Unlock: sapaan sesuai jam, "Selamat datang kembali", kartu angka tersamar,
@@ -26,9 +29,13 @@ class BiometricUnlockPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final auth = Get.find<AuthController>();
 
-    return Scaffold(
-      backgroundColor: AppColors.paper,
-      body: SafeArea(
+    return AuthModeSwitch(
+      dune: (context) => Obx(
+        () => auth.isLockedOut
+            ? _LockedOutView(auth: auth)
+            : _DuneUnlockView(auth: auth),
+      ),
+      classic: (context) => AuthFrame(
         child: Obx(() {
           if (auth.isLockedOut) {
             return _LockedOutView(auth: auth);
@@ -38,6 +45,41 @@ class BiometricUnlockPage extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Gerbang terkunci bergaya Dune (L05).
+class _DuneUnlockView extends StatefulWidget {
+  const _DuneUnlockView({required this.auth});
+
+  final AuthController auth;
+
+  @override
+  State<_DuneUnlockView> createState() => _DuneUnlockViewState();
+}
+
+class _DuneUnlockViewState extends State<_DuneUnlockView> {
+  late final Future<bool> _hasPin = widget.auth.hasPin();
+
+  Future<void> _unlock() async {
+    final success = await widget.auth.unlockWithBiometric();
+    if (success && mounted) Get.offAllNamed(AppRoutes.home);
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<bool>(
+    future: _hasPin,
+    builder: (context, snapshot) => Obx(() {
+      final status = widget.auth.biometricStatus.value;
+      return DuneLockScreen(
+        busy: status == BiometricStatus.authenticating,
+        failed: status == BiometricStatus.failed,
+        failures: widget.auth.biometricFailureCount.value,
+        hasPin: snapshot.data == true,
+        onUnlock: _unlock,
+        onUsePin: () => Get.offAllNamed(AppRoutes.pinUnlock),
+      );
+    }),
+  );
 }
 
 /// Tampilan Buka Kunci: sapaan sesuai jam, kartu angka tersamar, dan tombol
@@ -92,16 +134,18 @@ class _UnlockView extends StatelessWidget {
                   Text(
                     '${timeGreeting(DateTime.now())}, ${_greetingName()}'
                         .toUpperCase(),
-                    style: AppText.mono(
+                    style: Skin.of(context).mono(
+                      context,
                       size: 12,
-                      color: AppColors.ink2,
+                      color: Skin.of(context).ink2,
                       letterSpacing: 0.9,
                     ),
                   ),
                   const SizedBox(height: 10),
                   Text.rich(
                     _title('Selamat datang kembali'.tr),
-                    style: AppText.display(
+                    style: Skin.of(context).display(
+                      context,
                       size: 44,
                       weight: FontWeight.w400,
                       height: 1.04,
@@ -111,7 +155,9 @@ class _UnlockView extends StatelessWidget {
                   const SizedBox(height: 12),
                   Text(
                     'Verifikasi untuk membuka'.tr,
-                    style: AppText.body(size: 15, color: AppColors.ink2),
+                    style: Skin.of(
+                      context,
+                    ).body(context, size: 15, color: Skin.of(context).ink2),
                   ),
                   const SizedBox(height: 28),
                   const _MaskedSummary(),
@@ -119,18 +165,19 @@ class _UnlockView extends StatelessWidget {
                   Row(
                     children: [
                       const SizedBox(width: 4),
-                      const Icon(
+                      Icon(
                         LucideIcons.eyeOff,
                         size: 14,
-                        color: AppColors.ink2,
+                        color: Skin.of(context).ink2,
                       ),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
                           'Data keuanganmu tetap tersembunyi'.tr,
-                          style: AppText.body(
+                          style: Skin.of(context).body(
+                            context,
                             size: 12.5,
-                            color: AppColors.ink2,
+                            color: Skin.of(context).ink2,
                           ),
                         ),
                       ),
@@ -159,42 +206,59 @@ class _BrandRow extends StatelessWidget {
         height: 36,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: AppColors.ink,
+          color: Skin.of(context).pick,
           borderRadius: BorderRadius.circular(10),
         ),
         child: Text(
           'T',
-          style: AppText.display(
-            size: 20,
-            weight: FontWeight.w700,
-            color: AppColors.paper,
-          ).copyWith(fontVariations: const [FontVariation('opsz', 12)]),
+          style: Skin.of(context)
+              .display(
+                context,
+                size: 20,
+                weight: FontWeight.w700,
+                color: Skin.of(context).onInk,
+              )
+              .copyWith(fontVariations: const [FontVariation('opsz', 12)]),
         ),
       ),
       const SizedBox(width: 10),
-      Text('Tally', style: AppText.display(size: 20)),
-      const Spacer(),
-      Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: AppColors.card,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: AppColors.line),
+      Flexible(
+        child: Text(
+          'Tally',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: Skin.of(context).display(context, size: 20),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(LucideIcons.lock, size: 14, color: AppColors.ink2),
-            const SizedBox(width: 6),
-            Text(
-              'Terkunci'.tr,
-              style: AppText.body(
-                size: 12,
-                weight: FontWeight.w700,
-                color: AppColors.ink2,
+      ),
+      const Spacer(),
+      Flexible(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: Skin.of(context).card,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: Skin.of(context).line),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(LucideIcons.lock, size: 14, color: Skin.of(context).ink2),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  'Terkunci'.tr,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Skin.of(context).body(
+                    context,
+                    size: 12,
+                    weight: FontWeight.w700,
+                    color: Skin.of(context).ink2,
+                  ),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     ],
@@ -211,9 +275,9 @@ class _MaskedSummary extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
       decoration: BoxDecoration(
-        color: AppColors.card,
+        color: Skin.of(context).card,
         borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(color: AppColors.line),
+        border: Border.all(color: Skin.of(context).line),
       ),
       child: Column(
         children: [
@@ -225,12 +289,15 @@ class _MaskedSummary extends StatelessWidget {
                   Expanded(
                     child: Text(
                       labels[i],
-                      style: AppText.body(size: 13, color: AppColors.ink2),
+                      style: Skin.of(
+                        context,
+                      ).body(context, size: 13, color: Skin.of(context).ink2),
                     ),
                   ),
                   Text(
                     'Rp ••••••',
-                    style: AppText.mono(
+                    style: Skin.of(context).mono(
+                      context,
                       size: 14,
                       weight: FontWeight.w500,
                       letterSpacing: 1.6,
@@ -240,7 +307,7 @@ class _MaskedSummary extends StatelessWidget {
               ),
             ),
             if (i < labels.length - 1)
-              const Divider(height: 1, thickness: 1, color: AppColors.line2),
+              Divider(height: 1, thickness: 1, color: Skin.of(context).line2),
           ],
         ],
       ),
@@ -284,7 +351,9 @@ class _UnlockControls extends StatelessWidget {
                   width: 128,
                   height: 128,
                   decoration: BoxDecoration(
-                    color: isFailed ? AppColors.spendSoft : AppColors.paper2,
+                    color: isFailed
+                        ? Skin.of(context).spendSoft
+                        : Skin.of(context).well,
                     shape: BoxShape.circle,
                   ),
                   alignment: Alignment.center,
@@ -292,7 +361,9 @@ class _UnlockControls extends StatelessWidget {
                     width: 104,
                     height: 104,
                     decoration: BoxDecoration(
-                      color: isFailed ? AppColors.spend : AppColors.ink,
+                      color: isFailed
+                          ? Skin.of(context).alert
+                          : Skin.of(context).pick,
                       shape: BoxShape.circle,
                       boxShadow: const [
                         BoxShadow(
@@ -304,18 +375,20 @@ class _UnlockControls extends StatelessWidget {
                     ),
                     alignment: Alignment.center,
                     child: isBusy
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 32,
                             height: 32,
                             child: CircularProgressIndicator(
                               strokeWidth: 2.5,
-                              color: AppColors.paper,
+                              color: Skin.of(context).onInk,
                             ),
                           )
                         : Icon(
                             LucideIcons.fingerprint,
                             size: 52,
-                            color: isFailed ? Colors.white : AppColors.paper,
+                            color: isFailed
+                                ? Colors.white
+                                : Skin.of(context).onInk,
                           ),
                   ),
                 ),
@@ -341,9 +414,11 @@ class _UnlockControls extends StatelessWidget {
                   shape: BoxShape.circle,
                   color: isAvailable
                       ? Colors.transparent
-                      : AppColors.spend.withValues(alpha: 0.6),
+                      : Skin.of(context).alert.withValues(alpha: 0.6),
                   border: Border.all(
-                    color: isAvailable ? AppColors.mut : AppColors.spend,
+                    color: isAvailable
+                        ? Skin.of(context).mut
+                        : Skin.of(context).alert,
                     width: 1.5,
                   ),
                 ),
@@ -355,7 +430,9 @@ class _UnlockControls extends StatelessWidget {
         Text(
           'Ketuk ikon sidik jari untuk memulai'.tr,
           textAlign: TextAlign.center,
-          style: AppText.body(size: 13, color: AppColors.ink2),
+          style: Skin.of(
+            context,
+          ).body(context, size: 13, color: Skin.of(context).ink2),
         ),
         FutureBuilder<bool>(
           future: auth.hasPin(),
@@ -365,11 +442,14 @@ class _UnlockControls extends StatelessWidget {
               onPressed: () => Get.offAllNamed(AppRoutes.pinUnlock),
               child: Text(
                 'Pakai PIN'.tr,
-                style: AppText.body(
-                  size: 14,
-                  weight: FontWeight.w700,
-                  color: AppColors.ink,
-                ).copyWith(decoration: TextDecoration.underline),
+                style: Skin.of(context)
+                    .body(
+                      context,
+                      size: 14,
+                      weight: FontWeight.w700,
+                      color: Skin.of(context).ink,
+                    )
+                    .copyWith(decoration: TextDecoration.underline),
               ),
             );
           },
@@ -378,9 +458,10 @@ class _UnlockControls extends StatelessWidget {
         Text(
           '5 kali gagal = terkunci 5:00'.tr,
           textAlign: TextAlign.center,
-          style: AppText.mono(
+          style: Skin.of(context).mono(
+            context,
             size: 11,
-            color: AppColors.ink2,
+            color: Skin.of(context).ink2,
             letterSpacing: 0,
           ),
         ),
@@ -445,6 +526,9 @@ class _LockedOutViewState extends State<_LockedOutView> {
 
   @override
   Widget build(BuildContext context) {
+    if (DuneTokens.maybeOf(context) != null) {
+      return DuneLockedOutScreen(remaining: _formatDuration(_remaining));
+    }
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
@@ -457,14 +541,14 @@ class _LockedOutViewState extends State<_LockedOutView> {
               width: 84,
               height: 84,
               decoration: BoxDecoration(
-                color: AppColors.spendSoft,
+                color: Skin.of(context).spendSoft,
                 borderRadius: BorderRadius.circular(24),
               ),
               alignment: Alignment.center,
-              child: const Icon(
+              child: Icon(
                 LucideIcons.lock,
                 size: 38,
-                color: AppColors.spend,
+                color: Skin.of(context).alert,
               ),
             ),
             const SizedBox(height: 28),
@@ -473,7 +557,7 @@ class _LockedOutViewState extends State<_LockedOutView> {
             Text(
               'Jeda sebentar.'.tr,
               textAlign: TextAlign.center,
-              style: AppText.display(size: 28, height: 1.2),
+              style: Skin.of(context).display(context, size: 28, height: 1.2),
             ),
             const SizedBox(height: 12),
 
@@ -482,7 +566,12 @@ class _LockedOutViewState extends State<_LockedOutView> {
               'Terlalu banyak percobaan biometrik. Demi keamanan, coba lagi setelah hitung mundur selesai.'
                   .tr,
               textAlign: TextAlign.center,
-              style: AppText.body(size: 13, color: AppColors.ink2, height: 1.5),
+              style: Skin.of(context).body(
+                context,
+                size: 13,
+                color: Skin.of(context).ink2,
+                height: 1.5,
+              ),
             ),
             const SizedBox(height: 36),
 
@@ -490,10 +579,11 @@ class _LockedOutViewState extends State<_LockedOutView> {
             Text(
               _formatDuration(_remaining),
               textAlign: TextAlign.center,
-              style: AppText.display(
+              style: Skin.of(context).display(
+                context,
                 size: 56,
                 weight: FontWeight.w700,
-                color: AppColors.spend,
+                color: Skin.of(context).alert,
                 letterSpacing: -1,
               ),
             ),
@@ -503,7 +593,9 @@ class _LockedOutViewState extends State<_LockedOutView> {
             Text(
               'Data keuanganmu tetap tersembunyi'.tr,
               textAlign: TextAlign.center,
-              style: AppText.body(size: 12.5, color: AppColors.mut),
+              style: Skin.of(
+                context,
+              ).body(context, size: 12.5, color: Skin.of(context).mut),
             ),
           ],
         ),

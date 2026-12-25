@@ -1,11 +1,20 @@
 import '../../../core/utils/haptics.dart';
 
 import 'package:flutter/material.dart';
+
+import '../../../core/widgets/dune/dune_motion.dart';
+import '../widgets/recap_palette.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/i18n/app_language.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/services/appearance_service.dart';
+import '../../../core/theme/dune/dune_theme.dart';
+import '../../../core/widgets/dune/dune_list.dart';
+import '../../../core/widgets/dune/dune_page.dart';
+import '../../../core/widgets/dune/dune_scene.dart';
+import '../../../core/theme/dune/dune_icons.dart';
+import 'dune_recaps_view.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/utils/formatter.dart';
@@ -90,9 +99,70 @@ class _RecapsPageState extends State<RecapsPage> {
       _data.any((e) => e.transactionDate.toLocal().year == year);
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => AppearanceBuilder(
+    builder: (context, appearance) => appearance.isDune
+        ? DuneScope(
+            isDay: appearance == Appearance.duneDay,
+            child: Builder(
+              builder: (context) => DunePage(
+                title: 'Rekap'.tr,
+                scene: DuneScene.rekapDaftar,
+                child: _duneBody(context),
+              ),
+            ),
+          )
+        : _classic(),
+  );
+
+  Widget _duneBody(BuildContext context) {
+    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_error != null) {
+      return Center(
+        child: DuneMessage(icon: DuneIcons.peringatan, title: _error!),
+      );
+    }
+    final first = _firstYear;
+    if (first == null) {
+      return Center(
+        child: DuneMessage(
+          icon: DuneIcons.rekap,
+          title:
+              'Belum ada rekap. Tambahkan transaksi untuk melihat bulan pertamamu.'
+                  .tr,
+        ),
+      );
+    }
+    final isCurrentYear = _year == _now.year;
+    final lastMonth = isCurrentYear ? _now.month : 12;
+    final months = [
+      for (var m = 1; m <= 12; m++)
+        _recaps.monthly(_data, year: _year, month: m, now: _now),
+    ];
+    return DuneRecapsView(
+      years: [for (var y = first; y <= _now.year; y++) y],
+      year: _year,
+      currentYear: _now.year,
+      currentMonth: _now.month,
+      hasData: _hasData,
+      onSelectYear: (y) => setState(() => _year = y),
+      months: months,
+      previousDecember: _recaps.monthly(
+        _data,
+        year: _year - 1,
+        month: 12,
+        now: _now,
+      ),
+      active: [
+        for (var m = 1; m <= lastMonth; m++)
+          if (months[m - 1].hasData) months[m - 1],
+      ],
+      topName: _topName,
+    );
+  }
+
+  Widget _classic() {
     return Scaffold(
-      backgroundColor: AppColors.paper,
+      backgroundColor: RecapPalette.paper,
       body: SafeArea(
         child: Column(
           children: [
@@ -108,7 +178,7 @@ class _RecapsPageState extends State<RecapsPage> {
     if (_loading) return const Center(child: CircularProgressIndicator());
     if (_error != null) {
       return Center(
-        child: Text(_error!, style: AppText.body(color: AppColors.spend)),
+        child: Text(_error!, style: AppText.body(color: RecapPalette.spend)),
       );
     }
     final first = _firstYear;
@@ -120,7 +190,7 @@ class _RecapsPageState extends State<RecapsPage> {
             'Belum ada rekap. Tambahkan transaksi untuk melihat bulan pertamamu.'
                 .tr,
             textAlign: TextAlign.center,
-            style: AppText.body(size: 13, color: AppColors.mut),
+            style: AppText.body(size: 13, color: RecapPalette.mut),
           ),
         ),
       );
@@ -217,7 +287,7 @@ class _RecapsPageState extends State<RecapsPage> {
               Expanded(
                 child: Text(
                   'BULAN · @year'.trParams({'year': '$_year'}),
-                  style: AppText.monoLabel(color: AppColors.mut),
+                  style: AppText.monoLabel(color: RecapPalette.mut),
                 ),
               ),
               Flexible(
@@ -225,7 +295,7 @@ class _RecapsPageState extends State<RecapsPage> {
                   'persen = dibanding bulan sebelumnya'.tr,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppText.body(size: 10.5, color: AppColors.mut),
+                  style: AppText.body(size: 10.5, color: RecapPalette.mut),
                 ),
               ),
             ],
@@ -326,7 +396,7 @@ class _Pill extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: selected ? AppColors.ink : AppColors.paper2,
+          color: selected ? RecapPalette.ink : RecapPalette.paper2,
           borderRadius: BorderRadius.circular(999),
         ),
         child: Text(
@@ -335,8 +405,8 @@ class _Pill extends StatelessWidget {
             size: 12,
             weight: FontWeight.w700,
             color: selected
-                ? AppColors.paper
-                : (onTap == null ? AppColors.mut : AppColors.ink2),
+                ? RecapPalette.paper
+                : (onTap == null ? RecapPalette.mut : RecapPalette.ink2),
           ),
         ),
       ),
@@ -458,7 +528,7 @@ class _StoryCarouselState extends State<_StoryCarousel> {
                   width: i == _index ? 16 : 5,
                   height: 5,
                   decoration: BoxDecoration(
-                    color: i == _index ? AppColors.ink : AppColors.line,
+                    color: i == _index ? RecapPalette.ink : RecapPalette.line,
                     borderRadius: BorderRadius.circular(3),
                   ),
                 ),
@@ -493,8 +563,12 @@ class _MonthStory extends StatelessWidget {
       height: big ? 290 : 240,
       color: color,
       semantics: AppLanguage.monthLong(recap.month),
-      onTap: () =>
-          Get.to(() => MonthlyRecapPage(year: recap.year, month: recap.month)),
+      onTap: () => Navigator.of(context).push(
+        duneRoute(
+          () => MonthlyRecapPage(year: recap.year, month: recap.month),
+          name: '/MonthlyRecapPage',
+        ),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -549,14 +623,16 @@ class _YearStory extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final soft = AppColors.paper.withValues(alpha: 0.75);
+    final soft = RecapPalette.paper.withValues(alpha: 0.75);
     return _StoryShell(
       width: 150,
       height: 240,
-      color: AppColors.ink,
+      color: RecapPalette.ink,
       decorated: false,
       semantics: 'Rekap @year'.trParams({'year': '$year'}),
-      onTap: () => Get.to(() => YearlyRecapPage(year: year)),
+      onTap: () => Navigator.of(context).push(
+        duneRoute(() => YearlyRecapPage(year: year), name: '/YearlyRecapPage'),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -567,7 +643,7 @@ class _YearStory extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             'Rekap @year'.trParams({'year': '$year'}),
-            style: AppText.display(size: 22, color: AppColors.paper),
+            style: AppText.display(size: 22, color: RecapPalette.paper),
           ),
           const Spacer(),
           Text(
@@ -671,20 +747,20 @@ class _PlayPill extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
     decoration: BoxDecoration(
-      color: dark ? AppColors.paper : Colors.white.withValues(alpha: 0.95),
+      color: dark ? RecapPalette.paper : Colors.white.withValues(alpha: 0.95),
       borderRadius: BorderRadius.circular(999),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(LucideIcons.play, size: 12, color: AppColors.ink),
+        Icon(LucideIcons.play, size: 12, color: RecapPalette.ink),
         const SizedBox(width: 6),
         Text(
           'Putar'.tr,
           style: AppText.body(
             size: 12,
             weight: FontWeight.w800,
-            color: AppColors.ink,
+            color: RecapPalette.ink,
           ),
         ),
       ],
@@ -707,14 +783,14 @@ class _StatCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.fromLTRB(11, 10, 11, 10),
     decoration: BoxDecoration(
-      color: AppColors.card,
+      color: RecapPalette.card,
       borderRadius: BorderRadius.circular(14),
-      border: Border.all(color: AppColors.line),
+      border: Border.all(color: RecapPalette.line),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: AppText.body(size: 10, color: AppColors.mut)),
+        Text(label, style: AppText.body(size: 10, color: RecapPalette.mut)),
         const SizedBox(height: 2),
         FittedBox(
           fit: BoxFit.scaleDown,
@@ -725,7 +801,7 @@ class _StatCard extends StatelessWidget {
           caption,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: AppText.body(size: 9.5, color: AppColors.mut),
+          style: AppText.body(size: 9.5, color: RecapPalette.mut),
         ),
       ],
     ),
@@ -759,7 +835,7 @@ class _MonthTile extends StatelessWidget {
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.line),
+          border: Border.all(color: RecapPalette.line),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -769,7 +845,7 @@ class _MonthTile extends StatelessWidget {
               style: AppText.body(
                 size: 12,
                 weight: FontWeight.w800,
-                color: AppColors.mut,
+                color: RecapPalette.mut,
               ),
             ),
             const SizedBox(height: 6),
@@ -777,7 +853,7 @@ class _MonthTile extends StatelessWidget {
               isFuture ? 'belum tiba'.tr : 'tidak ada transaksi'.tr,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: AppText.body(size: 10, color: AppColors.mut),
+              style: AppText.body(size: 10, color: RecapPalette.mut),
             ),
           ],
         ),
@@ -788,26 +864,29 @@ class _MonthTile extends StatelessWidget {
     final Color changeColor;
     if (previous.spent <= 0) {
       change = '–';
-      changeColor = AppColors.mut;
+      changeColor = RecapPalette.mut;
     } else {
       final diff = recap.spent - previous.spent;
       final percent = (diff.abs() * 100 / previous.spent).round();
       change = diff == 0 ? '0%' : '${diff > 0 ? '▲' : '▼'} $percent%';
       changeColor = diff == 0
-          ? AppColors.mut
-          : (diff > 0 ? AppColors.spend : AppColors.earn);
+          ? RecapPalette.mut
+          : (diff > 0 ? RecapPalette.spend : RecapPalette.earn);
     }
     final fraction = peak <= 0 ? 0.0 : (recap.spent / peak).clamp(0.0, 1.0);
     return Material(
-      color: AppColors.card,
+      color: RecapPalette.card,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: AppColors.line),
+        side: BorderSide(color: RecapPalette.line),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
-        onTap: () => Get.to(
-          () => MonthlyRecapPage(year: recap.year, month: recap.month),
+        onTap: () => Navigator.of(context).push(
+          duneRoute(
+            () => MonthlyRecapPage(year: recap.year, month: recap.month),
+            name: '/MonthlyRecapPage',
+          ),
         ),
         child: Padding(
           padding: const EdgeInsets.all(10),
@@ -836,14 +915,14 @@ class _MonthTile extends StatelessWidget {
                   if (isCurrent)
                     _Tag(
                       label: 'berjalan'.tr,
-                      background: AppColors.ink,
-                      foreground: AppColors.paper,
+                      background: RecapPalette.ink,
+                      foreground: RecapPalette.paper,
                     )
                   else if (isHeaviest)
                     _Tag(
                       label: 'terbesar'.tr,
-                      background: AppColors.spendSoft,
-                      foreground: AppColors.spend,
+                      background: RecapPalette.spendSoft,
+                      foreground: RecapPalette.spend,
                     ),
                 ],
               ),
@@ -864,7 +943,7 @@ class _MonthTile extends StatelessWidget {
                       borderRadius: BorderRadius.circular(3),
                       child: Container(
                         height: 5,
-                        color: AppColors.paper2,
+                        color: RecapPalette.paper2,
                         alignment: Alignment.centerLeft,
                         child: FractionallySizedBox(
                           widthFactor: fraction,

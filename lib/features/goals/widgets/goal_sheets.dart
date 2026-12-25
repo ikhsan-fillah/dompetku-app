@@ -3,16 +3,28 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../core/i18n/app_language.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text.dart';
+import '../../../core/theme/dune/dune_tokens.dart';
+import '../../../core/theme/skin.dart';
 import '../../../core/utils/date_label.dart';
 import '../../../core/utils/formatter.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_date_picker.dart';
+import '../../../core/widgets/app_progress_bar.dart';
+import '../../../core/widgets/dune/dune_sheet.dart';
 import '../../../core/widgets/motion.dart';
 import '../controllers/goals_controller.dart';
+import '../models/goal_entry.dart';
 import '../models/savings_goal.dart';
+import '../services/goal_insight.dart';
+import 'dune_goal_sheets.dart';
+import 'goal_input.dart';
+
+/// Halaman pemanggil memakai tema Dune.
+bool _isDune(BuildContext context) => DuneTokens.maybeOf(context) != null;
 
 const _emojis = ['💻', '🏝️', '🛡️', '🏠', '🚗', '🎓', '💍', '📱', '✈️', '🎁'];
 
@@ -21,16 +33,10 @@ Future<bool> showGoalFormSheet(
   BuildContext context, {
   SavingsGoal? goal,
 }) async {
-  final saved = await showModalBottomSheet<bool>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    builder: (sheetContext) => Padding(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
-      ),
-      child: _GoalForm(goal: goal),
-    ),
+  if (_isDune(context)) return showDuneGoalForm(context, goal: goal);
+  final saved = await showSkinSheet<bool>(
+    context,
+    (_) => _GoalForm(goal: goal),
   );
   return saved == true;
 }
@@ -40,16 +46,17 @@ Future<void> showGoalDepositSheet(
   BuildContext context,
   SavingsGoal goal,
 ) async {
-  final reached = await showModalBottomSheet<bool>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    builder: (sheetContext) => Padding(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
-      ),
-      child: _DepositForm(goal: goal),
-    ),
+  if (_isDune(context)) {
+    final reached = await showDuneGoalDeposit(context, goal);
+    if (reached == true && context.mounted) {
+      await showGoalReachedDialog(context, goal);
+    }
+    return;
+  }
+  final reached = await showSkinSheet<bool>(
+    context,
+    (_) => _DepositForm(goal: goal),
+    dragHandle: true,
   );
   if (reached == true && context.mounted) {
     await showGoalReachedDialog(context, goal);
@@ -58,74 +65,81 @@ Future<void> showGoalDepositSheet(
 
 /// Perayaan kecil, sekali saat tujuan pertama kali mencapai 100%.
 Future<void> showGoalReachedDialog(BuildContext context, SavingsGoal goal) {
+  if (_isDune(context)) return showDuneGoalReached(context, goal);
   return showDialog<void>(
     context: context,
-    builder: (dialogContext) => Dialog(
-      backgroundColor: AppColors.card,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.hero),
-        side: const BorderSide(color: AppColors.line),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 28, 24, 22),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0.4, end: 1),
-              duration: const Duration(milliseconds: 420),
-              curve: Curves.elasticOut,
-              builder: (_, scale, child) =>
-                  Transform.scale(scale: scale, child: child),
-              child: const Text('🎉', style: TextStyle(fontSize: 52)),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              '@name tercapai!'.trParams({'name': goal.name}),
-              textAlign: TextAlign.center,
-              style: AppText.display(size: 22),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Target @amount sudah terkumpul.'.trParams({
-                'amount': formatIdr(goal.targetAmount),
-              }),
-              textAlign: TextAlign.center,
-              style: AppText.body(size: 13, color: AppColors.ink2),
-            ),
-            const SizedBox(height: 18),
-            AppButton(
-              label: 'Mantap'.tr,
-              onPressed: () => Navigator.of(dialogContext).pop(),
-            ),
-          ],
+    builder: (dialogContext) {
+      final skin = Skin.of(dialogContext);
+      return Dialog(
+        backgroundColor: skin.card,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.hero),
+          side: BorderSide(color: skin.line),
         ),
-      ),
-    ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 28, 24, 22),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0.4, end: 1),
+                duration: const Duration(milliseconds: 420),
+                curve: Curves.elasticOut,
+                builder: (_, scale, child) =>
+                    Transform.scale(scale: scale, child: child),
+                child: const Text('🎉', style: TextStyle(fontSize: 52)),
+              ),
+              const SizedBox(height: 6),
+              Transform.rotate(
+                angle: -0.06,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    border: Border.all(color: AppColors.earn, width: 2),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    'TERCAPAI'.tr,
+                    style: AppText.label(color: AppColors.earn, size: 12.5),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                '@name tercapai!'.trParams({'name': goal.name}),
+                textAlign: TextAlign.center,
+                style: skin.display(context, size: 22),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Target @amount sudah terkumpul.'.trParams({
+                  'amount': formatIdr(goal.targetAmount),
+                }),
+                textAlign: TextAlign.center,
+                style: skin.body(context, size: 13, color: skin.ink2),
+              ),
+              const SizedBox(height: 18),
+              AppButton(
+                label: 'Mantap'.tr,
+                onPressed: () => Navigator.of(dialogContext).pop(),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
   );
 }
 
-/// Format ribuan saat mengetik nominal (1.500.000).
-class _ThousandsFormatter extends TextInputFormatter {
-  @override
-  TextEditingValue formatEditUpdate(
-    TextEditingValue oldValue,
-    TextEditingValue newValue,
-  ) {
-    final digits = newValue.text.replaceAll(RegExp(r'[^0-9]'), '');
-    if (digits.isEmpty) return const TextEditingValue();
-    final text = formatIdrPlain(int.parse(digits));
-    return TextEditingValue(
-      text: text,
-      selection: TextSelection.collapsed(offset: text.length),
-    );
-  }
-}
-
-int _digits(TextEditingController controller) =>
-    int.tryParse(controller.text.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
-
-InputDecoration _decoration(String label, {String? prefix}) {
+InputDecoration _decoration(
+  BuildContext context,
+  String label, {
+  String? prefix,
+}) {
+  final skin = Skin.of(context);
   OutlineInputBorder border(Color color) => OutlineInputBorder(
     borderRadius: BorderRadius.circular(AppRadius.field),
     borderSide: BorderSide(color: color),
@@ -134,11 +148,11 @@ InputDecoration _decoration(String label, {String? prefix}) {
     labelText: label,
     prefixText: prefix,
     filled: true,
-    fillColor: AppColors.card,
-    labelStyle: AppText.body(size: 12.5, color: AppColors.ink2),
-    enabledBorder: border(AppColors.line),
-    focusedBorder: border(AppColors.ink),
-    border: border(AppColors.line),
+    fillColor: skin.card,
+    labelStyle: skin.body(context, size: 12.5, color: skin.ink2),
+    enabledBorder: border(skin.line),
+    focusedBorder: border(skin.ink),
+    border: border(skin.line),
   );
 }
 
@@ -148,16 +162,19 @@ class _SheetTitle extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Expanded(child: Text(text, style: AppText.display(size: 20))),
-      IconButton(
-        tooltip: 'Tutup'.tr,
-        onPressed: () => Navigator.of(context).pop(false),
-        icon: const Icon(LucideIcons.x, size: 18, color: AppColors.ink),
-      ),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final skin = Skin.of(context);
+    return Row(
+      children: [
+        Expanded(child: Text(text, style: skin.display(context, size: 20))),
+        IconButton(
+          tooltip: 'Tutup'.tr,
+          onPressed: () => Navigator.of(context).pop(false),
+          icon: Icon(LucideIcons.x, size: 18, color: skin.ink),
+        ),
+      ],
+    );
+  }
 }
 
 class _GoalForm extends StatefulWidget {
@@ -181,6 +198,7 @@ class _GoalFormState extends State<_GoalForm> {
   );
   late String _emoji = widget.goal?.emoji ?? _emojis.first;
   late DateTime? _date = widget.goal?.targetDate;
+  late int _percent = widget.goal?.monthlyPercent ?? 0;
   String? _error;
   bool _saving = false;
 
@@ -206,13 +224,14 @@ class _GoalFormState extends State<_GoalForm> {
 
   Future<void> _save() async {
     final name = _name.text.trim();
-    final target = _digits(_target);
-    if (name.isEmpty) {
-      setState(() => _error = 'Nama tujuan wajib diisi.'.tr);
-      return;
-    }
-    if (target <= 0) {
-      setState(() => _error = 'Target harus lebih dari nol.'.tr);
+    final target = goalDigits(_target.text);
+    final problem = GoalFormRules.validate(
+      name: name,
+      target: target,
+      saved: goalDigits(_saved.text),
+    );
+    if (problem != null) {
+      setState(() => _error = problem.tr);
       return;
     }
     setState(() {
@@ -233,9 +252,11 @@ class _GoalFormState extends State<_GoalForm> {
       name: name,
       emoji: _emoji,
       targetAmount: target,
-      savedAmount: _digits(_saved),
+      savedAmount: goalDigits(_saved.text),
       targetDate: _date,
       clearTargetDate: _date == null,
+      monthlyPercent: _percent == 0 ? null : _percent,
+      clearMonthlyPercent: _percent == 0,
     );
     final ok = await Get.find<GoalsController>().save(goal);
     if (!mounted) return;
@@ -245,6 +266,7 @@ class _GoalFormState extends State<_GoalForm> {
 
   @override
   Widget build(BuildContext context) {
+    final skin = Skin.of(context);
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
       child: Column(
@@ -272,14 +294,10 @@ class _GoalFormState extends State<_GoalForm> {
                       height: 44,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: emoji == _emoji
-                            ? AppColors.paper2
-                            : AppColors.card,
+                        color: emoji == _emoji ? skin.well : skin.card,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: emoji == _emoji
-                              ? AppColors.ink
-                              : AppColors.line,
+                          color: emoji == _emoji ? skin.ink : skin.line,
                           width: emoji == _emoji ? 1.5 : 1,
                         ),
                       ),
@@ -293,33 +311,37 @@ class _GoalFormState extends State<_GoalForm> {
           TextField(
             controller: _name,
             textCapitalization: TextCapitalization.sentences,
-            decoration: _decoration('Nama tujuan, contoh: Laptop baru'.tr),
+            decoration: _decoration(
+              context,
+              'Nama tujuan, contoh: Laptop baru'.tr,
+            ),
           ),
           const SizedBox(height: 10),
           TextField(
             key: const Key('goal-target'),
             controller: _target,
             keyboardType: TextInputType.number,
-            inputFormatters: [_ThousandsFormatter()],
-            decoration: _decoration('Target'.tr, prefix: 'Rp '),
+            inputFormatters: [GoalThousandsFormatter()],
+            decoration: _decoration(context, 'Target'.tr, prefix: 'Rp '),
           ),
           const SizedBox(height: 10),
           TextField(
             key: const Key('goal-saved'),
             controller: _saved,
             keyboardType: TextInputType.number,
-            inputFormatters: [_ThousandsFormatter()],
+            inputFormatters: [GoalThousandsFormatter()],
             decoration: _decoration(
+              context,
               'Sudah terkumpul (opsional)'.tr,
               prefix: 'Rp ',
             ),
           ),
           const SizedBox(height: 10),
           Material(
-            color: AppColors.card,
+            color: skin.card,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppRadius.field),
-              side: const BorderSide(color: AppColors.line),
+              side: BorderSide(color: skin.line),
             ),
             child: InkWell(
               borderRadius: BorderRadius.circular(AppRadius.field),
@@ -331,20 +353,17 @@ class _GoalFormState extends State<_GoalForm> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(
-                      LucideIcons.calendar,
-                      size: 18,
-                      color: AppColors.ink2,
-                    ),
+                    Icon(LucideIcons.calendar, size: 18, color: skin.ink2),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         _date == null
                             ? 'Target tanggal (opsional)'.tr
                             : DateLabel.day(_date!),
-                        style: AppText.body(
+                        style: skin.body(
+                          context,
                           size: 13.5,
-                          color: _date == null ? AppColors.mut : AppColors.ink,
+                          color: _date == null ? skin.mut : skin.ink,
                         ),
                       ),
                     ),
@@ -352,25 +371,27 @@ class _GoalFormState extends State<_GoalForm> {
                       IconButton(
                         tooltip: 'Hapus tanggal'.tr,
                         onPressed: () => setState(() => _date = null),
-                        icon: const Icon(
-                          LucideIcons.x,
-                          size: 16,
-                          color: AppColors.mut,
-                        ),
+                        icon: Icon(LucideIcons.x, size: 16, color: skin.mut),
                       ),
                   ],
                 ),
               ),
             ),
           ),
+          const SizedBox(height: 14),
+          _PlanDial(
+            percent: _percent,
+            onChanged: (value) => setState(() => _percent = value),
+          ),
           if (_error != null) ...[
             const SizedBox(height: 10),
             Text(
               _error!,
-              style: AppText.body(
+              style: skin.body(
+                context,
                 size: 12,
                 weight: FontWeight.w700,
-                color: AppColors.spend,
+                color: skin.alert,
               ),
             ),
           ],
@@ -409,21 +430,64 @@ class _DepositFormState extends State<_DepositForm> {
     super.dispose();
   }
 
+  static const _step = 100000;
+
+  /// Tombol cepat: menambah atau mengurangi isian sebesar [_step]. Isian
+  /// tidak melewati target (setor) atau isi tujuan (ambil).
+  void _nudge(int delta) {
+    final wanted = (goalDigits(_amount.text) + delta).clamp(0, 1 << 40);
+    _set(wanted);
+  }
+
+  void _set(int wanted) {
+    final result = GoalInsight.clampMove(
+      widget.goal,
+      wanted,
+      withdraw: _withdraw,
+    );
+    final text = result.amount == 0 ? '' : formatIdrPlain(result.amount);
+    _amount.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+    setState(() {
+      _error = result.clamped ? _limitNote(result.amount) : null;
+    });
+  }
+
+  String _limitNote(int limit) => _withdraw
+      ? 'Berhenti di @amount, isinya segitu'.trParams({
+          'amount': formatIdr(limit),
+        })
+      : 'Berhenti di @amount, pas targetnya'.trParams({
+          'amount': formatIdr(limit),
+        });
+
   Future<void> _save() async {
-    final amount = _digits(_amount);
-    if (amount <= 0) {
+    final wanted = goalDigits(_amount.text);
+    if (wanted <= 0) {
       setState(() => _error = 'Nominal harus lebih dari nol.'.tr);
+      return;
+    }
+    final result = GoalInsight.clampMove(
+      widget.goal,
+      wanted,
+      withdraw: _withdraw,
+    );
+    if (result.amount <= 0) {
+      setState(() => _error = _limitNote(result.amount));
       return;
     }
     final reached = await Get.find<GoalsController>().deposit(
       widget.goal,
-      _withdraw ? -amount : amount,
+      _withdraw ? -result.amount : result.amount,
     );
     if (mounted) Navigator.of(context).pop(reached);
   }
 
   @override
   Widget build(BuildContext context) {
+    final skin = Skin.of(context);
     final goal = widget.goal;
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
@@ -436,13 +500,13 @@ class _DepositFormState extends State<_DepositForm> {
               'saved': formatIdr(goal.savedAmount),
               'target': formatIdr(goal.targetAmount),
             }),
-            style: AppText.mono(size: 12, color: AppColors.ink2),
+            style: skin.mono(context, size: 12, color: skin.ink2),
           ),
           const SizedBox(height: 14),
           Container(
             padding: const EdgeInsets.all(3),
             decoration: BoxDecoration(
-              color: AppColors.paper2,
+              color: skin.well,
               borderRadius: BorderRadius.circular(AppRadius.field),
             ),
             child: Row(
@@ -458,18 +522,19 @@ class _DepositFormState extends State<_DepositForm> {
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: _withdraw == withdraw
-                              ? (withdraw ? AppColors.spend : AppColors.earn)
+                              ? (withdraw ? skin.spend : skin.earn)
                               : Colors.transparent,
                           borderRadius: BorderRadius.circular(AppRadius.chip),
                         ),
                         child: Text(
                           withdraw ? 'Ambil'.tr : 'Setor'.tr,
-                          style: AppText.body(
+                          style: skin.body(
+                            context,
                             size: 12.5,
                             weight: FontWeight.w700,
                             color: _withdraw == withdraw
-                                ? Colors.white
-                                : AppColors.mut,
+                                ? (skin.isDune ? skin.onInk : Colors.white)
+                                : skin.mut,
                           ),
                         ),
                       ),
@@ -484,17 +549,70 @@ class _DepositFormState extends State<_DepositForm> {
             controller: _amount,
             autofocus: true,
             keyboardType: TextInputType.number,
-            inputFormatters: [_ThousandsFormatter()],
-            decoration: _decoration('Nominal'.tr, prefix: 'Rp '),
+            inputFormatters: [GoalThousandsFormatter()],
+            decoration: _decoration(context, 'Nominal'.tr, prefix: 'Rp '),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  key: const Key('goal-step-minus'),
+                  onPressed: () => _nudge(-_step),
+                  child: Text('−100 rb'.tr),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton(
+                  key: const Key('goal-step-plus'),
+                  onPressed: () => _nudge(_step),
+                  child: Text('+100 rb'.tr),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: _amount,
+            builder: (context, value, _) {
+              final moved = GoalInsight.clampMove(
+                goal,
+                goalDigits(value.text),
+                withdraw: _withdraw,
+              ).amount;
+              final next = goal.savedAmount + (_withdraw ? -moved : moved);
+              final progress = goal.targetAmount <= 0
+                  ? 0.0
+                  : (next / goal.targetAmount).clamp(0.0, 1.0);
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AppProgressBar(
+                    value: progress,
+                    color: _withdraw ? skin.spend : skin.earn,
+                    height: 6,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Jadi @amount terkumpul'.trParams({
+                      'amount': formatIdr(next),
+                    }),
+                    style: skin.body(context, size: 12.5, color: skin.ink2),
+                  ),
+                ],
+              );
+            },
           ),
           if (_error != null) ...[
             const SizedBox(height: 10),
             Text(
               _error!,
-              style: AppText.body(
+              style: skin.body(
+                context,
                 size: 12,
                 weight: FontWeight.w700,
-                color: AppColors.spend,
+                color: skin.alert,
               ),
             ),
           ],
@@ -512,12 +630,201 @@ class _DepositFormState extends State<_DepositForm> {
                 _withdraw
                     ? 'Mengurangi jumlah yang terkumpul'.tr
                     : 'Menambah jumlah yang terkumpul'.tr,
-                style: AppText.body(size: 11.5, color: AppColors.mut),
+                style: skin.body(context, size: 11.5, color: skin.mut),
               ),
             ),
           ),
+          _Details(goal: goal),
+          _History(goal: goal),
         ],
       ),
+    );
+  }
+}
+
+/// Rincian tujuan di lembar klasik: yang kurang, setoran terakhir, dan
+/// perkiraan selesai (di Dune ini ada di sisi belakang kartu).
+class _Details extends StatelessWidget {
+  const _Details({required this.goal});
+
+  final SavingsGoal goal;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!Get.isRegistered<GoalsController>()) return const SizedBox.shrink();
+    final skin = Skin.of(context);
+    return FutureBuilder<List<GoalEntry>>(
+      future: Get.find<GoalsController>().entriesOf(goal),
+      builder: (context, snapshot) {
+        final entries = snapshot.data ?? const <GoalEntry>[];
+        final last = GoalInsight.lastMove(entries);
+        final finish = goal.isReached
+            ? null
+            : goal.targetDate ??
+                  GoalInsight.estimateFinish(goal, entries, DateTime.now());
+        final rows = <(String, String)>[
+          ('Kurang'.tr, formatIdr(goal.remaining)),
+          if (last != null)
+            ('Setoran terakhir'.tr, DateLabel.day(last.createdAt.toLocal())),
+          if (finish != null)
+            (
+              'Perkiraan selesai'.tr,
+              '${AppLanguage.monthLong(finish.month)} ${finish.year}',
+            ),
+        ];
+        return Padding(
+          padding: const EdgeInsets.only(top: 16),
+          child: Column(
+            children: [
+              for (final row in rows)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          row.$1,
+                          style: skin.body(
+                            context,
+                            size: 12.5,
+                            color: skin.ink2,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        row.$2,
+                        style: skin.mono(context, size: 12.5),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Dial persen rencana sisihkan: 0 berarti tanpa rencana. Hanya rencana; uang
+/// tidak berpindah sendiri.
+class _PlanDial extends StatelessWidget {
+  const _PlanDial({required this.percent, required this.onChanged});
+
+  final int percent;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final skin = Skin.of(context);
+    final controller = Get.isRegistered<GoalsController>()
+        ? Get.find<GoalsController>()
+        : null;
+    final plan = percent == 0 || controller == null
+        ? null
+        : monthlyPlan(
+            percent: percent,
+            lastIncomes: controller.monthlyIncomes.toList(),
+          );
+    final summary = percent == 0
+        ? 'Tanpa rencana sisihkan'.tr
+        : plan == null
+        ? '@percent% pemasukan · belum ada pemasukan untuk dihitung'.trParams({
+            'percent': '$percent',
+          })
+        : '@percent% pemasukan · sekitar @amount per bulan'.trParams({
+            'percent': '$percent',
+            'amount': formatIdr(plan),
+          });
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Sisihkan tiap bulan'.tr,
+          style: skin.body(context, size: 13, weight: FontWeight.w700),
+        ),
+        Semantics(
+          label: 'Persen pemasukan yang disisihkan'.tr,
+          child: Slider(
+            key: const Key('goal-plan'),
+            value: percent.toDouble(),
+            max: 50,
+            divisions: 50,
+            label: percent == 0 ? null : '$percent%',
+            onChanged: (value) => onChanged(value.round()),
+          ),
+        ),
+        Text(summary, style: skin.body(context, size: 12, color: skin.ink2)),
+        const SizedBox(height: 2),
+        Text(
+          'Hanya rencana; uang tidak berpindah sendiri.'.tr,
+          style: skin.body(context, size: 11, color: skin.mut),
+        ),
+      ],
+    );
+  }
+}
+
+/// Riwayat setoran satu tujuan: lima terbaru.
+class _History extends StatelessWidget {
+  const _History({required this.goal});
+
+  final SavingsGoal goal;
+
+  String _label(GoalEntry entry) => switch (entry.kind) {
+    GoalEntryKind.opening => 'Saldo awal'.tr,
+    GoalEntryKind.adjust => 'Disesuaikan'.tr,
+    GoalEntryKind.move => entry.amount >= 0 ? 'Setor'.tr : 'Ambil'.tr,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    if (!Get.isRegistered<GoalsController>()) return const SizedBox.shrink();
+    final skin = Skin.of(context);
+    return FutureBuilder<List<GoalEntry>>(
+      future: Get.find<GoalsController>().entriesOf(goal),
+      builder: (context, snapshot) {
+        final entries = (snapshot.data ?? const <GoalEntry>[]).take(5).toList();
+        if (entries.isEmpty) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(top: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Riwayat'.tr,
+                style: skin.body(context, size: 13, weight: FontWeight.w700),
+              ),
+              for (final entry in entries)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${_label(entry)} · ${DateLabel.day(entry.createdAt.toLocal())}',
+                          style: skin.body(
+                            context,
+                            size: 12.5,
+                            color: skin.ink2,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        '${entry.amount >= 0 ? '+' : '−'}${formatIdr(entry.amount.abs())}',
+                        style: skin.mono(
+                          context,
+                          size: 12.5,
+                          color: entry.amount >= 0 ? skin.earn : skin.spend,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

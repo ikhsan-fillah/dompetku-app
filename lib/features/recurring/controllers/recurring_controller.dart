@@ -17,9 +17,13 @@ abstract interface class RecurringStore {
 }
 
 class RecurringController extends GetxController {
-  RecurringController(this._store);
+  RecurringController(this._store, {DateTime Function()? clock})
+    : now = clock ?? DateTime.now;
 
   final RecurringStore _store;
+
+  /// Jam yang dipakai halaman untuk "tagihan berikutnya"; tes menggantinya.
+  final DateTime Function() now;
   final state = const ResourceState<List<RecurringRule>>.idle().obs;
 
   /// Aturan yang sedang menampilkan tombol Edit dan Hapus.

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../core/services/data_refresh_service.dart';
 import '../../features/transaction/repositories/transaction_repository.dart';
 import 'package:get/get.dart';
@@ -10,15 +12,27 @@ import '../../features/auth/pages/pin_unlock_page.dart';
 import '../../features/auth/pages/login_page.dart';
 import '../../features/budget/bindings/budget_binding.dart';
 import '../../features/budget/views/budget_archive_page.dart';
+import '../../features/budget/views/worm_alert_page.dart';
 import '../../features/category/controllers/category_controller.dart';
 import '../../features/category/controllers/category_detail_controller.dart';
 import '../../features/category/pages/category_detail_page.dart';
 import '../../features/category/pages/category_manage_page.dart';
 import '../../features/autodetect/pages/auto_detect_page.dart';
+import '../../features/profile/pages/dune_cover_page.dart';
+import '../../features/profile/pages/theme_page.dart';
+import '../../core/theme/dune/dune_route_theme.dart';
+import '../../core/widgets/dune/dune_motion.dart';
 import '../../features/recap/pages/recaps_page.dart';
 import '../../features/drafts/controllers/draft_controller.dart';
 import '../../features/drafts/pages/drafts_page.dart';
 import '../../features/drafts/repositories/draft_repository.dart';
+import '../../features/goals/data/goal_repository.dart';
+import '../../features/calendar/controllers/calendar_controller.dart';
+import '../../features/medals/data/medal_repository.dart';
+import '../../features/medals/pages/medals_page.dart';
+import '../../features/medals/services/medal_watcher.dart';
+import '../../features/calendar/data/no_spend_repository.dart';
+import '../../features/calendar/pages/calendar_page.dart';
 import '../../features/recurring/controllers/recurring_controller.dart';
 import '../../features/recurring/controllers/recurring_form_controller.dart';
 import '../../features/recurring/pages/recurring_page.dart';
@@ -44,9 +58,17 @@ import '../../features/budget/repositories/budget_repository.dart';
 import '../../features/drafts/services/draft_notifications.dart';
 
 class AppPages {
-  static final pages = <GetPage>[
+  /// Semua halaman memakai transisi kedalaman Dune. Di tampilan klasik transisi
+  /// itu menyerahkan ke tema Material, jadi gerak klasik tidak berubah.
+  static final pages = _withDepth(<GetPage>[
     GetPage(name: AppRoutes.splash, page: () => const SplashPage()),
     GetPage(name: AppRoutes.login, page: () => const LoginPage()),
+    GetPage(
+      name: AppRoutes.profileCover,
+      page: () => const DuneCoverPage(),
+      middlewares: [FinancialRouteGuard()],
+      customTransition: DuneDepthTransition(),
+    ),
     GetPage(
       name: AppRoutes.home,
       page: () => const MainShellPage(),
@@ -65,17 +87,46 @@ class AppPages {
             }
           }, time: const Duration(seconds: 2));
         }
+        if (!Get.isRegistered<MedalWatcher>()) {
+          final db = Get.find<AppDatabase>();
+          Get.put<MedalRepository>(MedalRepositoryImpl(db), permanent: true);
+          Get.put(
+            MedalWatcher(
+              medals: Get.find<MedalRepository>(),
+              transactions: Get.find<TransactionRepository>(),
+              budgets: Get.find<BudgetRepository>(),
+              categories: Get.find<CategoryRepository>(),
+              goals: Get.find<GoalRepository>(),
+              rules: () => Get.find<RecurringRepositoryImpl>().getAll(),
+              noSpend: Get.find<NoSpendRepository>(),
+              drafts: Get.find<DraftRepository>(),
+              prefs: Get.find<SharedPrefsService>(),
+            ),
+            permanent: true,
+          );
+          // Pemeriksaan pertama setelah aplikasi dibuka.
+          unawaited(Get.find<MedalWatcher>().check());
+        }
         Get.put(MainShellController());
         Get.lazyPut(
           () => TransactionFormController(
             Get.find(),
             Get.find(),
             ocr: ReceiptOcrService(MlKitReceiptTextRecognizer()),
+            drafts: Get.isRegistered<DraftRepository>()
+                ? Get.find<DraftRepository>()
+                : null,
+            preferences: SharedPrefsService(),
           ),
           fenix: true,
         );
         BudgetBinding().dependencies();
       }),
+    ),
+    GetPage(
+      name: AppRoutes.wormAlert,
+      page: () => const WormAlertPage(),
+      middlewares: [FinancialRouteGuard()],
     ),
     GetPage(
       name: AppRoutes.budgetArchive,
@@ -139,8 +190,31 @@ class AppPages {
       }),
     ),
     GetPage(
+      name: AppRoutes.theme,
+      page: () => const ThemePage(),
+      middlewares: [FinancialRouteGuard()],
+    ),
+    GetPage(
       name: AppRoutes.goals,
       page: () => const GoalsPage(),
+      middlewares: [FinancialRouteGuard()],
+    ),
+    GetPage(
+      name: AppRoutes.calendar,
+      page: () => const CalendarPage(),
+      middlewares: [FinancialRouteGuard()],
+      binding: BindingsBuilder(() {
+        Get.put(
+          CalendarController(
+            Get.find<TransactionRepository>(),
+            Get.find<NoSpendRepository>(),
+          ),
+        );
+      }),
+    ),
+    GetPage(
+      name: AppRoutes.medals,
+      page: () => const MedalsPage(),
       middlewares: [FinancialRouteGuard()],
     ),
     GetPage(
@@ -179,6 +253,14 @@ class AppPages {
       name: AppRoutes.receiptReview,
       page: () => const ReceiptReviewPage(),
     ),
+  ]);
+
+  static List<GetPage> _withDepth(List<GetPage> pages) => [
+    for (final page in pages)
+      page.copy(
+        page: () => DuneRouteTheme(child: page.page()),
+        customTransition: page.customTransition ?? DuneDepthTransition(),
+      ),
   ];
 }
 

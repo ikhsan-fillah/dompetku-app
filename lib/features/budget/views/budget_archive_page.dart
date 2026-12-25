@@ -9,9 +9,17 @@ import '../../../core/theme/app_text.dart';
 import '../../../core/widgets/app_title_bar.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/category_icon_box.dart';
+import '../../../core/services/appearance_service.dart';
+import '../../../core/theme/dune/dune_icons.dart';
+import '../../../core/theme/dune/dune_theme.dart';
+import '../../../core/widgets/dune/dune_button.dart';
+import '../../../core/widgets/dune/dune_list.dart';
+import '../../../core/widgets/dune/dune_page.dart';
+import '../../../core/widgets/dune/dune_scene.dart';
 import '../controllers/budget_controller.dart';
 import '../models/budget_view_model.dart';
 import '../widgets/confirm_delete_budget.dart';
+import 'dune_budget_archive.dart';
 import '../../../core/widgets/app_dialog.dart';
 
 /// Layar daftar anggaran terarsip dengan opsi pulihkan.
@@ -58,7 +66,57 @@ class _BudgetArchivePageState extends State<BudgetArchivePage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => AppearanceBuilder(
+    builder: (context, appearance) => appearance.isDune
+        ? DuneScope(
+            isDay: appearance == Appearance.duneDay,
+            child: Builder(builder: _duneBody),
+          )
+        : _classicBody(context),
+  );
+
+  Widget _duneBody(BuildContext context) {
+    return DunePage(
+      title: 'Anggaran terarsip'.tr,
+      scene: DuneScene.anggaran,
+      child: Obx(() {
+        final current = controller.archived.value;
+        switch (current.status) {
+          case ResourceStatus.idle:
+          case ResourceStatus.loading:
+            return const Center(child: CircularProgressIndicator());
+          case ResourceStatus.error:
+            return Center(
+              child: DuneMessage(
+                icon: DuneIcons.peringatan,
+                title: current.message ?? 'Gagal memuat anggaran terarsip.'.tr,
+                action: DuneButton(
+                  label: 'Coba lagi'.tr,
+                  onPressed: controller.loadArchived,
+                ),
+              ),
+            );
+          case ResourceStatus.empty:
+            return Center(
+              child: DuneMessage(
+                icon: DuneIcons.cadangan,
+                title: 'Tidak ada anggaran terarsip'.tr,
+              ),
+            );
+          case ResourceStatus.success:
+            return DuneBudgetArchiveList(
+              items: current.data!,
+              onRefresh: controller.loadArchived,
+              onRestore: _confirmRestore,
+              onDelete: (item) =>
+                  confirmDeleteBudget(context, controller, item),
+            );
+        }
+      }),
+    );
+  }
+
+  Widget _classicBody(BuildContext context) => Scaffold(
     backgroundColor: AppColors.paper,
     body: SafeArea(
       child: Column(
