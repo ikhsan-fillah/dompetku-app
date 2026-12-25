@@ -8,6 +8,7 @@ import '../theme/dune/dune_theme.dart';
 import '../theme/dune/dune_tokens.dart';
 import 'app_button.dart';
 import 'dune/dune_button.dart';
+import 'dune/dune_confirm.dart';
 
 /// Dialog standar aplikasi: kartu bergaris, judul display, dan dua tombol
 /// [AppButton] sejajar (batal di kiri, aksi di kanan). Semua dialog konfirmasi
@@ -139,6 +140,17 @@ Future<bool> showAppConfirm(
   bool danger = false,
   String? cancelLabel,
 }) async {
+  // Dune tidak memakai dialog bawaan: konfirmasinya lembar bawah.
+  if (isDuneContext(context)) {
+    return showDuneConfirm(
+      context,
+      title: title,
+      message: message,
+      confirmLabel: confirmLabel,
+      danger: danger,
+      cancelLabel: cancelLabel,
+    );
+  }
   final result = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => AppDialog(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/dune/dune_confirm.dart';
 import 'package:get/get.dart';
 
 import '../../../app/routes/app_routes.dart';
@@ -10,7 +11,6 @@ import '../../../core/theme/dune/dune_tokens.dart';
 import '../../../core/theme/skin.dart';
 import '../../../core/widgets/dune/dune_button.dart';
 import '../../../core/widgets/dune/dune_hold_button.dart';
-import '../../../core/widgets/dune/dune_sheet.dart';
 import '../widgets/dune_auth.dart';
 import '../../../core/widgets/auth_scaffold.dart';
 import '../controllers/auth_controller.dart';
@@ -70,9 +70,10 @@ class _PinUnlockPageState extends State<PinUnlockPage> {
   }
 
   Future<void> _forgotPin() async {
-    final dune = DuneTokens.maybeOf(context) != null;
+    // Konteks State berada di atas DuneScope, jadi tema dicek lewat pilihan.
+    final dune = isDuneContext(context);
     final confirmed = dune
-        ? await showDuneSheet<bool>(
+        ? await showDuneThemedSheet<bool>(
             context,
             title: 'Lupa PIN?'.tr,
             builder: (sheetContext) => Column(
@@ -121,6 +122,17 @@ class _PinUnlockPageState extends State<PinUnlockPage> {
   }
 
   Future<bool?> _confirmTyped() async {
+    if (isDuneContext(context)) {
+      return showDuneTypedConfirm(
+        context,
+        title: 'Lupa PIN?'.tr,
+        message:
+            'Datamu tidak bisa dibuka tanpa PIN. Kamu hanya bisa menghapus semua data di ponsel ini dan memulai dari awal. Tindakan ini tidak dapat dibatalkan.'
+                .tr,
+        word: 'HAPUS'.tr,
+        confirmLabel: 'Hapus semua data'.tr,
+      );
+    }
     final confirmation = TextEditingController();
     var canDelete = false;
     final confirmed = await showDialog<bool>(

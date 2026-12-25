@@ -93,6 +93,7 @@ const Map<String, String> enBudget = {
   'Pulihkan anggaran?': 'Restore budget?',
   'Pulihkan': 'Restore',
   'Tidak ada anggaran terarsip': 'No archived budgets',
+  'Tidak ada anggaran yang cocok': 'No matching budgets',
   'Edit anggaran': 'Edit budget',
   'Nama anggaran': 'Budget name',
   'Batas anggaran (Rp)': 'Budget limit (Rp)',
