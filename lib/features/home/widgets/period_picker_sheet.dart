@@ -6,6 +6,7 @@ import '../../../core/theme/skin.dart';
 import '../../../core/utils/date_label.dart';
 import '../../../core/utils/date_range.dart';
 import '../../dashboard/controllers/dashboard_controller.dart';
+import '../../transaction/controllers/transaction_controller.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_date_picker.dart';
 import '../../../core/theme/dune/dune_tokens.dart';
@@ -32,27 +33,14 @@ class PeriodSource {
         applyRange: controller.setRange,
       );
 
-  /// Dari satu rentang (null = belum dibatasi): preset yang cocok ditandai.
-  /// [apply] menerima rentang baru untuk semua pilihan.
-  factory PeriodSource.range({
-    required DateRange? range,
-    required Future<void> Function(DateRange) apply,
-  }) {
-    var preset = DateRangePreset.custom;
-    if (range != null) {
-      for (final candidate in _presetOrder) {
-        final other = DateRange.fromPreset(candidate);
-        if (other.start == range.start && other.end == range.end) {
-          preset = candidate;
-          break;
-        }
-      }
-    }
+  /// Dari pengendali Transaksi (rentang null = belum dibatasi).
+  factory PeriodSource.transactions(TransactionController controller) {
+    final range = controller.range.value;
     return PeriodSource(
       range: range ?? DateRange.fromPreset(DateRangePreset.currentMonth),
-      preset: range == null ? DateRangePreset.currentMonth : preset,
-      applyPreset: (value) => apply(DateRange.fromPreset(value)),
-      applyRange: apply,
+      preset: range == null ? DateRangePreset.currentMonth : controller.preset,
+      applyPreset: controller.setPreset,
+      applyRange: controller.setPeriod,
     );
   }
 
@@ -60,15 +48,6 @@ class PeriodSource {
   final DateRangePreset preset;
   final Future<void> Function(DateRangePreset) applyPreset;
   final Future<void> Function(DateRange) applyRange;
-
-  static const _presetOrder = [
-    DateRangePreset.today,
-    DateRangePreset.week,
-    DateRangePreset.currentMonth,
-    DateRangePreset.month,
-    DateRangePreset.threeMonths,
-    DateRangePreset.yearToDate,
-  ];
 }
 
 /// Lembar pilihan periode Beranda:

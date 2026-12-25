@@ -10,6 +10,8 @@ import 'package:dompetku_app/features/budget/models/budget_model.dart';
 import 'package:dompetku_app/features/budget/repositories/budget_repository.dart';
 import 'package:dompetku_app/features/category/models/category_model.dart';
 import 'package:dompetku_app/features/category/repositories/category_repository.dart';
+import 'package:dompetku_app/features/receipt/services/receipt_ocr_service.dart';
+import 'package:dompetku_app/features/transaction/controllers/transaction_form_controller.dart';
 import 'package:dompetku_app/features/transaction/controllers/transaction_controller.dart';
 import 'package:dompetku_app/features/transaction/models/transaction_model.dart';
 import 'package:dompetku_app/features/transaction/pages/dune_transaction_list_page.dart';
@@ -30,8 +32,28 @@ class _Transactions implements TransactionRepository {
   final deleted = <int>[];
 
   @override
-  Future<List<TransactionModel>> getAll({DateRange? range}) async =>
-      List.of(items);
+  Future<List<TransactionModel>> getAll({DateRange? range}) async => [
+    for (final item in items)
+      if (range == null || range.contains(item.transactionDate)) item,
+  ];
+
+  @override
+  Future<int> insert(TransactionModel transaction) async {
+    final id = items.fold(0, (m, e) => e.id! > m ? e.id! : m) + 1;
+    items.add(
+      TransactionModel(
+        id: id,
+        type: transaction.type,
+        title: transaction.title,
+        amount: transaction.amount,
+        transactionDate: transaction.transactionDate,
+        categoryId: transaction.categoryId,
+        createdAt: transaction.createdAt,
+        updatedAt: transaction.updatedAt,
+      ),
+    );
+    return id;
+  }
 
   @override
   Future<void> delete(int id) async {
@@ -498,4 +520,107 @@ void main() {
     expect(width(), closeTo(w0 * 0.84, w0 * 0.01));
     expect(topLeft().dy, lessThan(y0 - 5));
   });
+
+  /// Geser baris [title] ke kanan (Ubah), lalu ketuk Duplikat di lembarnya.
+  Future<void> duplicateFromSheet(WidgetTester tester, String title) async {
+    await tester.drag(find.text(title).last, const Offset(150, 0));
+    await tester.pumpAndSettle();
+    final button = find.text('Duplikat transaksi ini');
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+    await tester.tap(button);
+    // Bukan pumpAndSettle: kabarnya habis sendiri sesudah lima detik.
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  Future<_Transactions> openWithForm(WidgetTester tester) async {
+    final repository = await _open(tester, day: false);
+    Get.put(
+      TransactionFormController(
+        repository,
+        _Categories(),
+        ocr: ReceiptOcrService(_NoText()),
+      ),
+    );
+    return repository;
+  }
+
+  testWidgets('duplikat muncul di daftar; Urungkan menghapus salinannya', (
+    tester,
+  ) async {
+    final repository = await openWithForm(tester);
+    await duplicateFromSheet(tester, 'Kopi');
+    expect(repository.items, hasLength(4));
+    expect(find.text('Diduplikat ke hari ini'), findsOneWidget);
+    expect(find.text('Kopi'), findsNWidgets(2));
+    await tester.tap(find.text('Urungkan'));
+    await tester.pumpAndSettle();
+    expect(repository.items, hasLength(3));
+    expect(repository.deleted, [4]);
+    expect(find.text('Kopi'), findsOneWidget);
+  });
+
+  testWidgets('salinan di luar periode: ditawari Lihat', (tester) async {
+    final repository = await openWithForm(tester);
+    final c = Get.find<TransactionController>();
+    final yesterday = _noon.subtract(const Duration(days: 1));
+    await c.setPeriod(DateRange(start: yesterday, end: yesterday));
+    await tester.pumpAndSettle();
+    await duplicateFromSheet(tester, 'Gaji');
+    expect(repository.items, hasLength(4));
+    expect(
+      find.text('Diduplikat ke hari ini, di luar saringan ini'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Lihat'));
+    await tester.pumpAndSettle();
+    expect(c.preset, DateRangePreset.currentMonth);
+    expect(c.range.value!.contains(DateTime.now()), isTrue);
+    expect(c.isShown(repository.items.last), isTrue);
+  });
+
+  testWidgets('kolom cari melayang: latar pekat, judul memudar habis', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      day: false,
+      items: [
+        for (var i = 1; i <= 20; i++)
+          _tx(i, TransactionType.expense, 'Catatan $i', 1000, 1, _noon),
+      ],
+    );
+    double title() => tester
+        .widget<Opacity>(find.byKey(const ValueKey('transaksi-judul')))
+        .opacity;
+    expect(title(), 1);
+    await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byTooltip('Cari').evaluate().isEmpty
+          ? find.byIcon(DuneIcons.cari).last
+          : find.byTooltip('Cari'),
+    );
+    await tester.pumpAndSettle();
+    expect(title(), 0);
+    final pill = tester.widget<Container>(
+      find.byKey(const ValueKey('kolom-cari-melayang')),
+    );
+    final gradient = (pill.decoration! as BoxDecoration).gradient!;
+    expect(gradient.colors.every((color) => color.a == 1), isTrue);
+    await tester.tap(find.byIcon(DuneIcons.tutup));
+    await tester.pumpAndSettle();
+    expect(title(), 1);
+    expect(tester.takeException(), isNull);
+  });
+}
+
+class _NoText implements ReceiptTextRecognizer {
+  @override
+  Future<String> recognize(String imagePath) async => '';
+
+  @override
+  Future<void> dispose() async {}
 }

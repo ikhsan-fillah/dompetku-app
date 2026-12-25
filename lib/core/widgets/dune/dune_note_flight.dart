@@ -94,6 +94,9 @@ abstract final class DuneFlight {
     /// Tab Transaksi sedang terbuka (barisnya yang dituju); bila tidak,
     /// catatan ditangkap tab Transaksi.
     required bool onList,
+
+    /// Ditunggu sebelum barisnya dicari, mis. daftar yang sedang digulir.
+    Future<void>? after,
   }) async {
     if (!context.mounted) return;
     if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return;
@@ -105,6 +108,7 @@ abstract final class DuneFlight {
     try {
       Rect? row;
       if (onList) {
+        await after;
         // Baris baru baru ada setelah daftar dimuat ulang.
         for (var i = 0; i < 40 && row == null; i++) {
           await _nextFrame();

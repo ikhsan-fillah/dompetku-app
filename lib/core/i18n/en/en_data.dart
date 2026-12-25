@@ -141,7 +141,11 @@ const Map<String, String> enData = {
   'Anggaran diarsipkan': 'Budget archived',
   'Arsipkan anggaran ini': 'Archive this budget',
   'Duplikat transaksi ini': 'Duplicate this transaction',
-  'Transaksi diduplikat ke hari ini': 'Transaction duplicated to today',
+  'Diduplikat ke hari ini': 'Duplicated to today',
+  'Lihat': 'View',
+  'Hapus @name?': 'Delete @name?',
+  'Diduplikat ke hari ini, di luar saringan ini':
+      'Duplicated to today, outside this filter',
   'Transaksi berulang dihapus': 'Recurring transaction deleted',
   'Gagal mengembalikan anggaran.': 'Failed to restore the budget.',
   'Gagal mengembalikan transaksi berulang.':

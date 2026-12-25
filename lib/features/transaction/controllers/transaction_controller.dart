@@ -23,9 +23,11 @@ class TransactionController extends GetxController {
     BudgetRepository? budgets,
     DateTime Function()? clock,
     DateRange? initialRange,
+    DateRangePreset? initialPreset,
   }) : _categories = categories,
        _budgets = budgets,
        _initialRange = initialRange,
+       _preset = initialPreset ?? DateRangePreset.custom,
        _clock = clock ?? DateTime.now;
 
   final TransactionRepository _repository;
@@ -34,6 +36,11 @@ class TransactionController extends GetxController {
   final DateTime Function() _clock;
   final DateRange? _initialRange;
   final _listService = const TransactionListService();
+
+  /// Preset di balik [range]; [DateRangePreset.custom] = rentang tetap.
+  DateRangePreset _preset;
+  DateRangePreset get preset => _preset;
+  bool _duplicating = false;
 
   final range = Rxn<DateRange>();
   final state = const ResourceState<List<TransactionModel>>.idle().obs;
@@ -115,7 +122,9 @@ class TransactionController extends GetxController {
         (_) => load(silent: true),
       );
     }
-    range.value ??= _initialRange;
+    range.value ??= _preset == DateRangePreset.custom
+        ? _initialRange
+        : DateRange.fromPreset(_preset, now: _clock());
     load();
   }
 
@@ -135,9 +144,66 @@ class TransactionController extends GetxController {
   /// Mengganti periode (null = semua waktu) lalu memuat ulang.
   Future<void> setPeriod(DateRange? value) async {
     if (value != null) DateRange.validateHistory(value);
+    _preset = DateRangePreset.custom;
     range.value = value;
     paymentOptions.clear();
     await load(silent: true);
+  }
+
+  /// Periode cepat (hari ini, bulan ini, ...). Rentangnya ikut maju saat hari
+  /// berganti.
+  Future<void> setPreset(DateRangePreset value) async {
+    if (value == DateRangePreset.custom) return;
+    _preset = value;
+    range.value = DateRange.fromPreset(value, now: _clock());
+    paymentOptions.clear();
+    await load(silent: true);
+  }
+
+  /// Menghitung ulang rentang preset bila hari sudah berganti, supaya catatan
+  /// hari ini tidak tersaring oleh "hari ini" yang lama.
+  void _rollPeriod() {
+    final current = range.value;
+    if (_preset == DateRangePreset.custom || current == null) return;
+    final next = DateRange.fromPreset(_preset, now: _clock());
+    if (next.start != current.start || next.end != current.end) {
+      range.value = next;
+    }
+  }
+
+  /// [transaction] lolos periode, kata cari, dan semua saringan yang aktif.
+  bool isShown(TransactionModel transaction) {
+    final period = filterRange.value ?? range.value;
+    if (period != null && !period.contains(transaction.transactionDate)) {
+      return false;
+    }
+    final income = transaction.type == TransactionType.income;
+    switch (filter.value) {
+      case TransactionTypeFilter.income when !income:
+      case TransactionTypeFilter.expense when income:
+        return false;
+      default:
+    }
+    if (categoryIds.isNotEmpty &&
+        !categoryIds.contains(transaction.categoryId)) {
+      return false;
+    }
+    final min = minAmount.value;
+    if (min != null && transaction.amount < min) return false;
+    final max = maxAmount.value;
+    if (max != null && transaction.amount > max) return false;
+    final key = paymentKey.value;
+    if (key != null && PaymentChoice.of(transaction)?.key != key) return false;
+    final words = query.value.trim().toLowerCase();
+    if (words.isEmpty) return true;
+    var category = '';
+    for (final item in categories) {
+      if (item.id == transaction.categoryId) category = item.name;
+    }
+    return '${transaction.title} ${transaction.note ?? ''} '
+            '${transaction.merchantOrSource ?? ''} $category'
+        .toLowerCase()
+        .contains(words);
   }
 
   /// Memilih chip metode; memilih yang sama lagi melepasnya.
@@ -349,7 +415,10 @@ class TransactionController extends GetxController {
     unawaited(_loadAllowance());
     if (selectedRange != null) {
       DateRange.validateHistory(selectedRange);
+      _preset = DateRangePreset.custom;
       range.value = selectedRange;
+    } else {
+      _rollPeriod();
     }
     final requestId = ++_requestId;
     if (!silent || state.value.status != ResourceStatus.success) {
@@ -475,32 +544,38 @@ class TransactionController extends GetxController {
     }
   }
 
-  /// Menggandakan transaksi ke hari ini.
-  Future<bool> duplicate(TransactionModel transaction) async {
+  /// Menggandakan transaksi ke hari ini. Mengembalikan salinannya, atau null
+  /// bila gagal atau penggandaan sebelumnya masih berjalan.
+  Future<TransactionModel?> duplicate(TransactionModel transaction) async {
+    if (_duplicating) return null;
+    _duplicating = true;
     try {
-      final now = DateTime.now();
-      await _repository.insert(
-        TransactionModel(
-          type: transaction.type,
-          title: transaction.title,
-          amount: transaction.amount,
-          currency: transaction.currency,
-          transactionDate: now,
-          categoryId: transaction.categoryId,
-          merchantOrSource: transaction.merchantOrSource,
-          paymentMethod: transaction.paymentMethod,
-          paymentProvider: transaction.paymentProvider,
-          note: transaction.note,
-          receiptPath: transaction.receiptPath,
-          createdAt: now,
-          updatedAt: now,
-        ),
+      _rollPeriod();
+      final now = _clock();
+      TransactionModel copy([int? id]) => TransactionModel(
+        id: id,
+        type: transaction.type,
+        title: transaction.title,
+        amount: transaction.amount,
+        currency: transaction.currency,
+        transactionDate: now,
+        categoryId: transaction.categoryId,
+        merchantOrSource: transaction.merchantOrSource,
+        paymentMethod: transaction.paymentMethod,
+        paymentProvider: transaction.paymentProvider,
+        note: transaction.note,
+        receiptPath: transaction.receiptPath,
+        createdAt: now,
+        updatedAt: now,
       );
+      final id = await _repository.insert(copy());
       await _afterMutation();
-      return true;
+      return copy(id);
     } catch (_) {
       state.value = ResourceState.error('Gagal menduplikasi transaksi.'.tr);
-      return false;
+      return null;
+    } finally {
+      _duplicating = false;
     }
   }
 }

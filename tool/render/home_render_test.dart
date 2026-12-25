@@ -233,6 +233,32 @@ void main() {
   }
 
   for (final appearance in [Appearance.duneNight, Appearance.duneDay]) {
+    testWidgets('render Pilih periode Beranda ${appearance.name}', (
+      tester,
+    ) async {
+      await loadFonts();
+      await setUpApp(appearance);
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        GetMaterialApp(
+          theme: AppTheme.light,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: true),
+            child: RepaintBoundary(key: const ValueKey('shot'), child: child!),
+          ),
+          home: const MainShellPage(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('balance-period')));
+      await tester.pumpAndSettle();
+      await shot(
+        tester,
+        'L25b-${appearance == Appearance.duneDay ? 'siang' : 'malam'}',
+      );
+    });
     testWidgets('render Beranda ${appearance.name}', (tester) async {
       await loadFonts();
       await setUpApp(appearance);

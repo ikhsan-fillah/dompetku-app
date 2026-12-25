@@ -34,11 +34,17 @@ class DashboardData {
 }
 
 class DashboardController extends GetxController {
-  DashboardController(this._transactions, this._calculations, this._categories);
+  DashboardController(
+    this._transactions,
+    this._calculations,
+    this._categories, {
+    DateTime Function()? clock,
+  }) : _clock = clock ?? DateTime.now;
 
   final TransactionRepository _transactions;
   final FinancialCalculationService _calculations;
   final CategoryRepository _categories;
+  final DateTime Function() _clock;
   final _breakdown = const ExpenseBreakdownService();
   final _insights = const DashboardInsightsService();
   final range = DateRange.fromPreset(DateRangePreset.currentMonth).obs;
@@ -74,7 +80,7 @@ class DashboardController extends GetxController {
   Future<void> setPreset(DateRangePreset value) async {
     if (value == DateRangePreset.custom) return;
     preset.value = value;
-    range.value = DateRange.fromPreset(value);
+    range.value = DateRange.fromPreset(value, now: _clock());
     await refreshDashboard();
   }
 
@@ -85,6 +91,15 @@ class DashboardController extends GetxController {
     await refreshDashboard();
   }
 
+  /// Menghitung ulang rentang preset bila hari sudah berganti.
+  void _rollPeriod() {
+    if (preset.value == DateRangePreset.custom) return;
+    final next = DateRange.fromPreset(preset.value, now: _clock());
+    if (next.start != range.value.start || next.end != range.value.end) {
+      range.value = next;
+    }
+  }
+
   /// Memuat ulang ringkasan. Bila [silent] true dan data sudah tampil,
   /// layar tidak berkedip ke keadaan memuat.
   Future<void> refreshDashboard({bool silent = false}) async {
@@ -93,6 +108,7 @@ class DashboardController extends GetxController {
       state.value = const ResourceState.loading();
     }
     try {
+      _rollPeriod();
       final selected = range.value;
       // Hanya periode terpilih dan periode pembandingnya yang dibaca.
       final comparison = selected.previousEquivalentPeriod;

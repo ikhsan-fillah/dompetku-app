@@ -284,7 +284,7 @@ class InitialBinding extends Bindings {
     Get.lazyPut(
       () => TransactionController(
         Get.find(),
-        initialRange: DateRange.fromPreset(DateRangePreset.currentMonth),
+        initialPreset: DateRangePreset.currentMonth,
       ),
       fenix: true,
     );

@@ -24,6 +24,7 @@ import '../../../core/utils/amount_input.dart';
 import '../../../core/utils/formatter.dart';
 import '../../../core/utils/new_item_signal.dart';
 import '../../../core/utils/date_label.dart';
+import '../../../core/utils/date_range.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/dune/dune_frames.dart';
 import '../../../core/widgets/dune/dune_note_flight.dart';
@@ -59,6 +60,74 @@ import 'payment_provider_picker.dart';
 enum FinancialInputMode { expense, income, budget }
 
 FinancialInputMode _lastInputMode = FinancialInputMode.expense;
+
+/// Salinan yang baru dibuat tombol Duplikat, diumumkan setelah lembar tertutup.
+TransactionModel? _duplicated;
+
+/// Kabar sesudah Duplikat. [revealCopy] diisi daftar Transaksi: salinan yang
+/// tampil di sana digulir ke depan mata (di Dune mendarat dengan gerak
+/// terbang) dan bisa diurungkan; yang tersaring ditawari "Lihat", yang
+/// melepas saringan dan membuka Bulan ini.
+void _announceDuplicate(
+  BuildContext context,
+  TransactionModel copy, {
+  required ThemeData? dune,
+  required Future<void> Function(int id)? revealCopy,
+}) {
+  final controller = Get.find<TransactionController>();
+  final id = copy.id!;
+  final message = '${copy.title} · ${formatIdr(copy.amount)}';
+  final overlayContext = context.mounted ? context : null;
+  if (revealCopy != null && !controller.isShown(copy)) {
+    Future<void> show() async {
+      controller.resetCriteria();
+      await controller.setPreset(DateRangePreset.currentMonth);
+      await revealCopy(id);
+    }
+
+    AppToast.show(
+      context: overlayContext,
+      title: 'Diduplikat ke hari ini, di luar saringan ini'.tr,
+      message: message,
+      kind: ToastKind.info,
+      actionLabel: 'Lihat'.tr,
+      onAction: () => unawaited(show()),
+      duration: const Duration(seconds: 5),
+    );
+    return;
+  }
+  final note = DuneNote(
+    id: id,
+    title: copy.title,
+    amount: copy.amount,
+    isIncome: copy.type == TransactionType.income,
+  );
+  Future<void> remove() async {
+    await controller.delete(id);
+  }
+
+  AppToast.show(
+    context: overlayContext,
+    title: 'Diduplikat ke hari ini'.tr,
+    message: message,
+    kind: ToastKind.undo,
+    actionLabel: 'Urungkan'.tr,
+    onAction: () {
+      if (dune == null) {
+        unawaited(remove());
+      } else {
+        unawaited(DuneFlight.takeBack(note, remove: remove, theme: dune));
+      }
+    },
+    duration: const Duration(seconds: 5),
+  );
+  if (revealCopy == null) return;
+  final settled = revealCopy(id);
+  if (dune == null || !context.mounted) return;
+  unawaited(
+    DuneFlight.land(context, note, theme: dune, onList: true, after: settled),
+  );
+}
 
 /// Kabar "Tercatat Rp…" dengan Urungkan lima detik, lalu (di Dune) catatan
 /// terbang ke barisnya atau ditangkap tab Transaksi (W13). Urungkan memutar
@@ -125,7 +194,11 @@ Future<bool> showTransactionSheet(
   /// Metode yang sudah terpilih saat lembar terbuka (mis. Transfer dari menu
   /// tombol tambah). Hanya untuk catatan baru.
   PaymentMethod? paymentMethod,
+
+  /// Diisi daftar Transaksi: menggulir ke salinan hasil Duplikat.
+  Future<void> Function(int id)? revealCopy,
 }) async {
+  _duplicated = null;
   final requestedMode = initialMode ?? _lastInputMode;
   NewItemSignal.lastCreated = null;
   final controller = Get.find<TransactionFormController>();
@@ -209,6 +282,17 @@ Future<bool> showTransactionSheet(
               ? body(sheetContext)
               : DuneSheetSurface(translucent: true, child: body(sheetContext)),
         );
+  final copy = _duplicated;
+  _duplicated = null;
+  if (copy != null) {
+    _announceDuplicate(
+      // ignore: use_build_context_synchronously
+      context,
+      copy,
+      dune: dune,
+      revealCopy: revealCopy,
+    );
+  }
   if (saved == true && edit == null && editBudget == null) {
     _lastInputMode = requestedMode;
   }
@@ -532,15 +616,16 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
     if (transaction == null || !Get.isRegistered<TransactionController>()) {
       return;
     }
-    final ok = await Get.find<TransactionController>().duplicate(transaction);
+    // Ketuk dua kali cepat tidak boleh membuat dua salinan.
+    if (_saveInFlight) return;
+    _saveInFlight = true;
+    final copy = await Get.find<TransactionController>().duplicate(transaction);
+    _duplicated = copy;
     if (!mounted) return;
     Navigator.of(context).pop(false);
-    AppToast.show(
-      title: ok
-          ? 'Transaksi diduplikat ke hari ini'.tr
-          : 'Gagal menggandakan.'.tr,
-      kind: ok ? ToastKind.success : ToastKind.error,
-    );
+    if (copy == null) {
+      AppToast.show(title: 'Gagal menggandakan.'.tr, kind: ToastKind.error);
+    }
   }
 
   /// Aksi ketiga anggaran: arsipkan, dengan Urungkan.

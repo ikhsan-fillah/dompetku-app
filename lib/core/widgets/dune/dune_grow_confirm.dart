@@ -141,6 +141,7 @@ class _GrowConfirmState extends State<_GrowConfirm> {
               child: Semantics(
                 scopesRoute: true,
                 namesRoute: true,
+                explicitChildNodes: true,
                 label: widget.title,
                 child: DecoratedBox(
                   decoration: BoxDecoration(

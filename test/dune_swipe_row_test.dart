@@ -7,6 +7,7 @@ import 'package:dompetku_app/core/widgets/dune/dune_swipe_row.dart';
 import 'package:dompetku_app/features/drafts/pages/drafts_page.dart';
 import 'package:dompetku_app/features/drafts/pages/dune_drafts_page.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -71,6 +72,29 @@ void main() {
   double dx(WidgetTester tester, [int i = 0]) =>
       tester.getTopLeft(find.byKey(Key('row-$i'))).dx;
 
+  /// Ketuk tombol hapus lalu setujui konfirmasi yang tumbuh darinya.
+  Future<void> confirmDelete(WidgetTester tester) async {
+    await tester.tap(find.byIcon(DuneIcons.hapus));
+    await tester.pumpAndSettle();
+    expect(find.text('Batal'), findsOneWidget);
+    expect(deleted, 0, reason: 'belum dihapus sebelum dikonfirmasi');
+    await tester.tap(find.text('Hapus').last);
+    await tester.pumpAndSettle();
+  }
+
+  double height(WidgetTester tester, [int i = 0]) => tester
+      .getSize(find.byKey(ValueKey('swipe-$i'), skipOffstage: false))
+      .height;
+
+  Color buttonColor(WidgetTester tester, IconData icon) {
+    final box = tester.widget<Container>(
+      find
+          .ancestor(of: find.byIcon(icon), matching: find.byType(Container))
+          .first,
+    );
+    return (box.decoration! as BoxDecoration).color!;
+  }
+
   testWidgets(
     'geser kiri melewati 48: menetap terbuka, ketuk hapus menghapus',
     (tester) async {
@@ -79,11 +103,102 @@ void main() {
       await tester.pumpAndSettle();
       expect(dx(tester), closeTo(-DuneSwipeRow.reveal, 1));
       expect(deleted, 0);
-      await tester.tap(find.byIcon(DuneIcons.hapus));
-      await tester.pumpAndSettle();
+      await confirmDelete(tester);
       expect(deleted, 1);
+      expect(height(tester), 0);
     },
   );
+
+  testWidgets('batal di konfirmasi: baris menutup, tidak terhapus', (
+    tester,
+  ) async {
+    await pump(tester);
+    await tester.drag(find.byKey(const Key('row-0')), const Offset(-70, 0));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(DuneIcons.hapus));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Batal'));
+    await tester.pumpAndSettle();
+    expect(deleted, 0);
+    expect(dx(tester), closeTo(0, 1));
+    expect(height(tester), 70);
+  });
+
+  testWidgets('melewati ambang: warna berubah, ikon melompat, getar sekali', (
+    tester,
+  ) async {
+    final haptics = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'HapticFeedback.vibrate') {
+          haptics.add('${call.arguments}');
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await pump(tester);
+    final g = await tester.startGesture(
+      tester.getCenter(find.byKey(const Key('row-0'))),
+    );
+    for (var i = 0; i < 6; i++) {
+      await g.moveBy(const Offset(-20, 0));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(buttonColor(tester, DuneIcons.hapus), DuneSwipeRow.deleteColor);
+    expect(haptics, isEmpty, reason: 'ambang 48 tidak bergetar');
+    for (var i = 0; i < 6; i++) {
+      await g.moveBy(const Offset(-20, 0));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(dx(tester), lessThan(-DuneSwipeRow.deleteAt));
+    expect(buttonColor(tester, DuneIcons.hapus), DuneSwipeRow.deleteArmedColor);
+    expect(haptics, ['HapticFeedbackType.mediumImpact']);
+    final scale = tester.widget<Transform>(
+      find
+          .ancestor(
+            of: find.byIcon(DuneIcons.hapus),
+            matching: find.byType(Transform),
+          )
+          .first,
+    );
+    expect(scale.transform.getMaxScaleOnAxis(), closeTo(1.28, 0.02));
+    // Mundur lagi: warna dan ikon kembali.
+    await g.moveBy(const Offset(120, 0));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(buttonColor(tester, DuneIcons.hapus), DuneSwipeRow.deleteColor);
+    await g.up();
+    await tester.pumpAndSettle();
+    expect(deleted, 0);
+  });
+
+  testWidgets('geser kanan jauh: karet, tidak lewat 190', (tester) async {
+    await pump(tester);
+    final g = await tester.startGesture(
+      tester.getCenter(find.byKey(const Key('row-0'))),
+    );
+    for (var i = 0; i < 12; i++) {
+      await g.moveBy(const Offset(30, 0));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(dx(tester), greaterThan(150));
+    expect(dx(tester), lessThan(DuneSwipeRow.resistAt + DuneSwipeRow.rubber));
+    expect(buttonColor(tester, DuneIcons.ubah), DuneSwipeRow.editArmedColor);
+    await g.up();
+    await tester.pumpAndSettle();
+    expect(edited, 1);
+  });
 
   testWidgets('geser kiri kurang dari 48: kembali tanpa menghapus', (
     tester,
@@ -150,17 +265,16 @@ void main() {
     await g.up();
     await tester.pumpAndSettle();
     expect(dx(tester), closeTo(-DuneSwipeRow.reveal, 1));
-    await tester.tap(find.byIcon(DuneIcons.hapus));
-    await tester.pumpAndSettle();
+    await confirmDelete(tester);
     expect(deleted, 1);
   });
 
   testWidgets('geser kiri melewati 180: langsung hapus', (tester) async {
     await pump(tester);
     await tester.drag(find.byKey(const Key('row-0')), const Offset(-230, 0));
-    await tester.pump();
-    expect(deleted, 1);
     await tester.pumpAndSettle();
+    expect(deleted, 1);
+    expect(height(tester), 0);
   });
 
   testWidgets('geser kanan melewati 90: ubah, baris kembali', (tester) async {
@@ -216,6 +330,24 @@ void main() {
     expect(deleted + edited, 0);
   });
 
+  testWidgets('dibatalkan sistem sesudah lewat ambang: tidak menghapus', (
+    tester,
+  ) async {
+    await pump(tester);
+    final g = await tester.startGesture(
+      tester.getCenter(find.byKey(const Key('row-0'))),
+    );
+    for (var i = 0; i < 6; i++) {
+      await g.moveBy(const Offset(-40, 0));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(dx(tester), lessThan(-DuneSwipeRow.deleteAt));
+    await g.cancel();
+    await tester.pumpAndSettle();
+    expect(deleted, 0);
+    expect(dx(tester), closeTo(-DuneSwipeRow.reveal, 1));
+  });
+
   testWidgets('gulir tegak menutup baris yang terbuka', (tester) async {
     await pump(tester, rows: 3);
     await tester.drag(find.byKey(const Key('row-0')), const Offset(-70, 0));
@@ -259,7 +391,7 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
     await tester.pumpAndSettle();
     expect(deleted, 1);
-    expect(dx(tester), lessThan(-300));
+    expect(height(tester), 0);
   });
 
   testWidgets('lemparan cepat lewat 60 menghapus; pelan tidak', (tester) async {

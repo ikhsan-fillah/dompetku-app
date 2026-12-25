@@ -141,7 +141,11 @@ class _DuneTransactionListPageState extends State<DuneTransactionListPage> {
     if (!mounted || action == null) return;
     switch (action) {
       case DuneEditTransaction():
-        await showTransactionSheet(context, edit: model);
+        await showTransactionSheet(
+          context,
+          edit: model,
+          revealCopy: _revealCopy,
+        );
       case DuneMoveTransaction(:final date):
         await _move(model, date);
       case DuneDeleteTransaction():
@@ -295,10 +299,7 @@ class _DuneTransactionListPageState extends State<DuneTransactionListPage> {
   Future<void> _pickPeriod() async {
     await PeriodPickerSheet.showFor(
       context,
-      PeriodSource.range(
-        range: _controller.range.value,
-        apply: _controller.setPeriod,
-      ),
+      PeriodSource.transactions(_controller),
     );
   }
 
@@ -381,6 +382,7 @@ class _DuneTransactionListPageState extends State<DuneTransactionListPage> {
             else ...[
               _Header(
                 scroll: _scroll,
+                searchOpen: _searchOpen,
                 inset: inset,
                 compact: compact,
                 label: _periodLabel(_controller.range.value),
@@ -537,7 +539,48 @@ class _DuneTransactionListPageState extends State<DuneTransactionListPage> {
   Future<void> _edit(int id) async {
     final model = _controller.findById(id);
     if (model == null) return;
-    await showTransactionSheet(context, edit: model);
+    await showTransactionSheet(context, edit: model, revealCopy: _revealCopy);
+  }
+
+  /// Menggulir ke salinan hasil Duplikat setelah daftar memuatnya.
+  Future<void> _revealCopy(int id) async {
+    for (var i = 0; i < 40 && mounted; i++) {
+      if (_controller.findById(id) != null) break;
+      await WidgetsBinding.instance.endOfFrame;
+    }
+    if (!mounted || !_scroll.hasClients || _controller.findById(id) == null) {
+      return;
+    }
+    final position = _scroll.position;
+    final target = _offsetOf(id).clamp(0.0, position.maxScrollExtent);
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _scroll.jumpTo(target);
+    } else {
+      await _scroll.animateTo(
+        target,
+        duration: const Duration(milliseconds: 320),
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
+
+  /// Perkiraan posisi gulir baris [id]. Urutan terbaru: salinan paling atas.
+  double _offsetOf(int id) {
+    if (_controller.sort.value == TransactionSort.terbaru) return 0;
+    final result = _controller.list;
+    var y = 0.0;
+    for (final group in result.groups) {
+      y += 40;
+      for (final item in group.items) {
+        if (item.id == id) return y;
+        y += 70;
+      }
+    }
+    for (final item in result.items) {
+      if (item.id == id) return y;
+      y += 70;
+    }
+    return 0;
   }
 
   String _groupLabel(DateTime date) {
@@ -576,6 +619,7 @@ final class _RowEntry extends _Entry {
 class _Header extends StatelessWidget {
   const _Header({
     required this.scroll,
+    required this.searchOpen,
     required this.inset,
     required this.compact,
     required this.label,
@@ -588,6 +632,10 @@ class _Header extends StatelessWidget {
 
   /// Gulir daftar: judul besar menyusut ke bilah atas mengikutinya (W08).
   final ScrollController scroll;
+
+  /// Kolom cari melayang terbuka: judul memudar supaya tidak terbaca di
+  /// baliknya.
+  final ValueListenable<bool> searchOpen;
   final double inset;
   final bool compact;
   final String label;
@@ -611,15 +659,20 @@ class _Header extends StatelessWidget {
         Positioned(
           left: 20,
           top: 64 + inset,
-          child: Semantics(
-            header: true,
-            child: Text(
-              'Transaksi'.tr,
-              style: DuneText.body(
-                context,
-                size: 17,
-                weight: FontWeight.w700,
-                height: 1.5,
+          child: _FadeForSearch(
+            open: searchOpen,
+            fadeKey: const ValueKey('transaksi-judul'),
+            shift: 30,
+            child: Semantics(
+              header: true,
+              child: Text(
+                'Transaksi'.tr,
+                style: DuneText.body(
+                  context,
+                  size: 17,
+                  weight: FontWeight.w700,
+                  height: 1.5,
+                ),
               ),
             ),
           ),
@@ -637,25 +690,28 @@ class _Header extends StatelessWidget {
           left: 20,
           top: (compact ? 90 : 102) + inset,
           right: 20,
-          child: Semantics(
-            button: true,
-            hint: 'Pilih periode'.tr,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: onPeriod,
-              child: DuneLargeTitle(
-                controller: scroll,
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: DuneText.body(
-                    context,
-                    size: 13,
-                    weight: FontWeight.w500,
-                    color: tokens.isDay ? tokens.textSoft : tokens.text,
-                    height: 1.5,
-                  ).copyWith(shadows: glow),
+          child: _FadeForSearch(
+            open: searchOpen,
+            child: Semantics(
+              button: true,
+              hint: 'Pilih periode'.tr,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onPeriod,
+                child: DuneLargeTitle(
+                  controller: scroll,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: DuneText.body(
+                      context,
+                      size: 13,
+                      weight: FontWeight.w500,
+                      color: tokens.isDay ? tokens.textSoft : tokens.text,
+                      height: 1.5,
+                    ).copyWith(shadows: glow),
+                  ),
                 ),
               ),
             ),
@@ -1247,6 +1303,8 @@ class _TransactionRow extends StatelessWidget {
         child: DuneSwipeRow(
           onEdit: onEdit,
           onDelete: onDelete,
+          sandColor: color,
+          confirmTitle: 'Hapus @name?'.trParams({'name': item.title}),
           child: MergeSemantics(
             child: Semantics(
               button: true,
@@ -1680,8 +1738,7 @@ class _FloatingSearch extends StatelessWidget {
     DuneTokens tokens,
     double v,
     double full,
-  ) => DunePanel48(
-    height: 46,
+  ) => _SearchPill(
     child: ClipRect(
       // Isi selalu selebar kolom penuh; panel yang masih sempit hanya
       // menyingkapnya sedikit demi sedikit.
@@ -1748,4 +1805,89 @@ class _FloatingSearch extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Memudarkan isi kepala halaman mengikuti bukanya kolom cari, dan
+/// menggesernya [shift] piksel ke kiri.
+class _FadeForSearch extends StatelessWidget {
+  const _FadeForSearch({
+    required this.open,
+    required this.child,
+    this.fadeKey,
+    this.shift = 0,
+  });
+
+  final ValueListenable<bool> open;
+  final Widget child;
+  final Key? fadeKey;
+  final double shift;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+    valueListenable: open,
+    child: child,
+    builder: (context, isOpen, child) => DuneSpringBuilder(
+      target: isOpen ? 1 : 0,
+      spring: DuneSprings.lentur,
+      child: child,
+      builder: (context, v, child) => IgnorePointer(
+        ignoring: isOpen,
+        child: Transform.translate(
+          offset: Offset(-shift * v.clamp(0.0, 1.0), 0),
+          child: Opacity(
+            key: fadeKey,
+            opacity: 1 - (v * 1.6).clamp(0.0, 1.0),
+            child: child,
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Latar pekat kolom cari melayang (angka prototipe). [DunePanel48] terlalu
+/// tembus di Malam: judul halaman terbaca di baliknya.
+class _SearchPill extends StatelessWidget {
+  const _SearchPill({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = DuneTokens.of(context);
+    final day = tokens.isDay;
+    final base = Color(day ? 0xFFF0DFC2 : 0xFF2A1C13);
+    Color over(int argb) => Color.alphaBlend(Color(argb), base);
+    return Container(
+      key: const ValueKey('kolom-cari-melayang'),
+      height: 46,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(23),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          stops: day ? const [0, 0.45, 1] : null,
+          colors: day
+              ? [over(0xB8FFFFFF), over(0x66FFFAF0), over(0x8FFFFFFF)]
+              : [over(0x1FFFE2BA), over(0x08FFE2BA)],
+        ),
+        boxShadow: day
+            ? [
+                BoxShadow(
+                  color: tokens.shadow.withValues(alpha: 0.25),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                  spreadRadius: -4,
+                ),
+              ]
+            : null,
+      ),
+      // Cincin 1 px di atas isi, tidak menggeser isinya.
+      foregroundDecoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(23),
+        border: Border.all(color: Color(day ? 0x52784A1E : 0x2EFFE2BA)),
+      ),
+      child: child,
+    );
+  }
 }

@@ -76,7 +76,21 @@ class _TransactionListPageState extends State<TransactionListPage> {
   Future<void> _edit(int id) async {
     final model = _controller.findById(id);
     if (model == null) return;
-    await showTransactionSheet(context, edit: model);
+    await showTransactionSheet(context, edit: model, revealCopy: _revealCopy);
+  }
+
+  /// Menggulir ke salinan hasil Duplikat (urutan terbaru: paling atas).
+  Future<void> _revealCopy(int id) async {
+    for (var i = 0; i < 40 && mounted; i++) {
+      if (_controller.findById(id) != null) break;
+      await WidgetsBinding.instance.endOfFrame;
+    }
+    if (!mounted ||
+        !_scroll.hasClients ||
+        _controller.sort.value != TransactionSort.terbaru) {
+      return;
+    }
+    _scroll.jumpTo(0);
   }
 
   /// Hapus langsung tanpa dialog; toast Urungkan mengembalikannya.
@@ -161,10 +175,7 @@ class _TransactionListPageState extends State<TransactionListPage> {
   /// Periode daftar (sama dengan lembar Pilih periode di Dune).
   Future<void> _pickPeriod() => PeriodPickerSheet.showFor(
     context,
-    PeriodSource.range(
-      range: _controller.range.value,
-      apply: _controller.setPeriod,
-    ),
+    PeriodSource.transactions(_controller),
   );
 
   String _groupLabel(DateTime date) {
