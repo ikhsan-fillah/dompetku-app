@@ -27,6 +27,7 @@ import '../../budget/views/dune_budget_page.dart';
 import '../../home/pages/dune_home_page.dart';
 import '../../home/pages/home_page.dart';
 import '../../profile/pages/dune_profile_page.dart';
+import '../../profile/services/profile_cover_service.dart';
 import '../../profile/pages/profile_page.dart';
 import '../../transaction/pages/dune_transaction_list_page.dart';
 import '../../transaction/pages/transaction_list_page.dart';
@@ -248,6 +249,17 @@ class _DuneBodyState extends State<_DuneBody>
   void _warmUp() {
     if (!mounted || widget.page == null) return;
     for (final scene in [DuneScene.transaksi, DuneScene.anggaran]) {
+      unawaited(duneWarmUp(context, scene, isDay: widget.isDay));
+    }
+    // Sampul pertama Profil; foto sendiri dibiarkan dimuat oleh halamannya.
+    if (!Get.isRegistered<ProfileCoverService>()) return;
+    final covers = Get.find<ProfileCoverService>();
+    final cover = covers.order.first;
+    if (cover.art case final art?) {
+      final scene = DuneScene(
+        art: art,
+        width: 390 * covers.frameOf(cover).zoom,
+      );
       unawaited(duneWarmUp(context, scene, isDay: widget.isDay));
     }
   }

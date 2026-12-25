@@ -12,8 +12,9 @@ Future<void> duneWarmUp(
   required bool isDay,
 }) {
   final media = MediaQuery.of(context);
-  final width = (scene.width * media.size.width / 390 * media.devicePixelRatio)
-      .ceil();
+  // Urutan hitungnya sama dengan latar halaman, supaya kunci cache-nya sama.
+  final width =
+      (scene.width * (media.size.width / 390) * media.devicePixelRatio).ceil();
   return precacheImage(
     ResizeImage(AssetImage(scene.art.resolve(isDay: isDay)), width: width),
     context,
