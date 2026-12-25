@@ -2,6 +2,7 @@ import 'package:get/get.dart';
 
 import '../../../core/utils/date_label.dart';
 import '../../../core/utils/formatter.dart';
+import '../../../core/widgets/sort_filter_sheet.dart';
 import '../controllers/transaction_controller.dart';
 import '../services/transaction_list_service.dart';
 
@@ -66,6 +67,18 @@ List<ActiveFilter> activeFiltersOf(TransactionController c) {
       ),
     if (range != null)
       (key: 'range', label: DateLabel.range(range), remove: c.clearFilterRange),
+  ];
+}
+
+/// Pilihan "Metode pembayaran" di lembar saring. Metode yang sedang dipilih
+/// tetap ada walau daftar yang dimuat tidak lagi memuatnya.
+List<FilterPayment> filterPaymentsOf(TransactionController c) {
+  final selected = c.paymentKey.value;
+  return [
+    for (final option in c.paymentOptions)
+      FilterPayment(option.key, option.label),
+    if (selected != null && c.paymentOptions.every((o) => o.key != selected))
+      FilterPayment(selected, selected.substring(2)),
   ];
 }
 

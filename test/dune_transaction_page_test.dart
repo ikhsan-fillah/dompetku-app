@@ -118,8 +118,9 @@ Future<_Transactions> _open(
   double scale = 1,
   List<TransactionModel>? items,
   List<BudgetModel> budgets = const [],
+  Size size = const Size(360, 780),
 }) async {
-  tester.view.physicalSize = const Size(360 * 3, 780 * 3);
+  tester.view.physicalSize = size * 3;
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   final repository = _Transactions(items ?? _sample());
@@ -276,14 +277,93 @@ void main() {
     });
   }
 
+  testWidgets('baris chip hanya jenis; metode ada di lembar saring', (
+    tester,
+  ) async {
+    await _open(tester, day: false);
+    final c = Get.find<TransactionController>();
+    c.paymentOptions.assignAll(const [PaymentChoice('m:cash', 'Tunai')]);
+    await tester.pumpAndSettle();
+    expect(find.byType(DuneRingChip), findsNWidgets(3));
+    expect(find.widgetWithText(DuneRingChip, 'Tunai'), findsNothing);
+
+    await tester.tap(find.byIcon(DuneIcons.filter));
+    await tester.pumpAndSettle();
+    final section = find.text('Metode pembayaran');
+    await tester.scrollUntilVisible(
+      section,
+      150,
+      scrollable: find.byType(Scrollable).last,
+    );
+    final cash = find.byKey(const ValueKey('filter-payment-m:cash'));
+    await tester.ensureVisible(cash);
+    await tester.pumpAndSettle();
+    // Urutan bagian: Kategori, Metode pembayaran, Nominal.
+    expect(
+      tester.getTopLeft(section).dy,
+      lessThan(tester.getTopLeft(find.text('Nominal')).dy),
+    );
+    await tester.tap(cash);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Terapkan'));
+    await tester.pumpAndSettle();
+    expect(c.paymentKey.value, 'm:cash');
+    expect(c.activeFilterCount, 1);
+    expect(find.text('1'), findsWidgets);
+
+    // Chip jenis tidak lagi melepas metode.
+    await tester.tap(find.widgetWithText(DuneRingChip, 'Pengeluaran'));
+    await tester.pumpAndSettle();
+    expect(c.paymentKey.value, 'm:cash');
+
+    // Reset di lembar melepasnya.
+    await tester.tap(find.byIcon(DuneIcons.filter));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reset'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Terapkan'));
+    await tester.pumpAndSettle();
+    expect(c.paymentKey.value, isNull);
+    expect(c.activeFilterCount, 0);
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final size in [const Size(390, 844), const Size(360, 640)]) {
+    for (final scale in [1.0, 1.3]) {
+      testWidgets('lembar daftar tidak menutupi total '
+          '(${size.height.round()}, teks $scale)', (tester) async {
+        await _open(tester, day: false, scale: scale, size: size);
+        final income = tester.getRect(find.textContaining('Masuk'));
+        final search = tester.getRect(find.byType(TextField));
+        // Tepi lembar 212 (184 di layar pendek); isi mulai 18 di bawahnya.
+        final panelTop = size.height < 700 ? 184.0 : 212.0;
+        expect(income.bottom, lessThanOrEqualTo(panelTop + 1));
+        expect(search.top, greaterThan(panelTop));
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
   testWidgets('chip filter aktif melepas satu kriteria', (tester) async {
     await _open(tester, day: false);
     final c = Get.find<TransactionController>();
     await tester.enterText(find.byType(TextField), 'zzz');
     c.setFilter(TransactionTypeFilter.income);
-    c.applySortFilter(sort: c.sort.value, categoryIds: {1, 3}, minAmount: 1000);
+    c.applySortFilter(
+      sort: c.sort.value,
+      categoryIds: {1, 3},
+      minAmount: 1000,
+      paymentKey: 'm:cash',
+    );
     await tester.pumpAndSettle();
-    for (final key in ['query', 'type', 'category-1', 'category-3', 'amount']) {
+    for (final key in [
+      'query',
+      'type',
+      'category-1',
+      'category-3',
+      'payment',
+      'amount',
+    ]) {
       final chip = find.byKey(ValueKey('filter-$key'));
       expect(chip, findsOneWidget, reason: key);
     }
@@ -298,6 +378,8 @@ void main() {
 
     await remove('category-1');
     expect(c.categoryIds, {3});
+    await remove('payment');
+    expect(c.paymentKey.value, isNull);
     await remove('amount');
     expect(c.minAmount.value, isNull);
     await remove('type');

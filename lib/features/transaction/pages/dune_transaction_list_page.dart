@@ -246,16 +246,19 @@ class _DuneTransactionListPageState extends State<DuneTransactionListPage> {
         range: range == null
             ? null
             : DateTimeRange(start: range.start, end: range.end),
+        paymentKey: c.paymentKey.value,
       ),
       defaultSort: TransactionSort.terbaru,
       sortOptions: _sortOrder,
       sortLabel: _sortLabel,
       categories: categories,
+      payments: filterPaymentsOf(c),
       countFor: (value) => c.countFor(
         categoryIds: value.categoryIds,
         minAmount: value.minAmount,
         maxAmount: value.maxAmount,
         range: toRange(value.range),
+        paymentKey: value.paymentKey,
       ),
     );
     if (result == null) return;
@@ -265,6 +268,7 @@ class _DuneTransactionListPageState extends State<DuneTransactionListPage> {
       minAmount: result.minAmount,
       maxAmount: result.maxAmount,
       range: toRange(result.range),
+      paymentKey: result.paymentKey,
     );
   }
 
@@ -338,7 +342,8 @@ class _DuneTransactionListPageState extends State<DuneTransactionListPage> {
     // Prototipe menaruh judul di bawah bilah status setinggi 44.
     final inset = math.max(0.0, mq.viewPadding.top - 44);
     final compact = mq.size.height < 700;
-    final panelTop = (compact ? 236.0 : 300.0) + inset;
+    // Lembar daftar dinaikkan supaya lebih banyak catatan terlihat.
+    final panelTop = (compact ? 184.0 : 212.0) + inset;
     return Scaffold(
       resizeToAvoidBottomInset: false,
       body: Obx(() {
@@ -566,7 +571,8 @@ final class _RowEntry extends _Entry {
 }
 
 /// Judul, tombol bulan kembar, dan total keluar periode. Letak mengikuti
-/// prototipe; di layar pendek total mengecil.
+/// prototipe; di layar pendek total mengecil dan naik supaya tidak tertutup
+/// lembar daftar.
 class _Header extends StatelessWidget {
   const _Header({
     required this.scroll,
@@ -594,7 +600,6 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = DuneTokens.of(context);
-    final k = compact ? 0.78 : 1.0;
     final glow = [
       Shadow(
         color: Colors.black.withValues(alpha: tokens.isDay ? 0 : 0.55),
@@ -630,7 +635,7 @@ class _Header extends StatelessWidget {
         ),
         Positioned(
           left: 20,
-          top: (112 - (compact ? 22 : 0)) + inset,
+          top: (compact ? 90 : 102) + inset,
           right: 20,
           child: Semantics(
             button: true,
@@ -658,9 +663,9 @@ class _Header extends StatelessWidget {
         ),
         Positioned(
           left: 20,
-          top: (134 - (compact ? 40 : 0)) + inset,
+          top: (compact ? 110 : 122) + inset,
           right: 20,
-          height: 60 * k,
+          height: compact ? 42 : 50,
           child: DuneLargeTitle(
             controller: scroll,
             child: FittedBox(
@@ -668,7 +673,7 @@ class _Header extends StatelessWidget {
               alignment: Alignment.centerLeft,
               child: RollingText(
                 formatIdr(expense),
-                style: DuneText.amount(context, size: 50).copyWith(
+                style: DuneText.amount(context, size: 42).copyWith(
                   fontWeight: FontWeight.w600,
                   height: 1.2,
                   letterSpacing: -1,
@@ -681,7 +686,7 @@ class _Header extends StatelessWidget {
         Positioned(
           left: 20,
           right: 20,
-          top: (198 - (compact ? 56 : 0)) + inset,
+          top: (compact ? 153 : 178) + inset,
           child: DuneLargeTitle(
             controller: scroll,
             child: Text.rich(
@@ -871,7 +876,7 @@ class _ListSkeleton extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 16),
-        for (var i = 0; i < 5; i++)
+        for (var i = 0; i < 6; i++)
           const SizedBox(
             height: 70,
             child: Row(
@@ -898,7 +903,7 @@ class _ListSkeleton extends StatelessWidget {
   );
 }
 
-/// Kolom cari, tombol saring, dan chip jenis serta metode. Ikut tergulir
+/// Kolom cari, tombol saring, dan chip jenis. Ikut tergulir
 /// bersama daftar.
 class _Filters extends StatelessWidget {
   const _Filters({
@@ -1000,55 +1005,39 @@ class _Filters extends StatelessWidget {
   }
 }
 
-/// Baris chip jenis (Semua/Pengeluaran/Pemasukan) dan metode pembayaran yang
-/// bisa digulir mendatar. Dipakai di daftar dan di keadaan tanpa hasil supaya
-/// kriteria selalu bisa dilepas.
+/// Baris chip jenis (Semua/Pengeluaran/Pemasukan). Saringan metode pembayaran
+/// ada di lembar "Urutkan & saring".
 class _TypeChips extends StatelessWidget {
   const _TypeChips({required this.controller});
 
   final TransactionController controller;
 
   @override
-  Widget build(BuildContext context) {
-    return Obx(() {
-      final options = controller.paymentOptions.toList();
-      final type = controller.filter.value;
-      final payment = controller.paymentKey.value;
-      return SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        clipBehavior: Clip.none,
-        // Kanan diberi ruang yang sama supaya chip terakhir bisa digulir
-        // lepas dari tepi layar.
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: Row(
-          children: [
-            for (final entry in [
-              (TransactionTypeFilter.all, 'Semua'.tr),
-              (TransactionTypeFilter.expense, 'Pengeluaran'.tr),
-              (TransactionTypeFilter.income, 'Pemasukan'.tr),
-            ])
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: DuneRingChip(
-                  label: entry.$2,
-                  selected: type == entry.$1 && payment == null,
-                  onTap: () => controller.selectType(entry.$1),
-                ),
+  Widget build(BuildContext context) => Obx(() {
+    final type = controller.filter.value;
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      clipBehavior: Clip.none,
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Row(
+        children: [
+          for (final entry in [
+            (TransactionTypeFilter.all, 'Semua'.tr),
+            (TransactionTypeFilter.expense, 'Pengeluaran'.tr),
+            (TransactionTypeFilter.income, 'Pemasukan'.tr),
+          ])
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: DuneRingChip(
+                label: entry.$2,
+                selected: type == entry.$1,
+                onTap: () => controller.setFilter(entry.$1),
               ),
-            for (final option in options)
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: DuneRingChip(
-                  label: option.label,
-                  selected: payment == option.key,
-                  onTap: () => controller.setPayment(option.key),
-                ),
-              ),
-          ],
-        ),
-      );
-    });
-  }
+            ),
+        ],
+      ),
+    );
+  });
 }
 
 /// Kolom cari 48 piksel: kaca tipis bersudut bulat penuh.

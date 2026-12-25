@@ -132,16 +132,19 @@ class _TransactionListPageState extends State<TransactionListPage> {
         range: range == null
             ? null
             : DateTimeRange(start: range.start, end: range.end),
+        paymentKey: c.paymentKey.value,
       ),
       defaultSort: TransactionSort.terbaru,
       sortOptions: _sheetSortOrder,
       sortLabel: _sortLabel,
       categories: categories,
+      payments: filterPaymentsOf(c),
       countFor: (value) => c.countFor(
         categoryIds: value.categoryIds,
         minAmount: value.minAmount,
         maxAmount: value.maxAmount,
         range: toRange(value.range),
+        paymentKey: value.paymentKey,
       ),
     );
     if (result == null) return;
@@ -151,6 +154,7 @@ class _TransactionListPageState extends State<TransactionListPage> {
       minAmount: result.minAmount,
       maxAmount: result.maxAmount,
       range: toRange(result.range),
+      paymentKey: result.paymentKey,
     );
   }
 
@@ -413,15 +417,6 @@ class _TransactionListPageState extends State<TransactionListPage> {
                       onTap: _pickPeriod,
                     ),
                   ),
-                  for (final option in _controller.paymentOptions.toList())
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: AppChip(
-                        label: option.label,
-                        selected: _controller.paymentKey.value == option.key,
-                        onTap: () => _controller.setPayment(option.key),
-                      ),
-                    ),
                 ],
               ),
             ),

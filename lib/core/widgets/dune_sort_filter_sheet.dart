@@ -29,6 +29,7 @@ Future<SortFilterValue<T>?> showDuneSortFilterSheet<T>(
   required List<T> sortOptions,
   required String Function(T) sortLabel,
   required List<FilterCategory> categories,
+  List<FilterPayment> payments = const [],
   required bool showAmount,
   required bool showDate,
   required Future<int?> Function(SortFilterValue<T> value)? countFor,
@@ -42,6 +43,7 @@ Future<SortFilterValue<T>?> showDuneSortFilterSheet<T>(
     sortOptions: sortOptions,
     sortLabel: sortLabel,
     categories: categories,
+    payments: payments,
     showAmount: showAmount,
     showDate: showDate,
     countFor: countFor,
@@ -55,6 +57,7 @@ class _DuneSortFilter<T> extends StatefulWidget {
     required this.sortOptions,
     required this.sortLabel,
     required this.categories,
+    required this.payments,
     required this.showAmount,
     required this.showDate,
     required this.countFor,
@@ -65,6 +68,7 @@ class _DuneSortFilter<T> extends StatefulWidget {
   final List<T> sortOptions;
   final String Function(T) sortLabel;
   final List<FilterCategory> categories;
+  final List<FilterPayment> payments;
   final bool showAmount;
   final bool showDate;
   final Future<int?> Function(SortFilterValue<T> value)? countFor;
@@ -77,6 +81,7 @@ class _DuneSortFilterState<T> extends State<_DuneSortFilter<T>> {
   late T _sort = widget.initial.sort;
   late final Set<int> _ids = {...widget.initial.categoryIds};
   late DateTimeRange? _range = widget.initial.range;
+  late String? _payment = widget.initial.paymentKey;
   late final _min = TextEditingController(
     text: widget.initial.minAmount == null
         ? ''
@@ -96,6 +101,7 @@ class _DuneSortFilterState<T> extends State<_DuneSortFilter<T>> {
     minAmount: _amount(_min),
     maxAmount: _amount(_max),
     range: _range,
+    paymentKey: _payment,
   );
 
   static int? _amount(TextEditingController c) {
@@ -142,6 +148,7 @@ class _DuneSortFilterState<T> extends State<_DuneSortFilter<T>> {
       _sort = widget.defaultSort;
       _ids.clear();
       _range = null;
+      _payment = null;
       _min.clear();
       _max.clear();
     });
@@ -300,6 +307,32 @@ class _DuneSortFilterState<T> extends State<_DuneSortFilter<T>> {
                         ),
                       const SizedBox(height: 6),
                     ],
+                ],
+                if (widget.payments.isNotEmpty) ...[
+                  const SizedBox(height: 19),
+                  Text('Metode pembayaran'.tr, style: label),
+                  const SizedBox(height: 6),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    clipBehavior: Clip.none,
+                    child: Row(
+                      children: [
+                        for (final (key, name) in [
+                          (null, 'Semua'.tr),
+                          for (final p in widget.payments) (p.key, p.label),
+                        ])
+                          Padding(
+                            padding: const EdgeInsets.only(right: 3),
+                            child: DuneRingChip(
+                              key: ValueKey('filter-payment-${key ?? 'all'}'),
+                              label: name,
+                              selected: _payment == key,
+                              onTap: () => _changed(() => _payment = key),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
                 ],
                 if (widget.showAmount) ...[
                   const SizedBox(height: 19),
@@ -517,6 +550,8 @@ class _AmountBox extends StatelessWidget {
             children: [
               Text(
                 empty ? emptyLabel : label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: DuneText.body(
                   context,
                   size: 12,

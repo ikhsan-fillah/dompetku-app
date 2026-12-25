@@ -51,6 +51,7 @@ const Map<String, String> enData = {
   'URUTKAN': 'SORT',
   'KATEGORI': 'CATEGORY',
   'NOMINAL': 'AMOUNT',
+  'METODE PEMBAYARAN': 'PAYMENT METHOD',
   'TANGGAL': 'DATE',
   'Semua kategori': 'All categories',
   'Minimal': 'Minimum',

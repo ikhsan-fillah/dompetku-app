@@ -81,9 +81,9 @@ class DuneScene {
     art: DuneArt.desert,
     width: 390,
     dx: 0,
-    dy: -150,
-    stops: [0, 0.22, 0.36, 0.52],
-    alphas: [0.45, 0.05, 0, 1],
+    dy: -222,
+    stops: [0, 0.14, 0.24, 0.40],
+    alphas: [0.50, 0.30, 0.22, 1],
     tintRgb: [30, 13, 6],
   );
 

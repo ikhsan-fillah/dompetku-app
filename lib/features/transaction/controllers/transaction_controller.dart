@@ -58,7 +58,7 @@ class TransactionController extends GetxController {
   /// Jatah belanja hari ini; null bila tidak ada anggaran aktif.
   final allowance = Rxn<DailyAllowance>();
 
-  /// Saringan dari lembar "Urutkan & saring".
+  /// Saringan dari lembar "Urutkan & saring" (selain metode, [paymentKey]).
   final categoryIds = <int>{}.obs;
   final minAmount = RxnInt();
   final maxAmount = RxnInt();
@@ -67,13 +67,13 @@ class TransactionController extends GetxController {
   int get activeFilterCount =>
       (categoryIds.isEmpty ? 0 : 1) +
       (minAmount.value != null || maxAmount.value != null ? 1 : 0) +
-      (filterRange.value == null ? 0 : 1);
+      (filterRange.value == null ? 0 : 1) +
+      (paymentKey.value == null ? 0 : 1);
 
   /// Ada kata cari, jenis, metode, atau saringan lembar yang sedang aktif.
   bool get hasCriteria =>
       query.value.trim().isNotEmpty ||
       activeFilterCount > 0 ||
-      paymentKey.value != null ||
       filter.value != TransactionTypeFilter.all;
 
   final hasMore = true.obs;
@@ -129,14 +129,6 @@ class TransactionController extends GetxController {
   void setFilter(TransactionTypeFilter value) {
     if (filter.value == value) return;
     filter.value = value;
-    _resetPagedLoad();
-  }
-
-  /// Memilih chip jenis sekaligus melepas chip metode, dengan satu kali muat.
-  void selectType(TransactionTypeFilter value) {
-    if (filter.value == value && paymentKey.value == null) return;
-    filter.value = value;
-    paymentKey.value = null;
     _resetPagedLoad();
   }
 
@@ -216,7 +208,9 @@ class TransactionController extends GetxController {
     int? minAmount,
     int? maxAmount,
     DateRange? range,
+    String? paymentKey,
   }) {
+    this.paymentKey.value = paymentKey;
     this.sort.value = sort;
     this.categoryIds.assignAll(categoryIds);
     this.minAmount.value = minAmount;
@@ -264,11 +258,12 @@ class TransactionController extends GetxController {
     int? minAmount,
     int? maxAmount,
     DateRange? range,
+    String? paymentKey,
   }) async {
     final pageRepository = _pageRepository;
     if (pageRepository == null) return null;
     try {
-      final key = paymentKey.value;
+      final key = paymentKey;
       return await pageRepository.countPage(
         TransactionPageRequest(
           range: range ?? this.range.value,

@@ -37,6 +37,14 @@ class FilterCategory {
   final bool isIncome;
 }
 
+/// Metode pembayaran yang bisa dipilih di lembar saring (data tampilan saja).
+class FilterPayment {
+  const FilterPayment(this.key, this.label);
+
+  final String key;
+  final String label;
+}
+
 /// Pilihan urutan dan saringan dari [showSortFilterSheet].
 class SortFilterValue<T> {
   const SortFilterValue({
@@ -45,6 +53,7 @@ class SortFilterValue<T> {
     this.minAmount,
     this.maxAmount,
     this.range,
+    this.paymentKey,
   });
 
   final T sort;
@@ -53,15 +62,19 @@ class SortFilterValue<T> {
   final int? maxAmount;
   final DateTimeRange? range;
 
+  /// Kunci metode pembayaran; null = semua.
+  final String? paymentKey;
+
   /// Jumlah saringan aktif (urutan tidak dihitung), untuk lencana chip.
   int get activeCount =>
       (categoryIds.isEmpty ? 0 : 1) +
       (minAmount != null || maxAmount != null ? 1 : 0) +
-      (range == null ? 0 : 1);
+      (range == null ? 0 : 1) +
+      (paymentKey == null ? 0 : 1);
 }
 
-/// Satu lembar untuk urutkan + saring: urutan, kategori (ikon), nominal, dan
-/// tanggal (kalender rentang: tanggal sama dua kali = satu hari).
+/// Satu lembar untuk urutkan + saring: urutan, kategori (ikon), metode
+/// pembayaran (bila [payments] diisi), nominal, dan tanggal (kalender rentang: tanggal sama dua kali = satu hari).
 /// [countFor] menghitung jumlah hasil untuk tombol "Tampilkan N".
 Future<SortFilterValue<T>?> showSortFilterSheet<T>(
   BuildContext context, {
@@ -70,6 +83,7 @@ Future<SortFilterValue<T>?> showSortFilterSheet<T>(
   required List<T> sortOptions,
   required String Function(T) sortLabel,
   List<FilterCategory> categories = const [],
+  List<FilterPayment> payments = const [],
   bool showAmount = true,
   bool showDate = true,
   Future<int?> Function(SortFilterValue<T> value)? countFor,
@@ -82,6 +96,7 @@ Future<SortFilterValue<T>?> showSortFilterSheet<T>(
       sortOptions: sortOptions,
       sortLabel: sortLabel,
       categories: categories,
+      payments: payments,
       showAmount: showAmount,
       showDate: showDate,
       countFor: countFor,
@@ -93,6 +108,7 @@ Future<SortFilterValue<T>?> showSortFilterSheet<T>(
     sortOptions: sortOptions,
     sortLabel: sortLabel,
     categories: categories,
+    payments: payments,
     showAmount: showAmount,
     showDate: showDate,
     countFor: countFor,
@@ -122,6 +138,7 @@ class _SortFilterBody<T> extends StatefulWidget {
     required this.sortOptions,
     required this.sortLabel,
     required this.categories,
+    required this.payments,
     required this.showAmount,
     required this.showDate,
     required this.countFor,
@@ -132,6 +149,7 @@ class _SortFilterBody<T> extends StatefulWidget {
   final List<T> sortOptions;
   final String Function(T) sortLabel;
   final List<FilterCategory> categories;
+  final List<FilterPayment> payments;
   final bool showAmount;
   final bool showDate;
   final Future<int?> Function(SortFilterValue<T> value)? countFor;
@@ -144,6 +162,7 @@ class _SortFilterBodyState<T> extends State<_SortFilterBody<T>> {
   late T _sort = widget.initial.sort;
   late final Set<int> _ids = {...widget.initial.categoryIds};
   late DateTimeRange? _range = widget.initial.range;
+  late String? _payment = widget.initial.paymentKey;
   late final _min = TextEditingController(
     text: widget.initial.minAmount == null
         ? ''
@@ -163,6 +182,7 @@ class _SortFilterBodyState<T> extends State<_SortFilterBody<T>> {
     minAmount: _amount(_min),
     maxAmount: _amount(_max),
     range: _range,
+    paymentKey: _payment,
   );
 
   static int? _amount(TextEditingController c) {
@@ -201,6 +221,7 @@ class _SortFilterBodyState<T> extends State<_SortFilterBody<T>> {
     _sort = widget.defaultSort;
     _ids.clear();
     _range = null;
+    _payment = null;
     _min.clear();
     _max.clear();
   });
@@ -307,6 +328,25 @@ class _SortFilterBodyState<T> extends State<_SortFilterBody<T>> {
                 ),
                 if (grouped && group == expense) const SizedBox(height: 10),
               ],
+          ],
+          if (widget.payments.isNotEmpty) ...[
+            _Label('METODE PEMBAYARAN'.tr),
+            _Slider(
+              spacing: 6,
+              children: [
+                _Pill(
+                  label: 'Semua'.tr,
+                  selected: _payment == null,
+                  onTap: () => _changed(() => _payment = null),
+                ),
+                for (final payment in widget.payments)
+                  _Pill(
+                    label: payment.label,
+                    selected: _payment == payment.key,
+                    onTap: () => _changed(() => _payment = payment.key),
+                  ),
+              ],
+            ),
           ],
           if (widget.showAmount) ...[
             _Label('NOMINAL'.tr),
