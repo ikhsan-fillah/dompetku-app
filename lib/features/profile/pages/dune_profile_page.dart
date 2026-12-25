@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../../../core/widgets/app_spinner.dart';
 import '../../../core/widgets/dune/dune_wheel.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -267,7 +268,8 @@ class _DuneProfilePageState extends State<DuneProfilePage> {
                                 trailing: busy
                                     ? SizedBox.square(
                                         dimension: 20,
-                                        child: CircularProgressIndicator(
+                                        child: AppSpinner(
+                                          size: 20,
                                           strokeWidth: 2,
                                           color: tokens.danger,
                                         ),

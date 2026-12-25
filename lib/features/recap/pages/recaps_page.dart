@@ -2,6 +2,7 @@ import '../../../core/utils/haptics.dart';
 
 import 'package:flutter/material.dart';
 
+import '../../../core/widgets/app_spinner.dart';
 import '../../../core/widgets/dune/dune_motion.dart';
 import '../widgets/recap_palette.dart';
 import 'package:get/get.dart';
@@ -115,7 +116,7 @@ class _RecapsPageState extends State<RecapsPage> {
   );
 
   Widget _duneBody(BuildContext context) {
-    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_loading) return const Center(child: AppSpinner());
     if (_error != null) {
       return Center(
         child: DuneMessage(icon: DuneIcons.peringatan, title: _error!),
@@ -175,7 +176,7 @@ class _RecapsPageState extends State<RecapsPage> {
   }
 
   Widget _body() {
-    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_loading) return const Center(child: AppSpinner());
     if (_error != null) {
       return Center(
         child: Text(_error!, style: AppText.body(color: RecapPalette.spend)),

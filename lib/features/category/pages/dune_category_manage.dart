@@ -8,11 +8,12 @@ import '../../../core/theme/dune/dune_category.dart';
 import '../../../core/theme/dune/dune_icons.dart';
 import '../../../core/theme/dune/dune_theme.dart';
 import '../../../core/theme/dune/dune_tokens.dart';
+import '../../../core/widgets/app_spinner.dart';
 import '../../../core/widgets/dune/dune_button.dart';
 import '../../../core/widgets/dune/dune_draw_chip.dart';
 import '../../../core/widgets/dune/dune_list.dart';
 import '../../../core/widgets/dune/dune_surface.dart';
-import '../../../core/widgets/swipe_actions.dart';
+import '../../../core/widgets/dune/dune_swipe_row.dart';
 import '../controllers/category_controller.dart';
 import '../models/category_model.dart';
 import '../widgets/dune_category_search.dart';
@@ -26,6 +27,7 @@ class DuneCategoryManageView extends StatefulWidget {
     super.key,
     required this.controller,
     required this.onEdit,
+    required this.confirmDelete,
     required this.onDelete,
     required this.onFavorite,
     required this.onMove,
@@ -34,7 +36,10 @@ class DuneCategoryManageView extends StatefulWidget {
 
   final CategoryController controller;
   final void Function(CategoryModel category) onEdit;
-  final void Function(CategoryModel category) onDelete;
+  /// Pertanyaan sebelum menghapus: transaksinya dipindah, jadi penjelasannya
+  /// harus terbaca dulu.
+  final Future<bool> Function(CategoryModel category) confirmDelete;
+  final Future<bool> Function(CategoryModel category) onDelete;
   final void Function(CategoryModel category) onFavorite;
   final void Function(int oldIndex, int newIndex) onMove;
 
@@ -126,6 +131,24 @@ class _DuneCategoryManageViewState extends State<DuneCategoryManageView> {
     );
   }
 
+  /// Geser kanan ubah, geser kiri hapus; kategori penampung tidak bisa
+  /// dihapus.
+  Widget _swipe(CategoryModel category, {Key? key, required Widget child}) {
+    final removable = !category.isFallback;
+    return DuneSwipeRow(
+      key: key,
+      height: null,
+      sandColor: DuneCategory.color(
+        DuneTokens.of(context),
+        category.colorValue,
+      ),
+      onEdit: () => widget.onEdit(category),
+      confirmDelete: removable ? () => widget.confirmDelete(category) : null,
+      onDelete: removable ? () => widget.onDelete(category) : null,
+      child: child,
+    );
+  }
+
   Widget _list(BuildContext context) {
     final state = controller.state.value;
     final all = controller.visibleCategories;
@@ -140,7 +163,7 @@ class _DuneCategoryManageViewState extends State<DuneCategoryManageView> {
         state.status == ResourceStatus.idle) {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: 48),
-        child: Center(child: CircularProgressIndicator()),
+        child: Center(child: AppSpinner()),
       );
     }
     if (state.status == ResourceStatus.error) {
@@ -171,13 +194,9 @@ class _DuneCategoryManageViewState extends State<DuneCategoryManageView> {
           child: Column(
             children: [
               for (var i = 0; i < items.length; i++)
-                SwipeActions(
+                _swipe(
+                  items[i],
                   key: ValueKey(items[i].id),
-                  groupTag: 'categories',
-                  onEdit: () => widget.onEdit(items[i]),
-                  onDelete: items[i].isFallback
-                      ? null
-                      : () => widget.onDelete(items[i]),
                   child: _Row(
                     category: items[i],
                     index: i,
@@ -212,12 +231,8 @@ class _DuneCategoryManageViewState extends State<DuneCategoryManageView> {
             final category = items[index];
             return KeyedSubtree(
               key: ValueKey(category.id),
-              child: SwipeActions(
-                groupTag: 'categories',
-                onEdit: () => widget.onEdit(category),
-                onDelete: category.isFallback
-                    ? null
-                    : () => widget.onDelete(category),
+              child: _swipe(
+                category,
                 child: _Row(
                   category: category,
                   index: index,

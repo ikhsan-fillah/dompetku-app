@@ -10,14 +10,23 @@ import '../../transaction/repositories/transaction_repository.dart';
 import '../services/category_detail_service.dart';
 
 class CategoryDetailController extends GetxController {
-  CategoryDetailController(this._transactions, this._categories);
+  CategoryDetailController(
+    this._transactions,
+    this._categories, {
+    DateTime Function()? clock,
+  }) : _clock = clock ?? DateTime.now;
 
   final TransactionRepository _transactions;
   final CategoryRepository _categories;
+  final DateTime Function() _clock;
   final state = const ResourceState<List<TransactionModel>>.idle().obs;
   final summary = Rxn<CategoryTransactionSummary>();
   final category = Rxn<CategoryModel>();
-  final range = DateRange.fromPreset(DateRangePreset.currentMonth).obs;
+  late final range = _currentMonth().obs;
+
+  /// Rentangnya "bulan ini": ikut maju saat hari atau bulan berganti. Rentang
+  /// yang dikirim pemanggil tidak diubah.
+  bool _followsMonth = true;
   final sort = CategoryTransactionSort.newest.obs;
   final hasMore = true.obs;
   final isLoadingMore = false.obs;
@@ -30,6 +39,9 @@ class CategoryDetailController extends GetxController {
 
   TransactionPageRepository get _pageRepository =>
       _transactions as TransactionPageRepository;
+
+  DateRange _currentMonth() =>
+      DateRange.fromPreset(DateRangePreset.currentMonth, now: _clock());
 
   List<TransactionDayGroup> get groups => _service.group(
     state.value.data ?? const <TransactionModel>[],
@@ -45,6 +57,7 @@ class CategoryDetailController extends GetxController {
     if (selectedRange is DateRange) {
       DateRange.validateHistory(selectedRange);
       range.value = selectedRange;
+      _followsMonth = false;
     }
     if (Get.isRegistered<DataRefreshService>()) {
       _refreshWorker = ever<int>(
@@ -71,6 +84,9 @@ class CategoryDetailController extends GetxController {
     if (selectedRange != null) {
       DateRange.validateHistory(selectedRange);
       range.value = selectedRange;
+      _followsMonth = false;
+    } else if (_followsMonth) {
+      range.value = _currentMonth();
     }
     final requestId = ++_requestId;
     if (!silent || state.value.status != ResourceStatus.success) {

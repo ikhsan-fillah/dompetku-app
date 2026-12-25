@@ -6,6 +6,7 @@ import '../../../core/state/resource_state.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text.dart';
+import '../../../core/widgets/app_spinner.dart';
 import '../../../core/widgets/app_title_bar.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/category_icon_box.dart';
@@ -84,7 +85,7 @@ class _BudgetArchivePageState extends State<BudgetArchivePage> {
         switch (current.status) {
           case ResourceStatus.idle:
           case ResourceStatus.loading:
-            return const Center(child: CircularProgressIndicator());
+            return const Center(child: AppSpinner());
           case ResourceStatus.error:
             return Center(
               child: DuneMessage(
@@ -127,7 +128,7 @@ class _BudgetArchivePageState extends State<BudgetArchivePage> {
               final current = controller.archived.value;
               return switch (current.status) {
                 ResourceStatus.idle || ResourceStatus.loading => const Center(
-                  child: CircularProgressIndicator(),
+                  child: AppSpinner(),
                 ),
                 ResourceStatus.error => Center(
                   child: Column(

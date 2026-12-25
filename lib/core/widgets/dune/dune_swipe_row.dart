@@ -24,12 +24,13 @@ import 'dune_sand.dart';
 /// berubah, ikonnya melompat, dan ada satu getaran. Baris yang dihapus pecah
 /// menjadi pasir lalu tingginya menutup. Baris terbuka menutup saat baris lain
 /// digeser, daftar digulir, atau area lain diketuk. Aksi yang sama tersedia
-/// sebagai aksi pembaca layar.
+/// sebagai aksi pembaca layar. Tanpa [onDelete] hanya geser kanan (ubah).
 class DuneSwipeRow extends StatefulWidget {
   const DuneSwipeRow({
     super.key,
     required this.child,
-    required this.onDelete,
+    this.onDelete,
+    this.confirmDelete,
     this.onEdit,
     this.height = 70,
     this.sandColor,
@@ -39,14 +40,21 @@ class DuneSwipeRow extends StatefulWidget {
   final Widget child;
 
   /// Menghapus baris. `false` berarti gagal: baris kembali ke tempatnya.
-  /// Selain itu baris tetap tersingkir sampai daftar memuat ulang.
-  final Future<bool> Function() onDelete;
+  /// Selain itu baris tetap tersingkir sampai daftar memuat ulang. Null: baris
+  /// tidak bisa dihapus, geser kiri diam.
+  final Future<bool> Function()? onDelete;
+
+  /// Pertanyaan sendiri untuk hapus yang tidak bisa diurungkan. Bila diisi,
+  /// semua jalan hapus (tombol, geser penuh, lemparan, pembaca layar) bertanya
+  /// dulu lewat ini, sebelum baris pecah.
+  final Future<bool> Function()? confirmDelete;
 
   /// Null mematikan geser kanan.
   final VoidCallback? onEdit;
 
-  /// Tinggi baris; tombol aksi berjarak [buttonInset] dari atas dan bawah.
-  final double height;
+  /// Tinggi baris; null mengikuti tinggi [child]. Tombol aksi berjarak
+  /// [buttonInset] dari atas dan bawah.
+  final double? height;
 
   /// Warna kategori baris, ikut di butir pasirnya.
   final Color? sandColor;
@@ -223,6 +231,7 @@ class _DuneSwipeRowState extends State<DuneSwipeRow>
     if (_gone) return;
     _raw += details.delta.dx;
     if (widget.onEdit == null && _raw > 0) _raw = 0;
+    if (widget.onDelete == null && _raw < 0) _raw = 0;
     final next = _stretch(_raw);
     final armed = _past(next);
     if (armed && !_armed) AppHaptics.press();
@@ -248,7 +257,9 @@ class _DuneSwipeRowState extends State<DuneSwipeRow>
     if (x < -DuneSwipeRow.deleteAt ||
         (x < -DuneSwipeRow.flingFrom && v < -DuneSwipeRow.flingSpeed)) {
       // Yang sudah melewati ambang sudah bergetar.
-      _delete(felt: x < -DuneSwipeRow.deleteAt);
+      widget.confirmDelete != null
+          ? _confirmDelete()
+          : _delete(felt: x < -DuneSwipeRow.deleteAt);
     } else if (x > DuneSwipeRow.editAt && widget.onEdit != null) {
       _springTo(0, v, DuneSprings.pantul);
       widget.onEdit!();
@@ -262,6 +273,19 @@ class _DuneSwipeRowState extends State<DuneSwipeRow>
   /// Tombol hapus diketuk: konfirmasi tumbuh dari tombolnya.
   Future<void> _confirmDelete() async {
     if (_gone || _confirming) return;
+    final ask = widget.confirmDelete;
+    if (ask != null) {
+      close();
+      setState(() => _confirming = true);
+      final confirmed = await ask();
+      if (!mounted) {
+        if (confirmed) await widget.onDelete?.call();
+        return;
+      }
+      setState(() => _confirming = false);
+      if (confirmed) await _delete();
+      return;
+    }
     final button = _deleteButton.currentContext;
     final Rect origin;
     if (button != null) {
@@ -275,7 +299,7 @@ class _DuneSwipeRowState extends State<DuneSwipeRow>
         row.height - 2 * DuneSwipeRow.buttonInset,
       );
     }
-    final onDelete = widget.onDelete;
+    final onDelete = widget.onDelete!;
     setState(() => _confirming = true);
     final confirmed = await showDuneGrowConfirm(
       context,
@@ -298,6 +322,10 @@ class _DuneSwipeRowState extends State<DuneSwipeRow>
     if (_opened == this) _opened = null;
     if (!felt) AppHaptics.press();
     final onDelete = widget.onDelete;
+    if (onDelete == null) {
+      _gone = false;
+      return;
+    }
     final reduce = MediaQuery.disableAnimationsOf(context);
     _x.stop();
     if (!reduce) _burst();
@@ -381,7 +409,6 @@ class _DuneSwipeRowState extends State<DuneSwipeRow>
             builder: (context, shade, child) => Container(
               key: boxKey,
               width: math.max(0.0, distance - DuneSwipeRow.buttonGap),
-              height: widget.height - 2 * DuneSwipeRow.buttonInset,
               alignment: Alignment.center,
               clipBehavior: Clip.hardEdge,
               decoration: BoxDecoration(
@@ -414,7 +441,8 @@ class _DuneSwipeRowState extends State<DuneSwipeRow>
         customSemanticsActions: {
           if (widget.onEdit != null)
             CustomSemanticsAction(label: 'Ubah'.tr): widget.onEdit!,
-          CustomSemanticsAction(label: 'Hapus'.tr): _confirmDelete,
+          if (widget.onDelete != null)
+            CustomSemanticsAction(label: 'Hapus'.tr): _confirmDelete,
         },
         child: ClipRect(
           clipBehavior: open < 1 ? Clip.hardEdge : Clip.none,
@@ -426,12 +454,14 @@ class _DuneSwipeRowState extends State<DuneSwipeRow>
               height: widget.height,
               child: Stack(
                 clipBehavior: Clip.none,
+                fit: StackFit.passthrough,
                 children: [
                   if (x < 0)
                     Positioned(
                       key: const ValueKey('swipe-delete'),
                       right: 0,
                       top: DuneSwipeRow.buttonInset,
+                      bottom: DuneSwipeRow.buttonInset,
                       child: _button(
                         boxKey: _deleteButton,
                         armed: x < -DuneSwipeRow.deleteAt,
@@ -448,6 +478,7 @@ class _DuneSwipeRowState extends State<DuneSwipeRow>
                       key: const ValueKey('swipe-edit'),
                       left: 0,
                       top: DuneSwipeRow.buttonInset,
+                      bottom: DuneSwipeRow.buttonInset,
                       child: _button(
                         armed: x > DuneSwipeRow.editAt,
                         color: x > DuneSwipeRow.editAt
@@ -464,7 +495,9 @@ class _DuneSwipeRowState extends State<DuneSwipeRow>
                   // Berkunci: tombol di atasnya muncul dan hilang di tengah
                   // geser, dan tanpa kunci elemen lapisan ini ikut diganti
                   // sehingga gestur yang sedang berjalan terputus.
-                  Positioned.fill(
+                  // Tidak diposisikan: tingginya yang menentukan tinggi baris
+                  // bila [height] null.
+                  KeyedSubtree(
                     key: const ValueKey('swipe-layer'),
                     child: Transform.translate(
                       offset: Offset(x, 0),

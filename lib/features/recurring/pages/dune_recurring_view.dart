@@ -17,6 +17,7 @@ import '../../../core/widgets/dune/dune_page.dart';
 import '../../../core/widgets/dune/dune_press.dart';
 import '../../../core/widgets/dune/dune_scene.dart';
 import '../../../core/widgets/dune/dune_surface.dart';
+import '../../../core/widgets/dune/dune_swipe_row.dart';
 import '../../../core/widgets/motion.dart';
 import '../controllers/recurring_controller.dart';
 import '../models/recurring_rule.dart';
@@ -54,7 +55,7 @@ class DuneRecurringView extends StatelessWidget {
   final String title;
   final VoidCallback onAdd;
   final void Function(RecurringRule rule) onEdit;
-  final void Function(RecurringRule rule) onDelete;
+  final Future<bool> Function(RecurringRule rule) onDelete;
 
   List<_Entry> _entries(List<RecurringRule> rules) {
     final now = controller.now();
@@ -269,7 +270,7 @@ class _Body extends StatelessWidget {
   final int income;
   final VoidCallback onAdd;
   final void Function(RecurringRule rule) onEdit;
-  final void Function(RecurringRule rule) onDelete;
+  final Future<bool> Function(RecurringRule rule) onDelete;
   final RecurringController controller;
 
   @override
@@ -347,13 +348,22 @@ class _Body extends StatelessWidget {
                   ),
                   for (var i = 0; i < entries.length; i++)
                     Padding(
+                      key: ValueKey('rule-${entries[i].rule.id}'),
                       padding: const EdgeInsets.symmetric(horizontal: 9),
-                      child: _RuleRow(
-                        entry: entries[i],
-                        rank: i,
-                        controller: controller,
-                        onEdit: onEdit,
-                        onDelete: onDelete,
+                      child: DuneSwipeRow(
+                        height: null,
+                        confirmTitle: 'Hapus @name?'.trParams({
+                          'name': entries[i].rule.name,
+                        }),
+                        onEdit: () => onEdit(entries[i].rule),
+                        onDelete: () => onDelete(entries[i].rule),
+                        child: _RuleRow(
+                          entry: entries[i],
+                          rank: i,
+                          controller: controller,
+                          onEdit: onEdit,
+                          onDelete: onDelete,
+                        ),
                       ),
                     ),
                   const SizedBox(height: 16),
@@ -392,7 +402,7 @@ class _RuleRow extends StatefulWidget {
   final int rank;
   final RecurringController controller;
   final void Function(RecurringRule rule) onEdit;
-  final void Function(RecurringRule rule) onDelete;
+  final Future<bool> Function(RecurringRule rule) onDelete;
 
   @override
   State<_RuleRow> createState() => _RuleRowState();

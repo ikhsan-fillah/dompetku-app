@@ -15,6 +15,7 @@ import '../../../core/utils/date_label.dart';
 import '../../../core/utils/formatter.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/app_spinner.dart';
 import '../../../core/widgets/app_title_bar.dart';
 import '../../category/models/category_model.dart';
 import '../../category/widgets/category_picker.dart';
@@ -170,7 +171,7 @@ class _DraftsPageState extends State<DraftsPage> {
                 switch (state.status) {
                   case ResourceStatus.idle:
                   case ResourceStatus.loading:
-                    return const Center(child: CircularProgressIndicator());
+                    return const Center(child: AppSpinner());
                   case ResourceStatus.error:
                     return Center(
                       child: Column(

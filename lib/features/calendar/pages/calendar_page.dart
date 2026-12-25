@@ -14,6 +14,7 @@ import '../../../core/utils/formatter.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_skeleton.dart';
+import '../../../core/widgets/app_spinner.dart';
 import '../../../core/widgets/app_title_bar.dart';
 import '../../../core/widgets/dune/dune_button.dart';
 import '../../../core/widgets/dune/dune_list.dart';
@@ -80,7 +81,7 @@ class _Content extends StatelessWidget {
             );
           default:
             return skin.isDune
-                ? const Center(child: CircularProgressIndicator())
+                ? const Center(child: AppSpinner())
                 : const ListSkeleton(rows: 4);
         }
       }

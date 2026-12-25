@@ -25,8 +25,8 @@ import '../../../core/widgets/dune/dune_list.dart';
 import '../../../core/widgets/dune/dune_page.dart';
 import '../../../core/widgets/dune/dune_scene.dart';
 import '../../../core/widgets/dune/dune_surface.dart';
+import '../../../core/widgets/dune/dune_swipe_row.dart';
 import '../../../core/widgets/motion.dart';
-import '../../../core/widgets/swipe_actions.dart';
 import '../../shell/controllers/main_shell_controller.dart';
 import '../../transaction/widgets/transaction_form_sheet.dart';
 import '../controllers/budget_controller.dart';
@@ -62,11 +62,11 @@ class DuneBudgetPage extends StatelessWidget {
     await _controller.load(silent: true);
   }
 
-  Future<void> _delete(BudgetViewModel item) async {
+  Future<bool> _delete(BudgetViewModel item) async {
     final id = item.budget.id;
-    if (id == null) return;
+    if (id == null) return false;
     final ok = await _controller.delete(id);
-    if (!ok) return;
+    if (!ok) return false;
     AppToast.show(
       title: 'Anggaran dihapus'.tr,
       message: item.budget.name,
@@ -75,6 +75,7 @@ class DuneBudgetPage extends StatelessWidget {
       onAction: () => _controller.restoreDeleted(item.budget),
       duration: const Duration(seconds: 4),
     );
+    return true;
   }
 
   @override
@@ -322,10 +323,12 @@ class DuneBudgetPage extends StatelessWidget {
       for (var i = 0; i < items.length; i++)
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: SwipeActions(
+          child: DuneSwipeRow(
             key: ValueKey('budget-${items[i].budget.id}'),
-            groupTag: 'budgets',
-            radius: 8,
+            height: null,
+            confirmTitle: 'Hapus @name?'.trParams({
+              'name': items[i].budget.name,
+            }),
             onEdit: () => _openForm(context, items[i]),
             onDelete: () => _delete(items[i]),
             child: _Row(

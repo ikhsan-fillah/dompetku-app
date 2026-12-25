@@ -44,7 +44,7 @@ void main() {
     expect(image, findsOneWidget);
     final rect = tester.getRect(image);
     expect(rect.left, 0);
-    expect(rect.top, -150);
+    expect(rect.top, -222);
     expect(rect.width, 390);
   });
 

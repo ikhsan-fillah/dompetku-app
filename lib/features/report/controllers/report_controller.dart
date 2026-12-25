@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../core/constant/domain_enums.dart';
+import '../../../core/services/data_refresh_service.dart';
 import '../../../core/state/resource_state.dart';
 import '../../../core/i18n/app_language.dart';
 import '../../../core/utils/date_range.dart';
@@ -83,14 +84,55 @@ class ReportCategoryTotal {
 }
 
 class ReportController extends GetxController {
-  ReportController(this._transactions, this._categories, this._calculations);
+  ReportController(
+    this._transactions,
+    this._categories,
+    this._calculations, {
+    DateTime Function()? clock,
+  }) : _clock = clock ?? DateTime.now;
 
   final TransactionRepository _transactions;
   final CategoryRepository _categories;
   final FinancialCalculationService _calculations;
-  final range = DateRange.fromPreset(DateRangePreset.currentMonth).obs;
-  final month = _firstOfMonth(DateTime.now()).obs;
+  final DateTime Function() _clock;
+  late final range = DateRange.fromPreset(
+    DateRangePreset.currentMonth,
+    now: _clock(),
+  ).obs;
+  late final month = _firstOfMonth(_clock()).obs;
   final state = const ResourceState<ReportData>.idle().obs;
+
+  /// Yang dilihat adalah bulan berjalan: ikut maju saat hari atau bulan
+  /// berganti. Bulan lain pilihan pengguna tidak diubah.
+  bool _followsCurrent = true;
+  DateRange? _previousRange;
+  int _requestId = 0;
+  Worker? _refreshWorker;
+
+  @override
+  void onInit() {
+    super.onInit();
+    if (Get.isRegistered<DataRefreshService>()) {
+      _refreshWorker = ever<int>(
+        Get.find<DataRefreshService>().version,
+        (_) => _refresh(),
+      );
+    }
+  }
+
+  @override
+  void onClose() {
+    _refreshWorker?.dispose();
+    super.onClose();
+  }
+
+  /// Data berubah atau hari berganti selagi laporan terbuka.
+  Future<void> _refresh() async {
+    if (state.value.status == ResourceStatus.idle) return;
+    await (_followsCurrent
+        ? loadMonth(_clock(), silent: true)
+        : _load(range.value, _previousRange, silent: true));
+  }
 
   static DateTime _firstOfMonth(DateTime value) =>
       DateTime(value.year, value.month);
@@ -119,13 +161,15 @@ class ReportController extends GetxController {
     );
   }
 
-  Future<void> loadMonth(DateTime selectedMonth) {
+  Future<void> loadMonth(DateTime selectedMonth, {bool silent = false}) {
     month.value = _firstOfMonth(selectedMonth);
-    final selected = monthRange(month.value);
-    return load(selected, previousRange: previousMonthRange(selected));
+    _followsCurrent = month.value == _firstOfMonth(_clock());
+    final selected = monthRange(month.value, now: _clock());
+    return _load(selected, previousMonthRange(selected), silent: silent);
   }
 
-  Future<void> reload() => loadMonth(month.value);
+  Future<void> reload() =>
+      loadMonth(_followsCurrent ? _clock() : month.value);
 
   /// Membuat .xlsx berisi transaksi bulan yang sedang dilihat lalu membuka
   /// lembar bagikan. Mengembalikan pesan galat, atau null bila berhasil.
@@ -180,9 +224,23 @@ class ReportController extends GetxController {
     }
   }
 
-  Future<void> load(DateRange selectedRange, {DateRange? previousRange}) async {
+  /// Memuat rentang pilihan sendiri; tidak ikut bergeser saat hari berganti.
+  Future<void> load(DateRange selectedRange, {DateRange? previousRange}) {
+    _followsCurrent = false;
+    return _load(selectedRange, previousRange);
+  }
+
+  Future<void> _load(
+    DateRange selectedRange,
+    DateRange? previousRange, {
+    bool silent = false,
+  }) async {
     range.value = selectedRange;
-    state.value = const ResourceState.loading();
+    _previousRange = previousRange;
+    final requestId = ++_requestId;
+    if (!silent || state.value.status != ResourceStatus.success) {
+      state.value = const ResourceState.loading();
+    }
     try {
       // Hanya periode terpilih dan pembandingnya yang dibaca dari database.
       final comparison =
@@ -234,6 +292,7 @@ class ReportController extends GetxController {
         selectedRange.start.month,
       );
       const trends = MonthlyTrendService();
+      if (requestId != _requestId) return;
 
       state.value = ResourceState.success(
         ReportData(
@@ -266,7 +325,9 @@ class ReportController extends GetxController {
         ),
       );
     } catch (_) {
-      state.value = ResourceState.error('Gagal memuat laporan.'.tr);
+      if (requestId == _requestId) {
+        state.value = ResourceState.error('Gagal memuat laporan.'.tr);
+      }
     }
   }
 }

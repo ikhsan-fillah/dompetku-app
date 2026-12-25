@@ -7,6 +7,7 @@ import '../../../core/services/appearance_service.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/dune/dune_theme.dart';
 import '../../../core/theme/skin.dart';
+import '../../../core/widgets/app_spinner.dart';
 import '../../../core/widgets/app_title_bar.dart';
 import '../../../core/widgets/dune/dune_page.dart';
 import '../../../core/widgets/skin_card.dart';
@@ -95,7 +96,7 @@ class _MedalsPageState extends State<MedalsPage> {
       );
     }
     if (earned == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: AppSpinner());
     }
     if (skin.isDune) {
       return DuneMedalsView(earned: earned, fresh: _fresh);

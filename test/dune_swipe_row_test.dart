@@ -485,6 +485,81 @@ void main() {
     expect(deleted, 0);
   });
 
+  testWidgets('tanpa hapus: geser kiri diam, geser kanan tetap mengubah', (
+    tester,
+  ) async {
+    var edits = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: DuneScope(
+          isDay: false,
+          child: Scaffold(
+            body: ListView(
+              children: [
+                DuneSwipeRow(
+                  height: null,
+                  onEdit: () => edits++,
+                  child: const SizedBox(height: 90, child: Text('penampung')),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    final row = find.text('penampung');
+    await tester.drag(row, const Offset(-300, 0));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(row).dx, closeTo(0, 1));
+    expect(find.byIcon(DuneIcons.hapus), findsNothing);
+    await tester.drag(row, const Offset(130, 0));
+    await tester.pumpAndSettle();
+    expect(edits, 1);
+    expect(tester.getSize(find.byType(DuneSwipeRow)).height, 90);
+  });
+
+  testWidgets('hapus yang tidak bisa diurungkan bertanya dulu, juga saat '
+      'digeser penuh', (tester) async {
+    var answer = false;
+    var asked = 0;
+    var removed = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: DuneScope(
+          isDay: false,
+          child: Scaffold(
+            body: ListView(
+              children: [
+                DuneSwipeRow(
+                  height: null,
+                  confirmDelete: () async {
+                    asked++;
+                    return answer;
+                  },
+                  onDelete: () async {
+                    removed++;
+                    return true;
+                  },
+                  child: const SizedBox(height: 70, child: Text('kategori')),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    final row = find.text('kategori');
+    await tester.drag(row, const Offset(-300, 0));
+    await tester.pumpAndSettle();
+    expect((asked, removed), (1, 0));
+    expect(tester.getTopLeft(row).dx, closeTo(0, 1));
+
+    answer = true;
+    await tester.drag(row, const Offset(-300, 0));
+    await tester.pumpAndSettle();
+    expect((asked, removed), (2, 1));
+  });
+
   test('kartu Draf memakai jarak yang sama, arti kiri/kanan tetap', () {
     expect(duneDraftSwipeDecision(95, 0), DraftSwipe.confirm);
     expect(duneDraftSwipeDecision(80, 0), DraftSwipe.none);

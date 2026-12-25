@@ -18,6 +18,7 @@ import '../../../core/utils/date_label.dart';
 import '../../../core/utils/formatter.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/app_date_picker.dart';
+import '../../../core/widgets/app_spinner.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/dune/dune_button.dart';
 import '../../../core/widgets/dune/dune_dial.dart';
@@ -1791,7 +1792,7 @@ class _HistorySheet extends StatelessWidget {
                 builder: (context, snapshot) {
                   final entries = snapshot.data ?? const <GoalEntry>[];
                   if (snapshot.connectionState != ConnectionState.done) {
-                    return const Center(child: CircularProgressIndicator());
+                    return const Center(child: AppSpinner());
                   }
                   if (entries.isEmpty) {
                     return Padding(
