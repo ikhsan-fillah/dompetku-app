@@ -51,6 +51,7 @@ import '../../../core/widgets/level_shake.dart';
 import '../../../core/widgets/lift_segmented.dart';
 import '../../category/widgets/category_picker.dart';
 import 'dune_transaction_form.dart';
+import 'dune_provider_overlay.dart';
 import 'payment_provider_picker.dart';
 
 /// Membuka sheet tambah/edit transaksi. Mengembalikan true bila tersimpan.
@@ -318,6 +319,12 @@ class TransactionFormSheet extends StatefulWidget {
 }
 
 class _TransactionFormSheetState extends State<TransactionFormSheet> {
+  /// Ubin yang membuka lingkaran penyedia (tema Dune).
+  final _providerAnchors = {
+    PaymentMethod.eWallet: GlobalKey<DuneProviderAnchorState>(),
+    PaymentMethod.bankTransfer: GlobalKey<DuneProviderAnchorState>(),
+  };
+
   late final TransactionFormController _controller =
       Get.find<TransactionFormController>();
   late final TextEditingController _amountField;
@@ -607,45 +614,45 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
     );
   }
 
-  /// Memilih e-wallet atau bank dari lembar kecil. Dipanggil dari tautan di
-  /// sebelah "Metode pembayaran" dan otomatis saat metodenya baru dipilih.
-  Future<void> _pickProvider() async {
-    final method = _controller.paymentMethod.value;
-    if (method != PaymentMethod.eWallet &&
-        method != PaymentMethod.bankTransfer) {
-      return;
-    }
-    await showSkinSheet<void>(
+  /// "Lainnya" di lingkaran penyedia: nama ketikan sendiri.
+  Future<void> _otherProvider(PaymentMethod method) async {
+    final name = await PaymentProviderPicker.askName(
       context,
-      (sheetContext) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Semantics(
-              header: true,
-              child: Text(
-                method == PaymentMethod.eWallet
-                    ? 'Pilih e-wallet'.tr
-                    : 'Pilih bank'.tr,
-                style: DuneText.title(sheetContext, size: 19),
-              ),
-            ),
-            const SizedBox(height: 14),
-            Obx(
-              () => PaymentProviderPicker(
-                method: method!,
-                selected: _controller.paymentProvider.value,
-                onSelect: (key) {
-                  _controller.choosePayment(method, key);
-                  if (key != null) Navigator.of(sheetContext).pop();
-                },
-              ),
-            ),
-          ],
-        ),
-      ),
+      method: method,
+      selected: _controller.paymentMethod.value == method
+          ? _controller.paymentProvider.value
+          : null,
+    );
+    if (name != null && mounted) _controller.choosePayment(method, name);
+  }
+
+  /// Ubin metode di Catat Dune. E-wallet dan Transfer membuka lingkaran
+  /// penyedia; metodenya baru tersimpan saat penyedia dipilih.
+  Widget _duneMethodTile(PaymentMethod method, PaymentMethod? current) {
+    Widget tile(BuildContext context, VoidCallback onTap) => DuneChoiceTile(
+      tileKey: ValueKey('method-${method.name}'),
+      width: double.infinity,
+      height: 86,
+      labelSize: 12,
+      label: _paymentLabel(method),
+      selected: current == method,
+      glyph: _methodGlyph(context, method),
+      onTap: onTap,
+    );
+    final anchor = _providerAnchors[method];
+    if (anchor == null) {
+      return Builder(
+        builder: (context) =>
+            tile(context, () => _controller.choosePayment(method)),
+      );
+    }
+    return DuneProviderAnchor(
+      key: anchor,
+      method: method,
+      selected: current == method ? _controller.paymentProvider.value : null,
+      onSelect: (key) => _controller.choosePayment(method, key),
+      onOther: () => _otherProvider(method),
+      builder: tile,
     );
   }
 
@@ -907,7 +914,9 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
                                   excludeSemantics: true,
                                   child: GestureDetector(
                                     behavior: HitTestBehavior.opaque,
-                                    onTap: _pickProvider,
+                                    onTap: () => _providerAnchors[method]
+                                        ?.currentState
+                                        ?.open(),
                                     child: ConstrainedBox(
                                       constraints: const BoxConstraints(
                                         minHeight: 44,
@@ -968,28 +977,7 @@ class _TransactionFormSheetState extends State<TransactionFormSheet> {
                             for (var i = 0; i < methods.length; i++) ...[
                               if (i > 0) const SizedBox(width: 4),
                               Expanded(
-                                child: DuneChoiceTile(
-                                  tileKey: ValueKey(
-                                    'method-${methods[i].name}',
-                                  ),
-                                  width: double.infinity,
-                                  height: 86,
-                                  labelSize: 12,
-                                  label: _paymentLabel(methods[i]),
-                                  selected: current == methods[i],
-                                  glyph: _methodGlyph(context, methods[i]),
-                                  onTap: () {
-                                    final method = methods[i];
-                                    c.choosePayment(method);
-                                    if (method == PaymentMethod.eWallet ||
-                                        method == PaymentMethod.bankTransfer) {
-                                      WidgetsBinding.instance
-                                          .addPostFrameCallback((_) {
-                                            if (mounted) _pickProvider();
-                                          });
-                                    }
-                                  },
-                                ),
+                                child: _duneMethodTile(methods[i], current),
                               ),
                             ],
                           ],
