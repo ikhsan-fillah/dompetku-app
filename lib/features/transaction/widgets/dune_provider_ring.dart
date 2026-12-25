@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -35,6 +36,8 @@ class DuneProviderRing extends StatefulWidget {
     required this.onSelect,
     required this.onOther,
     this.customName,
+    this.hover,
+    this.onClose,
   });
 
   final List<PaymentProvider> providers;
@@ -46,6 +49,49 @@ class DuneProviderRing extends StatefulWidget {
 
   /// Membuka isian nama untuk "Lainnya".
   final VoidCallback onOther;
+
+  /// Sorotan yang digerakkan dari luar, dipakai saat jari yang menahan ubin
+  /// menggeser ke logo (lapisan melayang).
+  final ValueListenable<int?>? hover;
+
+  /// Bila diisi, X dan area kosong menutup lapisan tanpa mengubah pilihan.
+  final VoidCallback? onClose;
+
+  // Bentuk lingkaran, dipakai juga oleh lapisan melayang. [count] sudah
+  // termasuk butir "Lainnya".
+  static double radiusFor(int count) => count > 6 ? 108 : 97;
+  static double logoSizeFor(int count) => count > 6 ? 50 : 58;
+  static double sideFor(int count) =>
+      2 * radiusFor(count) + logoSizeFor(count) + 44;
+
+  /// Pusat lingkaran di dalam kotak berukuran [size].
+  static Offset centerIn(Size size) =>
+      Offset(size.width / 2, size.height / 2 - 10);
+
+  /// Letak butir ke-[i]: mulai dari bawah (y ke bawah), searah jarum jam.
+  static Offset slotOffset(
+    int i,
+    int count,
+    Offset center, [
+    double spread = 1,
+  ]) {
+    final angle = math.pi / 2 + i * 2 * math.pi / count;
+    return center +
+        Offset(math.cos(angle), math.sin(angle)) * (radiusFor(count) * spread);
+  }
+
+  /// Butir di bawah titik [local] (logo atau namanya); null bila kosong.
+  static int? hitSlot(Offset local, int count, Offset center) {
+    final logo = logoSizeFor(count);
+    for (var i = 0; i < count; i++) {
+      final at = slotOffset(i, count, center);
+      if ((at - local).distance <= logo / 2 + 6) return i;
+      // Nama di bawah logo ikut bisa diketuk.
+      final label = Rect.fromLTWH(at.dx - 36, at.dy + logo / 2, 72, 24);
+      if (label.contains(local)) return i;
+    }
+    return null;
+  }
 
   @override
   State<DuneProviderRing> createState() => _DuneProviderRingState();
@@ -59,34 +105,15 @@ class _DuneProviderRingState extends State<DuneProviderRing> {
     const _Slot(null),
   ];
 
-  double get _radius => _slots.length > 6 ? 108 : 97;
-  double get _logo => _slots.length > 6 ? 50 : 58;
+  double get _logo => DuneProviderRing.logoSizeFor(_slots.length);
 
-  Offset _center(Size size) => Offset(size.width / 2, size.height / 2 - 10);
+  Offset _center(Size size) => DuneProviderRing.centerIn(size);
 
-  Offset _at(int i, Size size, double spread) {
-    final n = _slots.length;
-    // Mulai dari bawah (y ke bawah), lalu searah jarum jam.
-    final angle = math.pi / 2 + i * 2 * math.pi / n;
-    return _center(size) +
-        Offset(math.cos(angle), math.sin(angle)) * (_radius * spread);
-  }
+  Offset _at(int i, Size size, double spread) =>
+      DuneProviderRing.slotOffset(i, _slots.length, _center(size), spread);
 
-  int? _hit(Offset local, Size size) {
-    for (var i = 0; i < _slots.length; i++) {
-      final at = _at(i, size, 1);
-      if ((at - local).distance <= _logo / 2 + 6) return i;
-      // Nama di bawah logo ikut bisa diketuk.
-      final label = Rect.fromLTWH(
-        at.dx - 36,
-        at.dy + _logo / 2,
-        72,
-        24,
-      );
-      if (label.contains(local)) return i;
-    }
-    return null;
-  }
+  int? _hit(Offset local, Size size) =>
+      DuneProviderRing.hitSlot(local, _slots.length, _center(size));
 
   void _choose(int i) {
     final slot = _slots[i];
@@ -100,7 +127,10 @@ class _DuneProviderRingState extends State<DuneProviderRing> {
   }
 
   void _centerTap() {
-    if (widget.selected != null) {
+    final close = widget.onClose;
+    if (close != null) {
+      close();
+    } else if (widget.selected != null) {
       widget.onSelect(null);
     } else {
       Navigator.of(context).maybePop();
@@ -110,7 +140,21 @@ class _DuneProviderRingState extends State<DuneProviderRing> {
   @override
   Widget build(BuildContext context) {
     final tokens = DuneTokens.of(context);
-    final side = 2 * _radius + _logo + 44;
+    final side = DuneProviderRing.sideFor(_slots.length);
+    final external = widget.hover;
+    if (external == null) return _ring(context, tokens, side, _hover);
+    return ValueListenableBuilder<int?>(
+      valueListenable: external,
+      builder: (context, value, _) => _ring(context, tokens, side, value),
+    );
+  }
+
+  Widget _ring(
+    BuildContext context,
+    DuneTokens tokens,
+    double side,
+    int? hover,
+  ) {
     return Center(
       child: SizedBox(
         width: side,
@@ -129,7 +173,8 @@ class _DuneProviderRingState extends State<DuneProviderRing> {
                         if (hit != null) {
                           _choose(hit);
                         } else if ((d.localPosition - _center(size)).distance <
-                            30) {
+                                30 ||
+                            widget.onClose != null) {
                           _centerTap();
                         }
                       },
@@ -158,7 +203,8 @@ class _DuneProviderRingState extends State<DuneProviderRing> {
                           setState(() => _hover = null);
                           if (hit != null) _choose(hit);
                         };
-                        g.onLongPressCancel = () => setState(() => _hover = null);
+                        g.onLongPressCancel = () =>
+                            setState(() => _hover = null);
                       },
                     ),
               },
@@ -176,7 +222,9 @@ class _DuneProviderRingState extends State<DuneProviderRing> {
                       height: 52,
                       child: _Center(
                         tokens: tokens,
-                        hasSelection: widget.selected != null,
+                        // Di lapisan melayang X selalu berarti tutup.
+                        hasSelection:
+                            widget.onClose == null && widget.selected != null,
                       ),
                     ),
                     for (var i = 0; i < _slots.length; i++)
@@ -186,7 +234,7 @@ class _DuneProviderRingState extends State<DuneProviderRing> {
                         width: 88,
                         height: _logo + 24,
                         child: AnimatedScale(
-                          scale: _hover == i ? 1.12 : 1,
+                          scale: hover == i ? 1.12 : 1,
                           duration: const Duration(milliseconds: 160),
                           curve: Curves.easeOut,
                           alignment: Alignment.topCenter,

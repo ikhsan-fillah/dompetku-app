@@ -10,7 +10,9 @@ import 'package:dompetku_app/features/receipt/services/receipt_ocr_service.dart'
 import 'package:dompetku_app/features/transaction/controllers/transaction_form_controller.dart';
 import 'package:dompetku_app/features/transaction/models/transaction_model.dart';
 import 'package:dompetku_app/features/transaction/repositories/transaction_repository.dart';
+import 'package:dompetku_app/features/transaction/widgets/dune_provider_ring.dart';
 import 'package:dompetku_app/features/transaction/widgets/dune_transaction_form.dart';
+import 'package:dompetku_app/features/transaction/widgets/payment_provider_picker.dart';
 import 'package:dompetku_app/features/transaction/widgets/transaction_form_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:dompetku_app/core/widgets/dune/dune_progress.dart';
@@ -123,6 +125,39 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
+Finder _inRing(String name) => find.descendant(
+  of: find.byType(DuneProviderRing),
+  matching: find.text(name),
+);
+
+/// Menahan ubin sampai lingkaran penyedia mekar.
+Future<TestGesture> _hold(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  final gesture = await tester.startGesture(tester.getCenter(finder));
+  await tester.pump(const Duration(milliseconds: 300));
+  await tester.pumpAndSettle();
+  return gesture;
+}
+
+/// Menggeser jari yang sama dalam beberapa langkah.
+Future<void> _dragTo(
+  WidgetTester tester,
+  TestGesture gesture,
+  Offset target,
+) async {
+  var at =
+      tester.getCenter(find.byType(DuneProviderRing)) - const Offset(0, 10);
+  final step = (target - at) / 5;
+  for (var i = 0; i < 4; i++) {
+    at += step;
+    await gesture.moveTo(at);
+    await tester.pump(const Duration(milliseconds: 16));
+  }
+  await gesture.moveTo(target);
+  await tester.pump(const Duration(milliseconds: 16));
+}
+
 /// Angka yang terlihat (RollingText), bukan teks transparan di TextField.
 Finder _shown(String text) =>
     find.descendant(of: find.byType(RollingText), matching: find.text(text));
@@ -218,23 +253,25 @@ void main() {
     expect(find.text('Makanan'), findsNothing);
   });
 
-  testWidgets('e-wallet membuka pilihan penyedia dan menyimpannya', (
+  testWidgets('e-wallet: ketuk ubin membuka lingkaran, ketuk logo memilih', (
     tester,
   ) async {
     final repository = await _open(tester);
+    final controller = Get.find<TransactionFormController>();
     await tester.enterText(
       find.byKey(const ValueKey('dune-amount-input')),
       '12000',
     );
     await _tap(tester, find.text('E-wallet'));
-    expect(find.text('Pilih e-wallet'), findsOneWidget);
-    await tester.tap(find.text('GoPay'));
-    await tester.pumpAndSettle();
+    // Lapisan melayang, bukan lembar; metode belum tersimpan.
+    expect(find.byType(DuneProviderRing), findsOneWidget);
     expect(find.text('Pilih e-wallet'), findsNothing);
-    expect(
-      Get.find<TransactionFormController>().paymentProvider.value,
-      'gopay',
-    );
+    expect(controller.paymentMethod.value, isNot(PaymentMethod.eWallet));
+    await tester.tap(_inRing('GoPay'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DuneProviderRing), findsNothing);
+    expect(controller.paymentMethod.value, PaymentMethod.eWallet);
+    expect(controller.paymentProvider.value, 'gopay');
     // Nama penyedia tampil di sebelah judul metode dan bisa diganti.
     expect(find.text('GoPay'), findsOneWidget);
     await tester.tap(find.text('Simpan transaksi'));
@@ -243,10 +280,133 @@ void main() {
     expect(repository.inserted.single.paymentProvider, 'gopay');
   });
 
+  testWidgets('tahan, geser, lepas memilih GoPay dalam satu gerakan', (
+    tester,
+  ) async {
+    await _open(tester);
+    final controller = Get.find<TransactionFormController>();
+    final gesture = await _hold(tester, find.text('E-wallet'));
+    expect(find.byType(DuneProviderRing), findsOneWidget);
+    await _dragTo(tester, gesture, tester.getCenter(_inRing('GoPay')));
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(find.byType(DuneProviderRing), findsNothing);
+    expect(controller.paymentMethod.value, PaymentMethod.eWallet);
+    expect(controller.paymentProvider.value, 'gopay');
+  });
+
+  testWidgets('tahan-geser juga bekerja di petak Transfer yang di tepi', (
+    tester,
+  ) async {
+    await _open(tester, size: const Size(360, 780));
+    final controller = Get.find<TransactionFormController>();
+    final gesture = await _hold(tester, find.text('Transfer'));
+    // Seluruh lingkaran tetap di layar.
+    final ring = tester.getRect(find.byType(DuneProviderRing));
+    expect(ring.left, greaterThanOrEqualTo(0));
+    expect(ring.right, lessThanOrEqualTo(360));
+    await _dragTo(tester, gesture, tester.getCenter(_inRing('BCA')));
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(controller.paymentMethod.value, PaymentMethod.bankTransfer);
+    expect(controller.paymentProvider.value, 'bca');
+  });
+
+  testWidgets('batal tidak mengubah pilihan', (tester) async {
+    await _open(tester);
+    final controller = Get.find<TransactionFormController>();
+    await _tap(tester, find.text('QRIS'));
+
+    void unchanged() {
+      expect(find.byType(DuneProviderRing), findsNothing);
+      expect(find.text('Catat keuangan'), findsOneWidget);
+      expect(controller.paymentMethod.value, PaymentMethod.qris);
+      expect(controller.paymentProvider.value, isNull);
+    }
+
+    // Lepas tanpa menggeser.
+    var gesture = await _hold(tester, find.text('E-wallet'));
+    await gesture.up();
+    await tester.pumpAndSettle();
+    unchanged();
+
+    // Geser ke luar lingkaran.
+    gesture = await _hold(tester, find.text('E-wallet'));
+    await _dragTo(tester, gesture, const Offset(20, 40));
+    await gesture.up();
+    await tester.pumpAndSettle();
+    unchanged();
+
+    // Ketuk lalu X, area luar, atau tombol kembali.
+    await _tap(tester, find.text('E-wallet'));
+    final ring = tester.getRect(find.byType(DuneProviderRing));
+    await tester.tapAt(ring.center - const Offset(0, 10));
+    await tester.pumpAndSettle();
+    unchanged();
+
+    await _tap(tester, find.text('E-wallet'));
+    await tester.tapAt(const Offset(20, 40));
+    await tester.pumpAndSettle();
+    unchanged();
+
+    await _tap(tester, find.text('E-wallet'));
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    unchanged();
+  });
+
+  testWidgets('tautan Pilih penyedia membuka lingkaran; Lainnya diketik', (
+    tester,
+  ) async {
+    await _open(tester);
+    final controller = Get.find<TransactionFormController>();
+    controller.choosePayment(PaymentMethod.eWallet);
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Pilih penyedia'));
+    expect(find.byType(DuneProviderRing), findsOneWidget);
+    await tester.tap(_inRing('Lainnya'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DuneProviderRing), findsNothing);
+    expect(find.byType(AlertDialog), findsNothing);
+    await tester.enterText(
+      find.byKey(const Key('provider-custom-field')),
+      'Kas Kampus',
+    );
+    await tester.tap(find.text('Pakai'));
+    await tester.pumpAndSettle();
+    expect(controller.paymentMethod.value, PaymentMethod.eWallet);
+    expect(controller.paymentProvider.value, 'Kas Kampus');
+  });
+
+  testWidgets('klasik tetap: pilihan sebaris dan Lainnya lewat dialog', (
+    tester,
+  ) async {
+    await _open(tester, appearance: Appearance.classic);
+    final controller = Get.find<TransactionFormController>();
+    controller.choosePayment(PaymentMethod.eWallet);
+    await tester.pumpAndSettle();
+    await _tap(
+      tester,
+      find.descendant(
+        of: find.byType(PaymentProviderPicker),
+        matching: find.text('Lainnya'),
+      ),
+    );
+    expect(find.byType(DuneProviderRing), findsNothing);
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const Key('provider-custom-field')),
+      'Kas Kampus',
+    );
+    await tester.tap(find.text('Pakai'));
+    await tester.pumpAndSettle();
+    expect(controller.paymentProvider.value, 'Kas Kampus');
+  });
+
   testWidgets('pindah ke Tunai melepas penyedia', (tester) async {
     await _open(tester);
     await _tap(tester, find.text('E-wallet'));
-    await tester.tap(find.text('DANA'));
+    await tester.tap(_inRing('DANA'));
     await tester.pumpAndSettle();
     expect(Get.find<TransactionFormController>().paymentProvider.value, 'dana');
     await _tap(tester, find.text('Tunai'));
@@ -349,24 +509,21 @@ void main() {
   });
 
   for (final animate in [false, true]) {
-    testWidgets(
-      'ketuk simpan dua kali cepat hanya menyimpan satu catatan '
-      '(animasi ${animate ? 'nyala' : 'mati'})',
-      (tester) async {
-        final repository = await _open(tester, animate: animate);
-        await tester.enterText(
-          find.byKey(const ValueKey('dune-amount-input')),
-          '4000',
-        );
-        await tester.pumpAndSettle();
-        final save = find.text('Simpan transaksi');
-        await tester.tap(save);
-        await tester.tap(save, warnIfMissed: false);
-        await tester.pumpAndSettle();
-        expect(repository.inserted, hasLength(1));
-        expect(find.text('Catat keuangan'), findsNothing);
-      },
-    );
+    testWidgets('ketuk simpan dua kali cepat hanya menyimpan satu catatan '
+        '(animasi ${animate ? 'nyala' : 'mati'})', (tester) async {
+      final repository = await _open(tester, animate: animate);
+      await tester.enterText(
+        find.byKey(const ValueKey('dune-amount-input')),
+        '4000',
+      );
+      await tester.pumpAndSettle();
+      final save = find.text('Simpan transaksi');
+      await tester.tap(save);
+      await tester.tap(save, warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(repository.inserted, hasLength(1));
+      expect(find.text('Catat keuangan'), findsNothing);
+    });
   }
 
   testWidgets('menyimpan memainkan cincin lalu centang sebelum menutup', (

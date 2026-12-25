@@ -81,10 +81,12 @@ class PaymentProviderPicker extends StatelessWidget {
 
   /// Isian nama bebas, paling banyak 18 huruf. Dune memakai lembar kaca, klasik
   /// dialog biasa.
-  Future<void> _askCustom(BuildContext context) async {
-    final field = TextEditingController(
-      text: PaymentProvider.byKey(selected) == null ? selected : '',
-    );
+  static Future<String?> askName(
+    BuildContext context, {
+    required PaymentMethod method,
+    required String? selected,
+  }) async {
+    final initial = PaymentProvider.byKey(selected) == null ? selected : null;
     final title = method == PaymentMethod.eWallet
         ? 'Nama e-wallet'.tr
         : 'Nama bank'.tr;
@@ -93,80 +95,90 @@ class PaymentProviderPicker extends StatelessWidget {
       value = await showDuneSheet<String>(
         context,
         title: title,
-        builder: (sheetContext) {
-          final tokens = DuneTokens.of(sheetContext);
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TextField(
-                key: const Key('provider-custom-field'),
-                controller: field,
-                autofocus: true,
-                maxLength: 18,
-                textCapitalization: TextCapitalization.words,
-                cursorColor: tokens.accent,
-                style: DuneText.body(sheetContext, size: 16),
-                decoration: InputDecoration(
-                  hintText: 'Contoh: Bank Kampus'.tr,
-                  hintStyle: DuneText.body(
-                    sheetContext,
-                    size: 16,
-                    color: tokens.textMuted,
+        builder: (_) => _NameField(
+          initial: initial,
+          builder: (sheetContext, field) {
+            final tokens = DuneTokens.of(sheetContext);
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  key: const Key('provider-custom-field'),
+                  controller: field,
+                  autofocus: true,
+                  maxLength: 18,
+                  textCapitalization: TextCapitalization.words,
+                  cursorColor: tokens.accent,
+                  style: DuneText.body(sheetContext, size: 16),
+                  decoration: InputDecoration(
+                    hintText: 'Contoh: Bank Kampus'.tr,
+                    hintStyle: DuneText.body(
+                      sheetContext,
+                      size: 16,
+                      color: tokens.textMuted,
+                    ),
+                    counterStyle: DuneText.body(
+                      sheetContext,
+                      size: 12,
+                      color: tokens.textMuted,
+                    ),
+                    enabledBorder: UnderlineInputBorder(
+                      borderSide: BorderSide(color: tokens.controlRim),
+                    ),
+                    focusedBorder: UnderlineInputBorder(
+                      borderSide: BorderSide(color: tokens.accent),
+                    ),
                   ),
-                  counterStyle: DuneText.body(
-                    sheetContext,
-                    size: 12,
-                    color: tokens.textMuted,
-                  ),
-                  enabledBorder: UnderlineInputBorder(
-                    borderSide: BorderSide(color: tokens.controlRim),
-                  ),
-                  focusedBorder: UnderlineInputBorder(
-                    borderSide: BorderSide(color: tokens.accent),
-                  ),
+                  onSubmitted: (v) => Navigator.of(sheetContext).pop(v),
                 ),
-                onSubmitted: (v) => Navigator.of(sheetContext).pop(v),
-              ),
-              const SizedBox(height: 16),
-              DuneButton(
-                label: 'Pakai'.tr,
-                onPressed: () => Navigator.of(sheetContext).pop(field.text),
-              ),
-            ],
-          );
-        },
+                const SizedBox(height: 16),
+                DuneButton(
+                  label: 'Pakai'.tr,
+                  onPressed: () => Navigator.of(sheetContext).pop(field.text),
+                ),
+              ],
+            );
+          },
+        ),
       );
     } else {
       value = await showDialog<String>(
         context: Navigator.of(context, rootNavigator: true).context,
-        builder: (dialogContext) => AlertDialog(
-          title: Text(title),
-          content: TextField(
-            key: const Key('provider-custom-field'),
-            controller: field,
-            autofocus: true,
-            maxLength: 18,
-            textCapitalization: TextCapitalization.words,
-            decoration: InputDecoration(hintText: 'Contoh: Bank Kampus'.tr),
-            onSubmitted: (v) => Navigator.of(dialogContext).pop(v),
+        builder: (_) => _NameField(
+          initial: initial,
+          builder: (dialogContext, field) => AlertDialog(
+            title: Text(title),
+            content: TextField(
+              key: const Key('provider-custom-field'),
+              controller: field,
+              autofocus: true,
+              maxLength: 18,
+              textCapitalization: TextCapitalization.words,
+              decoration: InputDecoration(hintText: 'Contoh: Bank Kampus'.tr),
+              onSubmitted: (v) => Navigator.of(dialogContext).pop(v),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: Text('Batal'.tr),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(field.text),
+                child: Text('Pakai'.tr),
+              ),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: Text('Batal'.tr),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(field.text),
-              child: Text('Pakai'.tr),
-            ),
-          ],
         ),
       );
     }
-    field.dispose();
     final trimmed = value?.trim();
-    if (trimmed != null && trimmed.isNotEmpty) onSelect(trimmed);
+    return trimmed == null || trimmed.isEmpty ? null : trimmed;
+  }
+
+  Future<void> _askCustom(BuildContext context) async {
+    final name = await askName(context, method: method, selected: selected);
+    if (name != null) onSelect(name);
   }
 
   @override
@@ -262,4 +274,29 @@ class PaymentProviderPicker extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Memegang isian nama sampai lembar atau dialognya benar-benar hilang.
+/// Membuangnya begitu pilihan kembali membuat galat saat lembar masih memudar.
+class _NameField extends StatefulWidget {
+  const _NameField({required this.initial, required this.builder});
+
+  final String? initial;
+  final Widget Function(BuildContext, TextEditingController) builder;
+
+  @override
+  State<_NameField> createState() => _NameFieldState();
+}
+
+class _NameFieldState extends State<_NameField> {
+  late final _field = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _field.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context, _field);
 }
