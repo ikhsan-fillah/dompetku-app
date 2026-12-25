@@ -135,6 +135,27 @@ class BudgetPage extends GetView<BudgetController> {
               'Per kategori'.tr,
               style: AppText.body(size: 13, weight: FontWeight.w700),
             ),
+            if (items.isEmpty && controller.categoryFilter.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Column(
+                  children: [
+                    Text(
+                      'Tidak ada anggaran yang cocok'.tr,
+                      style: AppText.body(size: 13, color: AppColors.ink2),
+                    ),
+                    const SizedBox(height: 10),
+                    AppButton(
+                      expand: false,
+                      onPressed: () => controller.applySortFilter(
+                        controller.sort.value,
+                        <int>{},
+                      ),
+                      label: 'Atur ulang filter'.tr,
+                    ),
+                  ],
+                ),
+              ),
             for (var i = 0; i < items.length; i++)
               SwipeActions(
                 key: ValueKey('budget-${items[i].budget.id}'),

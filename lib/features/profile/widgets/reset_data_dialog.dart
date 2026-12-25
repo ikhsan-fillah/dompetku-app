@@ -10,9 +10,9 @@ import '../../../core/theme/dune/dune_theme.dart';
 import '../../../core/theme/dune/dune_tokens.dart';
 import '../../../core/widgets/dune/dune_button.dart';
 import '../../../core/widgets/dune/dune_hold_button.dart';
-import '../../../core/widgets/dune/dune_sheet.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_dialog.dart';
+import '../../../core/widgets/dune/dune_confirm.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../controllers/profile_controller.dart';
 
@@ -22,11 +22,11 @@ Future<void> confirmResetAllData(
   BuildContext context,
   ProfileController controller,
 ) async {
-  final dune = DuneTokens.maybeOf(context);
+  final dune = isDuneContext(context);
   // Dune: tahan tombol 1,25 detik (W21). Lewat TalkBack tombol itu membuka
   // dialog ketik HAPUS yang sama dengan klasik.
-  final confirmed = dune != null
-      ? await showDuneSheet<bool>(
+  final confirmed = dune
+      ? await showDuneThemedSheet<bool>(
           context,
           title: 'Hapus semua data?'.tr,
           builder: (sheetContext) => _HoldDeleteBody(
@@ -38,10 +38,20 @@ Future<void> confirmResetAllData(
   await _runReset(context, controller);
 }
 
-/// Dialog ketik HAPUS; satu-satunya jalan di klasik dan jalan lewat TalkBack
-/// di Dune.
+/// Ketik HAPUS; satu-satunya jalan di klasik dan jalan lewat TalkBack di Dune
+/// (lembar Dune, bukan dialog bawaan).
 Future<bool?> _confirmTyped(BuildContext context) async {
-  final dune = DuneTokens.maybeOf(context);
+  const message =
+      'Tindakan ini menghapus seluruh data keuangan, pengaturan, dan kunci aman dari perangkat ini. Tindakan tidak dapat dibatalkan.';
+  if (isDuneContext(context)) {
+    return showDuneTypedConfirm(
+      context,
+      title: 'Hapus semua data?'.tr,
+      message: message.tr,
+      word: 'HAPUS'.tr,
+      confirmLabel: 'Hapus semua data'.tr,
+    );
+  }
   final confirmationController = TextEditingController();
   var canDelete = false;
   final confirmed = await showDialog<bool>(
@@ -50,9 +60,7 @@ Future<bool?> _confirmTyped(BuildContext context) async {
     builder: (dialogContext) => StatefulBuilder(
       builder: (context, setDialogState) => AppDialog(
         title: 'Hapus semua data?'.tr,
-        message:
-            'Tindakan ini menghapus seluruh data keuangan, pengaturan, dan kunci aman dari perangkat ini. Tindakan tidak dapat dibatalkan.'
-                .tr,
+        message: message.tr,
         content: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -61,13 +69,12 @@ Future<bool?> _confirmTyped(BuildContext context) async {
               height: 56,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color:
-                    dune?.danger.withValues(alpha: 0.16) ?? AppColors.spendSoft,
+                color: AppColors.spendSoft,
                 borderRadius: BorderRadius.circular(AppRadius.field),
               ),
-              child: Icon(
+              child: const Icon(
                 LucideIcons.trash2,
-                color: dune?.danger ?? AppColors.spend,
+                color: AppColors.spend,
                 size: 24,
               ),
             ),
@@ -75,31 +82,25 @@ Future<bool?> _confirmTyped(BuildContext context) async {
             TextField(
               controller: confirmationController,
               autofocus: true,
-              style: dune == null ? AppText.body(size: 13) : null,
-              decoration: dune != null
-                  ? InputDecoration(
-                      labelText: 'Ketik @word untuk melanjutkan'.trParams({
-                        'word': 'HAPUS'.tr,
-                      }),
-                    )
-                  : InputDecoration(
-                      labelText: 'Ketik @word untuk melanjutkan'.trParams({
-                        'word': 'HAPUS'.tr,
-                      }),
-                      labelStyle: AppText.body(size: 12, color: AppColors.ink2),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.field),
-                        borderSide: const BorderSide(color: AppColors.line),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.field),
-                        borderSide: const BorderSide(color: AppColors.line),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.field),
-                        borderSide: const BorderSide(color: AppColors.ink),
-                      ),
-                    ),
+              style: AppText.body(size: 13),
+              decoration: InputDecoration(
+                labelText: 'Ketik @word untuk melanjutkan'.trParams({
+                  'word': 'HAPUS'.tr,
+                }),
+                labelStyle: AppText.body(size: 12, color: AppColors.ink2),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.field),
+                  borderSide: const BorderSide(color: AppColors.line),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.field),
+                  borderSide: const BorderSide(color: AppColors.line),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.field),
+                  borderSide: const BorderSide(color: AppColors.ink),
+                ),
+              ),
               onChanged: (value) =>
                   setDialogState(() => canDelete = value == 'HAPUS'.tr),
             ),

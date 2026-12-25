@@ -312,6 +312,16 @@ class DuneBudgetPage extends StatelessWidget {
           }
         },
       ),
+      if (items.isEmpty && _controller.categoryFilter.isNotEmpty)
+        DuneMessage(
+          icon: DuneIcons.filter,
+          title: 'Tidak ada anggaran yang cocok'.tr,
+          action: DuneButton(
+            label: 'Atur ulang filter'.tr,
+            onPressed: () =>
+                _controller.applySortFilter(_controller.sort.value, <int>{}),
+          ),
+        ),
       for (var i = 0; i < items.length; i++)
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
