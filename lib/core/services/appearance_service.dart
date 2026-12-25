@@ -30,10 +30,10 @@ class AppearanceService extends GetxService {
   final SharedPrefsService _preferences;
   final _current = Appearance.classic.obs;
 
-  /// Lama perpindahan halaman: klasik tetap bawaan Get, Dune lebih panjang
-  /// supaya gerak kedalamannya terasa.
+  /// Lama perpindahan halaman: klasik tetap bawaan Get, Dune sedikit lebih
+  /// panjang supaya gerak kedalamannya terasa.
   static const classicTransition = Duration(milliseconds: 300);
-  static const duneTransition = Duration(milliseconds: 420);
+  static const duneTransition = Duration(milliseconds: 320);
 
   @override
   void onInit() {

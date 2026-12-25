@@ -15,12 +15,17 @@ class DunePanel extends StatelessWidget {
     this.padding = const EdgeInsets.all(16),
     this.radius = 24,
     this.selected = false,
+    this.onImage = false,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
   final double radius;
   final bool selected;
+
+  /// Panel berdiri di atas gambar: diberi dasar [DuneTokens.onImageBase] di
+  /// bawah lapisan terangnya, tanpa blur.
+  final bool onImage;
 
   @override
   Widget build(BuildContext context) {
@@ -34,19 +39,32 @@ class DunePanel extends StatelessWidget {
         radius: radius,
         full: selected,
       ),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(radius),
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [tokens.panelTop, tokens.panelBottom],
+      child: _base(
+        tokens,
+        DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(radius),
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [tokens.panelTop, tokens.panelBottom],
+            ),
           ),
+          child: Padding(padding: padding, child: child),
         ),
-        child: Padding(padding: padding, child: child),
       ),
     );
   }
+
+  Widget _base(DuneTokens tokens, Widget fill) => !onImage
+      ? fill
+      : DecoratedBox(
+          decoration: BoxDecoration(
+            color: tokens.onImageBase,
+            borderRadius: BorderRadius.circular(radius),
+          ),
+          child: fill,
+        );
 
   static List<BoxShadow> _panelShadows(DuneTokens tokens) => [
     BoxShadow(color: tokens.panelRing, spreadRadius: 1),
@@ -149,11 +167,18 @@ class DuneGlass extends StatelessWidget {
     required this.child,
     this.padding = const EdgeInsets.all(20),
     this.radius = 24,
+    this.onImage = false,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
   final double radius;
+
+  /// Kaca di atas gambar: dasar [DuneTokens.onImageBase] digambar sebagai
+  /// lapisan sendiri dan lapisan terangnya utuh. Tanpa ini warna dasar di
+  /// `BoxDecoration` yang juga punya `gradient` hanya mengalikan kepekatan
+  /// gradasi (di Siang, yang dasarnya bening, isinya jadi tidak tergambar).
+  final bool onImage;
 
   @override
   Widget build(BuildContext context) {
@@ -183,17 +208,20 @@ class DuneGlass extends StatelessWidget {
               innerTop: tokens.glassInnerTop,
               innerBottom: tokens.glassInnerBottom,
             ),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: tokens.glassBase,
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  stops: const [0, 0.3, 0.66, 1],
-                  colors: tokens.glassFill,
+            child: ColoredBox(
+              color: onImage ? tokens.onImageBase : const Color(0x00000000),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: onImage ? null : tokens.glassBase,
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    stops: const [0, 0.3, 0.66, 1],
+                    colors: tokens.glassFill,
+                  ),
                 ),
+                child: Padding(padding: padding, child: child),
               ),
-              child: Padding(padding: padding, child: child),
             ),
           ),
         ),

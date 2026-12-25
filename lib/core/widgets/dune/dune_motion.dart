@@ -70,11 +70,28 @@ class _DuneDriftState extends State<DuneDrift>
   );
 }
 
-/// Perpindahan halaman Dune: halaman lama mundur dan memudar, halaman baru
-/// maju dari dekat. Pasang di GetPage yang sudah punya versi Dune; di Tally
-/// klasik perpindahannya tetap seperti sekarang.
+/// Perpindahan halaman Dune: halaman baru maju dari dekat dan sudah terlihat
+/// sejak bingkai pertama, halaman lama tetap pekat, mundur sedikit, dan
+/// meredup. Saat kembali halaman atas memudar lebih cepat dan halaman di
+/// bawahnya pekat sejak awal. Pasang di GetPage yang sudah punya versi Dune
+/// (atau lewat [duneRoute]); di Tally klasik perpindahannya tetap seperti
+/// sekarang.
 class DuneDepthTransition extends CustomTransition {
   static const duration = AppearanceService.duneTransition;
+
+  /// Lama gerak keluar. Rutenya sendiri memakai [duration] untuk dua arah,
+  /// jadi gerak keluar diselesaikan di awal rentang itu.
+  static const exitDuration = Duration(milliseconds: 240);
+
+  /// Bagian rentang keluar yang benar-benar dipakai untuk bergerak.
+  static final _exitShare =
+      exitDuration.inMilliseconds / duration.inMilliseconds;
+
+  /// Halaman baru sudah pekat penuh di bagian rentang ini.
+  static const _fadeEnd = 0.35;
+
+  /// Seberapa gelap halaman lama di belakang halaman baru.
+  static const _dim = 0.3;
 
   @override
   Widget buildTransition(
@@ -106,25 +123,65 @@ class DuneDepthTransition extends CustomTransition {
     if (from != null) {
       return DuneBloomOrigin.build(context, animation, from, child);
     }
-    // drive() dipakai karena fungsi ini dipanggil ulang di setiap bingkai.
-    final enter = animation.drive(
-      CurveTween(curve: const Interval(0.3, 1, curve: Curves.easeOutCubic)),
-    );
-    final leave = secondaryAnimation.drive(
-      CurveTween(curve: const Interval(0, 0.62, curve: Curves.easeIn)),
-    );
-    return FadeTransition(
-      opacity: ReverseAnimation(leave),
-      child: ScaleTransition(
-        scale: Tween<double>(begin: 1, end: 0.94).animate(leave),
-        child: FadeTransition(
-          opacity: enter,
-          child: ScaleTransition(
-            scale: Tween<double>(begin: 1.05, end: 1).animate(enter),
-            child: child,
+    // Susunan widgetnya selalu sama supaya keadaan halaman tidak hilang.
+    return AnimatedBuilder(
+      animation: Listenable.merge([animation, secondaryAnimation]),
+      child: child,
+      builder: (context, child) {
+        var opacity = 1.0;
+        var scale = 1.0;
+        final v = animation.value;
+        if (animation.status == AnimationStatus.reverse) {
+          final out = Curves.easeIn.transform(
+            ((1 - v) / _exitShare).clamp(0.0, 1.0),
+          );
+          opacity = 1 - out;
+          scale = 1 + 0.03 * out;
+        } else if (v < 1) {
+          opacity = Curves.easeOutCubic.transform(
+            (v / _fadeEnd).clamp(0.0, 1.0),
+          );
+          scale = 1.04 - 0.04 * Curves.easeOutCubic.transform(v);
+        }
+        // Halaman ini tertutup (atau sedang dibuka lagi) oleh halaman lain.
+        final w = secondaryAnimation.value;
+        final covered = secondaryAnimation.status == AnimationStatus.reverse
+            ? Curves.easeOut.transform(
+                ((w - (1 - _exitShare)) / _exitShare).clamp(0.0, 1.0),
+              )
+            : Curves.easeOutCubic.transform(w.clamp(0.0, 1.0));
+        return Transform.scale(
+          scale: 1 - 0.04 * covered,
+          child: Stack(
+            fit: StackFit.passthrough,
+            children: [
+              Opacity(
+                opacity: opacity,
+                child: Transform.scale(scale: scale, child: child),
+              ),
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: ColoredBox(
+                    color: Color.fromRGBO(0, 0, 0, _dim * covered),
+                  ),
+                ),
+              ),
+            ],
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
+
+/// Rute untuk halaman yang tidak terdaftar di `AppPages`, memakai perpindahan
+/// yang sama dengan halaman bernama. Jenisnya `GetPageRoute` supaya halaman di
+/// bawahnya ikut bergerak mundur.
+GetPageRoute<T> duneRoute<T>(Widget Function() page, {String? name}) =>
+    GetPageRoute<T>(
+      page: page,
+      routeName: name,
+      settings: RouteSettings(name: name),
+      customTransition: DuneDepthTransition(),
+      transitionDuration: Get.defaultTransitionDuration,
+    );

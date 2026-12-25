@@ -112,6 +112,12 @@ class DuneTokens extends ThemeExtension<DuneTokens> {
   /// kartu terang.
   Color get controlRim => isDay ? text.withValues(alpha: 0.22) : panelRim;
 
+  /// Dasar di bawah panel, kaca, dan tombol bulat yang berdiri di atas gambar
+  /// (bukan latar polos), supaya teks di atasnya tetap terbaca (minimal
+  /// 4,5:1 di titik paling terang gambar).
+  Color get onImageBase =>
+      isDay ? const Color(0x8CFFF6E6) : const Color(0xA81F120B);
+
   /// Null di luar [DuneScope]. Untuk komponen yang dipakai kedua tema.
   static DuneTokens? maybeOf(BuildContext context) =>
       Theme.of(context).extension<DuneTokens>();

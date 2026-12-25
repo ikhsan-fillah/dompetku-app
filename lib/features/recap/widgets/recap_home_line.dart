@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/dune/dune_motion.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -55,13 +56,17 @@ class RecapHomeLine extends StatelessWidget {
         if (!recap.hasData) return const SizedBox.shrink();
         final name = recapMonthNames[previous.month - 1];
         final label = 'Rekap @name kamu sudah siap'.trParams({'name': name});
-        void open() => Get.to(
-          () => MonthlyRecapPage(year: previous.year, month: previous.month),
+        void open() => Navigator.of(context).push(
+          duneRoute(
+            () => MonthlyRecapPage(year: previous.year, month: previous.month),
+            name: '/MonthlyRecapPage',
+          ),
         );
         if (DuneTokens.maybeOf(context) != null) {
           return Padding(
             padding: const EdgeInsets.only(bottom: 14),
             child: DunePanel(
+              onImage: true,
               padding: EdgeInsets.zero,
               child: DuneRow.link(
                 icon: DuneIcons.rekap,
